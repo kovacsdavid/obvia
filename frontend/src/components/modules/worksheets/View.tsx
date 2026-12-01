@@ -34,16 +34,25 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal, formatNumber } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    formatNumber,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import type { WorksheetResolved } from "@/components/modules/worksheets/lib/interface.ts";
 import { useNavigate } from "react-router";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Printer, Trash } from "lucide-react";
 import { Link as LinkIcon } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "@/components/modules/worksheets/Status";
+import {
+    print,
+    deleteItem,
+} from "@/components/modules/worksheets/lib/slice.ts";
 
 export default function View() {
     const [data, setData] = React.useState<WorksheetResolved | null>(null);
@@ -68,6 +77,47 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        dispatch(print({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: (data) => {
+                        if (data !== null) {
+                            updateWindowWithPdfData(handler, data);
+                        } else {
+                            handler.close();
+                            return;
+                        }
+                    },
+                    onError: () => {
+                        handler.close();
+                        return;
+                    },
+                });
+            })
+            .catch(() => {
+                handler.close();
+                return;
+            });
+    };
+
+    const handleDelete = async (id: string) => {
+        const result = await dispatch(deleteItem({ uuid: id })).unwrap();
+
+        handleApiResult(result, {
+            onSuccess: () => {
+                navigate("/munkalap/lista");
+            },
+        });
+    };
+
     return (
         <>
             {data !== null ? (
@@ -77,6 +127,31 @@ export default function View() {
                             <CardTitle>Munkalap</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link to={`/munkalap/modositas/${data.id}`}>
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -167,25 +242,22 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <ButtonGroup
-                                orientation="responsive"
-                                className="mt-5"
-                            >
-                                <Button variant="outline" asChild>
+                            <ButtonGroup className="mt-8 mx-auto">
+                                <Button asChild>
                                     <Link
                                         to={`/munkalap/${data.id}/feladat/letrehozas`}
                                     >
-                                        <Plus /> Munkadíj hozzáadás
+                                        <Plus /> Feladat
                                     </Link>
                                 </Button>
-                                <Button variant="outline" asChild>
+                                <Button asChild>
                                     <Link
                                         to={`/munkalap/${data.id}/raktarkeszlet-mozgas/letrehozas`}
                                     >
-                                        <Plus /> Anyagköltség hozzáadás
+                                        <Plus /> Anyag
                                     </Link>
                                 </Button>
-                            </ButtonGroup>{" "}
+                            </ButtonGroup>
                             <div className="mt-8">
                                 <Button
                                     className="mr-3"

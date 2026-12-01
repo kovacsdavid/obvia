@@ -17,4 +17,4 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-DROP INDEX idx_address_postal_code;
+DROP INDEX idx_address_postal_code_updated_at;

@@ -24,7 +24,7 @@ import {
     Database,
     HandCoins,
     HandPlatter,
-    ListTodo,
+    NotebookPen,
     NotebookText,
     Package,
     UsersRound,
@@ -43,83 +43,106 @@ export default function Dashboard() {
 
     const navigate = useNavigate();
     return (
-        <Card className={"max-w-3xl mx-auto"}>
-            <CardHeader>
-                <CardTitle>Vezérlőpult</CardTitle>
-            </CardHeader>
-            <CardContent className="text-center">
-                <Button
-                    onClick={() => navigate("/adatbazis/lista")}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <Database /> Adatbázis
-                </Button>
-                <Button
-                    onClick={() => navigate("/vevo/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <UsersRound /> Vevők
-                </Button>
-                <Button
-                    onClick={() => navigate("/raktar/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <Warehouse /> Raktárak
-                </Button>
-                <Button
-                    onClick={() => navigate("/ado/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <HandCoins /> Adók
-                </Button>
-                <Button
-                    onClick={() => navigate("/termek/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <Package /> Termékek
-                </Button>
-                <Button
-                    onClick={() => navigate("/raktarkeszlet/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <Boxes /> Raktárkészlet
-                </Button>
-                <Button
-                    onClick={() => navigate("/szolgaltatas/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <HandPlatter /> Szolgáltatások
-                </Button>
-                <Button
-                    onClick={() => navigate("/feladat/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <ListTodo /> Feladatok
-                </Button>
-                <Button
-                    onClick={() => navigate("/munkalap/lista")}
-                    disabled={!hasActiveDatabase}
-                    variant={"outline"}
-                    className="p-8 mb-5 w-full"
-                >
-                    <NotebookText /> Munkalapok
-                </Button>
-            </CardContent>
-        </Card>
+        <>
+            <Card className="mb-5 max-w-3xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Munkafolyamat</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Button
+                        onClick={() => navigate("/atadas-atvetel/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <NotebookPen /> Átadás-átvétel
+                    </Button>
+                    <Button
+                        onClick={() => navigate("/munkalap/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <NotebookText /> Munkalapok
+                    </Button>
+                </CardContent>
+            </Card>
+            <Card className="mb-5 max-w-3xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Készlet</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Button
+                        onClick={() => navigate("/raktarkeszlet/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <Boxes /> Raktárkészlet
+                    </Button>
+                </CardContent>
+            </Card>
+            <Card className="mb-5 max-w-3xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Törzsadatok</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Button
+                        onClick={() => navigate("/vevo/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <UsersRound /> Vevők
+                    </Button>
+                    <Button
+                        onClick={() => navigate("/termek/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <Package /> Termékek
+                    </Button>
+                    <Button
+                        onClick={() => navigate("/szolgaltatas/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <HandPlatter /> Szolgáltatások
+                    </Button>
+                    <Button
+                        onClick={() => navigate("/raktar/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <Warehouse /> Raktárak
+                    </Button>
+                    <Button
+                        onClick={() => navigate("/ado/lista")}
+                        disabled={!hasActiveDatabase}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <HandCoins /> Adók
+                    </Button>
+                </CardContent>
+            </Card>
+            <Card className="max-w-3xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Adatbázis</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Button
+                        onClick={() => navigate("/adatbazis/lista")}
+                        variant={"outline"}
+                        className="p-8 mb-5 w-full"
+                    >
+                        <Database /> Adatbázis
+                    </Button>
+                </CardContent>
+            </Card>
+        </>
     );
 }

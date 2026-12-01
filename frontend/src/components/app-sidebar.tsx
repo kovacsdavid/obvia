@@ -109,17 +109,42 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Adatbázis",
+                title: "Munkafolyamat",
                 url: "#",
                 items: [
                     {
-                        title: "Adatbázis",
-                        url: "/adatbazis/lista",
+                        title: "Átadás-átvétel",
+                        url: "/atadas-atvetel/lista",
                         private: true,
-                        needActiveDatabase: false,
-                        icon: <Database />,
-                        isActive:
-                            location.pathname.includes("/adatbazis/lista"),
+                        needActiveDatabase: true,
+                        icon: <NotebookPen />,
+                        isActive: location.pathname.includes(
+                            "/atadas-atvetel/lista",
+                        ),
+                    },
+                    {
+                        title: "Munkalapok",
+                        url: "/munkalap/lista",
+                        private: true,
+                        needActiveDatabase: true,
+                        icon: <NotebookText />,
+                        isActive: location.pathname.includes("/munkalap/lista"),
+                    },
+                ],
+            },
+            {
+                title: "Készlet",
+                url: "#",
+                items: [
+                    {
+                        title: "Raktárkészlet",
+                        url: "/raktarkeszlet/lista",
+                        private: true,
+                        needActiveDatabase: true,
+                        icon: <Boxes />,
+                        isActive: location.pathname.includes(
+                            "/raktarkeszlet/lista",
+                        ),
                     },
                 ],
             },
@@ -151,6 +176,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     //  isActive: location.pathname.includes("/cimke/lista"),
                     //},
                     {
+                        title: "Szolgáltatások",
+                        url: "/szolgaltatas/lista",
+                        private: true,
+                        needActiveDatabase: true,
+                        icon: <HandPlatter />,
+                        isActive: location.pathname.includes(
+                            "/szolgaltatas/lista",
+                        ),
+                    },
+                    {
+                        title: "Termékek",
+                        url: "/termek/lista",
+                        private: true,
+                        needActiveDatabase: true,
+                        icon: <Package />,
+                        isActive: location.pathname.includes("/termek/lista"),
+                    },
+                    {
                         title: "Raktárak",
                         url: "/raktar/lista",
                         private: true,
@@ -169,80 +212,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Készlet",
+                title: "Adatbázis",
                 url: "#",
                 items: [
                     {
-                        title: "Termékek",
-                        url: "/termek/lista",
+                        title: "Adatbázis",
+                        url: "/adatbazis/lista",
                         private: true,
-                        needActiveDatabase: true,
-                        icon: <Package />,
-                        isActive: location.pathname.includes("/termek/lista"),
-                    },
-                    {
-                        title: "Raktárkészlet",
-                        url: "/raktarkeszlet/lista",
-                        private: true,
-                        needActiveDatabase: true,
-                        icon: <Boxes />,
-                        isActive: location.pathname.includes(
-                            "/raktarkeszlet/lista",
-                        ),
+                        needActiveDatabase: false,
+                        icon: <Database />,
+                        isActive:
+                            location.pathname.includes("/adatbazis/lista"),
                     },
                 ],
             },
-            {
-                title: "Munkafolyamat",
-                url: "#",
-                items: [
-                    {
-                        title: "Szolgáltatások",
-                        url: "/szolgaltatas/lista",
-                        private: true,
-                        needActiveDatabase: true,
-                        icon: <HandPlatter />,
-                        isActive: location.pathname.includes(
-                            "/szolgaltatas/lista",
-                        ),
-                    },
-                    {
-                        title: "Feladatok",
-                        url: "/feladat/lista",
-                        private: true,
-                        needActiveDatabase: true,
-                        icon: <ListTodo />,
-                        isActive: location.pathname.includes("/feladat/lista"),
-                    },
-                    //          {
-                    //            title: "Projektek",
-                    //            url: "/projekt/lista",
-                    //            private: true,
-                    //            needActiveDatabase: true,
-                    //            icon: <FolderOpen />,
-                    //            isActive: location.pathname.includes("/projekt/lista"),
-                    //          },
-                    {
-                        title: "Munkalapok",
-                        url: "/munkalap/lista",
-                        private: true,
-                        needActiveDatabase: true,
-                        icon: <NotebookText />,
-                        isActive: location.pathname.includes("/munkalap/lista"),
-                    },
-                    {
-                        title: "Átadás-átvétel",
-                        url: "/atadas-atvetel/lista",
-                        private: true,
-                        needActiveDatabase: true,
-                        icon: <NotebookPen />,
-                        isActive: location.pathname.includes(
-                            "/atadas-atvetel/lista",
-                        ),
-                    },
-                ],
-            },
-
             {
                 title: "Kezdőoldal",
                 url: "#",

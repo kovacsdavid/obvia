@@ -484,7 +484,7 @@ where
         (Some(order_by), Some(order)) => {
             format!("ORDER BY handover_and_acceptance.{order_by} {order}")
         }
-        (_, _) => "".to_string(),
+        (_, _) => "ORDER BY handover_and_acceptance.updated_at DESC".to_string(),
     };
 
     let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;

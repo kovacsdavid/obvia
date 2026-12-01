@@ -93,7 +93,10 @@ export default function InventoryMovementsList() {
         paginatorSelect,
         orderSelect,
         totalPages,
-    } = useDataDisplayCommon(updateSpecialQueryParams);
+    } = useDataDisplayCommon({
+        updateSpecialQueryParams,
+        defaultOrderBy: "created_at",
+    });
 
     const refresh = useCallback(() => {
         dispatch(list({ inventoryId: routeInventoryId, query: rawQuery }))

@@ -98,7 +98,7 @@ export default function List() {
         totalPages,
         filterValue,
         setFilterValue,
-    } = useDataDisplayCommon(null);
+    } = useDataDisplayCommon();
 
     const refresh = useCallback(() => {
         dispatch(list({ query: rawQuery }))

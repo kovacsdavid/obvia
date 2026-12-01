@@ -115,7 +115,7 @@ impl CustomersRepository for PgPool {
             query_params.ordering().order(),    // Security: enum
         ) {
             (Some(order_by), Some(order)) => format!("ORDER BY customers.{order_by} {order}"),
-            (_, _) => "".to_string(),
+            (_, _) => "ORDER BY customers.updated_at DESC".to_string(),
         };
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;

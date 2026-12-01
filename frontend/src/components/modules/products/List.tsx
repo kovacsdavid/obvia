@@ -98,7 +98,7 @@ export default function List() {
         totalPages,
         filterValue,
         setFilterValue,
-    } = useDataDisplayCommon(updateSpecialQueryParams);
+    } = useDataDisplayCommon({ updateSpecialQueryParams });
     const { claims } = useAuth();
 
     const refresh = useCallback(() => {

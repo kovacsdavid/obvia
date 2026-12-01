@@ -25,15 +25,23 @@ import {
 import React, { useEffect, useMemo, useCallback } from "react";
 import type { GetQuery } from "@/lib/get_query";
 
-export function useDataDisplayCommon(
-    updateSpecialQueryParams: ((parsedQuery: GetQuery) => void) | null,
-) {
+interface useDataQueryProps {
+    updateSpecialQueryParams?: ((parsedQuery: GetQuery) => void) | null;
+    defaultOrderBy?: string;
+    defaultOrder?: "asc" | "desc";
+}
+
+export function useDataDisplayCommon({
+    updateSpecialQueryParams = null,
+    defaultOrderBy = "updated_at",
+    defaultOrder = "desc",
+}: useDataQueryProps = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [page, setPage] = React.useState<number>(1);
-    const [limit, setLimit] = React.useState<number>(25);
-    const [total, setTotal] = React.useState<number>(1);
-    const [orderBy, setOrderBy] = React.useState("created_at");
-    const [order, setOrder] = React.useState("asc");
+    const [page, setPage] = React.useState<number>(0);
+    const [limit, setLimit] = React.useState<number>(0);
+    const [total, setTotal] = React.useState<number>(0);
+    const [orderBy, setOrderBy] = React.useState("");
+    const [order, setOrder] = React.useState("");
     const rawQuery = useMemo(() => searchParams.get("q"), [searchParams]);
     const parsedQuery = useMemo(
         () => decode_url_encoded_get_query(rawQuery),
@@ -60,8 +68,8 @@ export function useDataDisplayCommon(
             setOrderBy(getQuery.ordering.order_by);
             setOrder(getQuery.ordering?.order);
         } else {
-            setOrderBy("created_at");
-            setOrder("asc");
+            setOrderBy(defaultOrderBy);
+            setOrder(defaultOrder);
         }
         if (
             typeof getQuery?.filtering?.filter_by === "string" &&

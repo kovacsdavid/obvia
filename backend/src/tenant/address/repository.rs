@@ -31,6 +31,10 @@ use uuid::Uuid;
 #[async_trait]
 pub trait AddressRepository: Send + Sync {
     async fn get_all_countries_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
+    async fn get_latest_settlement_by_postal_code(
+        &self,
+        postal_code: &str,
+    ) -> RepositoryResult<Vec<SelectOption>>;
     async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<AddressResolved>;
     async fn get_resolved_by_ids(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressResolved>>;
     async fn insert(
@@ -48,6 +52,23 @@ impl AddressRepository for PgPool {
         Ok(sqlx::query_as::<_, SelectOption>(
             r#"SELECT code as value, name as title FROM countries ORDER BY name"#,
         )
+        .fetch_all(self)
+        .await?)
+    }
+    async fn get_latest_settlement_by_postal_code(
+        &self,
+        postal_code: &str,
+    ) -> RepositoryResult<Vec<SelectOption>> {
+        Ok(sqlx::query_as::<_, SelectOption>(
+            r#"
+                SELECT settlement as value, '' as title
+                FROM address
+                WHERE postal_code = $1
+                ORDER BY updated_at DESC
+                LIMIT 1
+            "#,
+        )
+        .bind(postal_code)
         .fetch_all(self)
         .await?)
     }

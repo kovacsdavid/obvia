@@ -312,8 +312,11 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    if (typeof onSuccess === "function" && data) {
+                    const isDataSet = typeof data !== "undefined";
+                    if (isDataSet && typeof onSuccess === "function") {
                         onSuccess(data);
+                    } else if (isDataSet) {
+                        navigate(`/atadas-atvetel/reszletek/${data.id}`);
                     } else {
                         navigate("/atadas-atvetel/lista");
                     }

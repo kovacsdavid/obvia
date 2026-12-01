@@ -18,7 +18,7 @@
  */
 
 import React, { useEffect } from "react";
-import { Link as LinkIcon, Plus } from "lucide-react";
+import { Link as LinkIcon, Pencil, Plus, Printer, Trash } from "lucide-react";
 import { NavLink, Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui";
 import {
@@ -38,9 +38,18 @@ import { useAppDispatch } from "@/store/hooks.ts";
 import { useAuth } from "@/hooks/use_auth";
 import { get_full } from "@/components/modules/handover_and_acceptance/lib/slice.ts";
 import type { HandoverAndAcceptanceFull } from "@/components/modules/handover_and_acceptance/lib/interface.ts";
-import { formatDateLocal, formatNumber } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    formatNumber,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
+import {
+    deleteItem,
+    print,
+} from "@/components/modules/handover_and_acceptance/lib/slice.ts";
 
 export default function View() {
     const [data, setData] = React.useState<HandoverAndAcceptanceFull | null>(
@@ -75,6 +84,33 @@ export default function View() {
         return name || user.email || "";
     };
 
+    const handleDelete = async (id: string) => {
+        const result = await dispatch(deleteItem({ uuid: id })).unwrap();
+        handleApiResult(result, {
+            onSuccess: () => {
+                navigate("/atadas-atvetel/lista");
+            },
+        });
+    };
+
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+        if (!handler) return;
+
+        dispatch(print({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: (pdf) => {
+                        if (pdf !== null) updateWindowWithPdfData(handler, pdf);
+                        else handler.close();
+                    },
+                    onError: () => handler.close(),
+                });
+            })
+            .catch(() => handler.close());
+    };
+
     if (!data) return null;
 
     return (
@@ -84,6 +120,27 @@ export default function View() {
                     <CardTitle>Átadás-átvételi dokumentum</CardTitle>
                 </CardHeader>
                 <CardContent>
+                    <ButtonGroup className="mb-8 ml-auto">
+                        <Button variant={"secondary"} asChild size={"sm"}>
+                            <Link to={`/atadas-atvetel/modositas/${data.id}`}>
+                                <Pencil />
+                            </Link>
+                        </Button>
+                        <Button
+                            size={"sm"}
+                            variant={"secondary"}
+                            onClick={() => handlePrint(data.id)}
+                        >
+                            <Printer />
+                        </Button>
+                        <Button
+                            size={"sm"}
+                            variant={"destructive"}
+                            onClick={() => handleDelete(data.id)}
+                        >
+                            <Trash />
+                        </Button>
+                    </ButtonGroup>
                     <Table>
                         <TableBody>
                             <TableRow>
@@ -210,10 +267,10 @@ export default function View() {
                             </TableRow>
                         </TableBody>
                     </Table>
-                    <ButtonGroup orientation="responsive" className="mt-5">
-                        <Button variant="outline" asChild>
-                            <Link to={`/atadas-atvetel/modositas/${data.id}`}>
-                                <Plus /> Szerkesztés
+                    <ButtonGroup className="mt-8 mx-auto">
+                        <Button asChild>
+                            <Link to={`/munkalap/letrehozas`}>
+                                <Plus /> Munkalap
                             </Link>
                         </Button>
                     </ButtonGroup>

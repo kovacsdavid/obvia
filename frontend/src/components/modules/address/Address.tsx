@@ -112,7 +112,7 @@ export default function Address({
         [setErrors],
     );
 
-    const loadLists = useCallback(() => {
+    const loadLists = useCallback(async () => {
         listController.current?.abort();
         const controller = new AbortController();
         listController.current = controller;
@@ -161,6 +161,32 @@ export default function Address({
         (code: string) => countryTitleByCode.get(code) ?? "",
         [countryTitleByCode],
     );
+
+    const loadSettlement = () => {
+        if (value?.settlement.trim().length !== 0) return;
+        if (value?.postal_code.trim().length <= 4) return;
+        setField("settlement", "Betöltés...");
+
+        return dispatch(
+            select_list({
+                list: "settlements",
+                param: value?.postal_code.trim(),
+            }),
+        )
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: ({ data }) => {
+                        if (data.length === 1) {
+                            setField("settlement", data[0].value);
+                        }
+                    },
+                    onError: () => {
+                        setField("settlement", "");
+                    },
+                });
+            });
+    };
 
     return (
         <>
@@ -290,6 +316,9 @@ export default function Address({
                                 onChange={(e) => {
                                     setError(null, "postal_code");
                                     setField("postal_code", e.target.value);
+                                }}
+                                onBlur={() => {
+                                    loadSettlement();
                                 }}
                                 aria-invalid={
                                     typeof errors?.postal_code === "string"

@@ -30,11 +30,11 @@ import type { SelectOptionListResponse } from "@/lib/interface";
 
 export const select_list = createAsyncThunk<
     ApiResult<SelectOptionListResponse>,
-    { list: string; silent?: boolean },
+    { list: string; param?: string; silent?: boolean },
     { state: RootState }
 >(
     "address/select_list",
-    async ({ list, silent = false }, { getState, dispatch, signal }) => {
+    async ({ list, param, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
             return { kind: "aborted" };
@@ -42,7 +42,7 @@ export const select_list = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await addressApi.select_list(list, token, signal);
+        const result = await addressApi.select_list(list, token, signal, param);
         if (!silent) notifyApiError(result);
         return result;
     },

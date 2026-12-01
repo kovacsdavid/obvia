@@ -28,8 +28,11 @@ export async function select_list(
     list: string,
     token: string | null,
     signal?: AbortSignal,
+    param?: string,
 ): Promise<ApiResult<SelectOptionListResponse>> {
-    return apiRequest(`/api/address/select_list?list=${list}`, {
+    const query = new URLSearchParams({ list });
+    if (param !== undefined) query.set("param", param);
+    return apiRequest(`/api/address/select_list?${query.toString()}`, {
         method: "GET",
         token,
         signal,

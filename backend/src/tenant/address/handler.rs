@@ -40,7 +40,7 @@ use crate::{
 #[utoipa::path(
     get, path = "/api/address/select_list", tag = "Addresses",
     summary = "Get address select-list items",
-    params(("list" = Option<String>, Query, description = "Select-list type")),
+    params(("list" = Option<String>, Query, description = "Select-list type: countries, settlements"), ("param" = Option<String>, Query, description = "Postal code; required when list is settlement, ignored for other lists")),
     security(("bearer_auth" = [])),
     responses(
         (status = 200, description = "Select-list items", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, Vec<crate::common::model::SelectOption>>),
@@ -55,12 +55,11 @@ pub async fn select_list<A: AppStateInterface>(
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let list_type = payload
-        .get("list")
-        .cloned()
-        .unwrap_or(String::from("missing_list"));
+    let list_type = payload.get("list").map(|v| v.as_str());
+    let list_param = payload.get("param").map(|v| v.as_str());
+
     let result = map_handler_err(
-        service.get_select_list_items(&list_type).await,
+        service.get_select_list_items(list_type, list_param).await,
         app_state.clone(),
     )
     .await?;

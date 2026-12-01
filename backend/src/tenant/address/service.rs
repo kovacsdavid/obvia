@@ -80,6 +80,7 @@ impl From<AddressServiceError> for AppError {
 
 pub enum AddressSelectLists {
     Countries,
+    Settlements,
 }
 
 impl FromStr for AddressSelectLists {
@@ -88,6 +89,7 @@ impl FromStr for AddressSelectLists {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "countries" => Ok(Self::Countries),
+            "settlements" => Ok(Self::Settlements),
             _ => Err(AddressServiceError::InvalidSelectList),
         }
     }
@@ -98,7 +100,8 @@ type AddressServiceResult<T> = Result<T, AddressServiceError>;
 pub trait AddressService {
     fn get_select_list_items(
         &self,
-        select_list: &str,
+        select_list: Option<&str>,
+        select_param: Option<&str>,
     ) -> impl Future<Output = AddressServiceResult<Vec<SelectOption>>> + Send;
 }
 
@@ -108,13 +111,23 @@ where
 {
     async fn get_select_list_items(
         &self,
-        select_list: &str,
+        select_list: Option<&str>,
+        select_param: Option<&str>,
     ) -> AddressServiceResult<Vec<SelectOption>> {
-        match AddressSelectLists::from_str(select_list)? {
+        let list = select_list.ok_or(AddressServiceError::InvalidSelectList)?;
+        let active_tenant = self.active_tenant()?;
+        match AddressSelectLists::from_str(list)? {
             AddressSelectLists::Countries => Ok(self
                 .module()
-                .address_repo(self.active_tenant()?)?
+                .address_repo(active_tenant)?
                 .get_all_countries_select_list_items()
+                .await?),
+            AddressSelectLists::Settlements => Ok(self
+                .module()
+                .address_repo(active_tenant)?
+                .get_latest_settlement_by_postal_code(
+                    select_param.ok_or(AddressServiceError::InvalidSelectList)?,
+                )
                 .await?),
         }
     }

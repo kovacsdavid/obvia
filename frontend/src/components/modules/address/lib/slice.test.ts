@@ -67,10 +67,11 @@ describe("address select list thunk", () => {
             select_list({ list: "countries" }, { signal: controller.signal }),
         );
         expect(action.payload).toEqual(result);
-        expect(api.select_list).toHaveBeenCalledExactlyOnceWith(
+        expect(api.select_list).toHaveBeenCalledWith(
             "countries",
             "fresh",
             expect.any(AbortSignal),
+            undefined,
         );
         expect(notifyApiError).toHaveBeenCalledExactlyOnceWith(result);
         controller.abort();

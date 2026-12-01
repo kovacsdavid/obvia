@@ -50,35 +50,38 @@ export function useDataDisplayCommon({
     const [filterBy, setFilterBy] = React.useState<string>("");
     const [filterValue, setFilterValue] = React.useState<string>("");
 
-    const updateCommonQueryParams = useCallback((getQuery: GetQuery) => {
-        if (
-            typeof getQuery.paging?.page === "number" &&
-            typeof getQuery.paging?.limit === "number"
-        ) {
-            setPage(getQuery.paging.page);
-            setLimit(getQuery.paging.limit);
-        } else {
-            setPage(1);
-            setLimit(25);
-        }
-        if (
-            typeof getQuery.ordering?.order_by === "string" &&
-            typeof getQuery.ordering?.order === "string"
-        ) {
-            setOrderBy(getQuery.ordering.order_by);
-            setOrder(getQuery.ordering?.order);
-        } else {
-            setOrderBy(defaultOrderBy);
-            setOrder(defaultOrder);
-        }
-        if (
-            typeof getQuery?.filtering?.filter_by === "string" &&
-            typeof getQuery?.filtering?.value === "string"
-        ) {
-            setFilterBy(getQuery.filtering.filter_by);
-            setFilterValue(getQuery.filtering.value);
-        }
-    }, []);
+    const updateCommonQueryParams = useCallback(
+        (getQuery: GetQuery) => {
+            if (
+                typeof getQuery.paging?.page === "number" &&
+                typeof getQuery.paging?.limit === "number"
+            ) {
+                setPage(getQuery.paging.page);
+                setLimit(getQuery.paging.limit);
+            } else {
+                setPage(1);
+                setLimit(25);
+            }
+            if (
+                typeof getQuery.ordering?.order_by === "string" &&
+                typeof getQuery.ordering?.order === "string"
+            ) {
+                setOrderBy(getQuery.ordering.order_by);
+                setOrder(getQuery.ordering?.order);
+            } else {
+                setOrderBy(defaultOrderBy);
+                setOrder(defaultOrder);
+            }
+            if (
+                typeof getQuery?.filtering?.filter_by === "string" &&
+                typeof getQuery?.filtering?.value === "string"
+            ) {
+                setFilterBy(getQuery.filtering.filter_by);
+                setFilterValue(getQuery.filtering.value);
+            }
+        },
+        [defaultOrderBy, defaultOrder],
+    );
 
     useEffect(() => {
         // TODO: improve this

@@ -164,8 +164,7 @@ export default function Address({
 
     const loadSettlement = () => {
         if (value?.settlement.trim().length !== 0) return;
-        if (value?.postal_code.trim().length <= 4) return;
-        setField("settlement", "Betöltés...");
+        if (value?.postal_code.trim().length < 4) return;
 
         return dispatch(
             select_list({
@@ -180,9 +179,6 @@ export default function Address({
                         if (data.length === 1) {
                             setField("settlement", data[0].value);
                         }
-                    },
-                    onError: () => {
-                        setField("settlement", "");
                     },
                 });
             });

@@ -41,7 +41,7 @@ import { list } from "@/components/modules/users/lib/slice.ts";
 export default function List() {
     const dispatch = useAppDispatch();
     const { rawQuery, page, paginatorSelect, totalPages } =
-        useDataDisplayCommon(null);
+        useDataDisplayCommon();
 
     useEffect(() => {
         void dispatch(list({ query: rawQuery }));

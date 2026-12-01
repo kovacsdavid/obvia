@@ -139,7 +139,7 @@ impl InventoryReservationsRepository for PgPool {
             (Some(order_by), Some(order)) => {
                 format!("ORDER BY inventory_reservations.{order_by} {order}")
             }
-            (_, _) => "".to_string(),
+            (_, _) => "ORDER BY inventory_reservations.updated_at DESC".to_string(),
         };
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;

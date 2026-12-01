@@ -76,7 +76,7 @@ export default function ActivityFeed({
     const dispatch = useAppDispatch();
     const { claims } = useAuth();
 
-    const { setPage, setLimit, setTotal } = useDataDisplayCommon(null);
+    const { setPage, setLimit, setTotal } = useDataDisplayCommon();
 
     const refresh = useCallback(() => {
         const request = dispatch(list({ resourceId, resourceType }));

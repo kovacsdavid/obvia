@@ -103,7 +103,7 @@ export default function List() {
         totalPages,
         filterValue,
         setFilterValue,
-    } = useDataDisplayCommon(null);
+    } = useDataDisplayCommon({ defaultOrderBy: "created_at" });
 
     const activateDatabase = useActivateDatabase();
 

@@ -94,7 +94,7 @@ export default function List() {
         totalPages,
         filterValue,
         setFilterValue,
-    } = useDataDisplayCommon(null);
+    } = useDataDisplayCommon();
 
     const refresh = useCallback(async () => {
         const result = await dispatch(list({ query: rawQuery })).unwrap();

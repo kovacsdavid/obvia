@@ -19,12 +19,20 @@
 
 use crate::common::CommonBuilderError;
 use crate::common::TEST_TIME;
+use crate::tenant::users::model::User;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::prelude::FromRow;
 use std::fmt::Display;
 use uuid::Uuid;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
+pub struct Country {
+    pub code: String,
+    pub name: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
@@ -122,15 +130,14 @@ impl Display for Address {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Builder, utoipa::ToSchema)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct AddressResolved {
+pub struct AddressFull {
     pub id: Uuid,
     #[serde(rename = "type")]
     #[sqlx(rename = "type")]
     pub address_type: String,
-    pub country_code: String,
-    pub country: String,
+    pub country: Country,
     pub postal_code: String,
     pub settlement: String,
     pub mailbox: Option<String>,
@@ -142,17 +149,16 @@ pub struct AddressResolved {
     pub stairway: Option<String>,
     pub floor: Option<String>,
     pub door: Option<String>,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: User,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-impl Display for AddressResolved {
+impl Display for AddressFull {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let country_code = &self.country_code;
-        let country = &self.country;
+        let country_code = &self.country.code;
+        let country_name = &self.country.name;
         let postal_code = &self.postal_code;
         let settlement = &self.settlement;
         let mailbox = &self.mailbox;
@@ -165,7 +171,7 @@ impl Display for AddressResolved {
         let floor = &self.floor;
         let door = &self.door;
 
-        let mut address = format!("{country} {country_code}{postal_code} {settlement},");
+        let mut address = format!("{country_name} {country_code}{postal_code} {settlement},");
 
         if let Some(mailbox) = mailbox {
             address += &format!(" PF. {mailbox}");
@@ -221,13 +227,47 @@ impl Display for AddressResolved {
     }
 }
 
-pub fn test_address_resolved_builder() -> AddressResolvedBuilder {
-    let mut builder = AddressResolvedBuilder::default();
+impl From<(Address, Country, User)> for AddressFull {
+    fn from((address, country, created_by): (Address, Country, User)) -> Self {
+        Self {
+            id: address.id,
+            address_type: address.address_type,
+            country,
+            postal_code: address.postal_code,
+            settlement: address.settlement,
+            mailbox: address.mailbox,
+            topographic_number: address.topographic_number,
+            name_of_public_space: address.name_of_public_space,
+            type_of_public_space: address.type_of_public_space,
+            house_number: address.house_number,
+            building: address.building,
+            stairway: address.stairway,
+            floor: address.floor,
+            door: address.door,
+            created_by,
+            created_at: address.created_at,
+            updated_at: address.updated_at,
+            deleted_at: address.deleted_at,
+        }
+    }
+}
+
+pub fn test_country_builder() -> CountryBuilder {
+    let mut builder = CountryBuilder::default();
+
+    builder
+        .code("HU".to_string())
+        .name("Magyarország".to_string());
+
+    builder
+}
+
+pub fn test_address_full_builder(country: Country, user: User) -> AddressFullBuilder {
+    let mut builder = AddressFullBuilder::default();
     builder
         .id(Uuid::now_v7())
         .address_type("billing".to_string())
-        .country_code("HU".to_string())
-        .country("Magyarország".to_string())
+        .country(country)
         .postal_code("1132".to_string())
         .settlement("Budapest".to_string())
         .mailbox(None)
@@ -239,8 +279,7 @@ pub fn test_address_resolved_builder() -> AddressResolvedBuilder {
         .stairway(Some("B".to_string()))
         .floor(Some("1".to_string()))
         .door(Some("2".to_string()))
-        .created_by_id(Uuid::now_v7())
-        .created_by("Test User".to_string())
+        .created_by(user)
         .created_at(*TEST_TIME)
         .updated_at(*TEST_TIME)
         .deleted_at(None);
@@ -252,6 +291,7 @@ pub fn test_address_resolved_builder() -> AddressResolvedBuilder {
 pub mod tests {
 
     use super::*;
+    use crate::tenant::users::model::tests::test_user_builder;
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -342,15 +382,14 @@ pub mod tests {
     }
 
     #[test]
-    fn test_full_address_resolved_display() {
+    fn test_full_address_full_display() {
         let expected =
             "Magyarország HU1132 Budapest, Váci út 1111. A épület, B lépcsőház, 1. emelet, 2. ajtó";
-        let mut address_resolved_builder = AddressResolvedBuilder::default();
-        let address_resolved = address_resolved_builder
+        let mut address_full_builder = AddressFullBuilder::default();
+        let address_full = address_full_builder
             .id(Uuid::now_v7())
             .address_type("billing".to_string())
-            .country_code("HU".to_string())
-            .country("Magyarország".to_string())
+            .country(test_country_builder().build().unwrap())
             .postal_code("1132".to_string())
             .settlement("Budapest".to_string())
             .mailbox(None)
@@ -362,26 +401,24 @@ pub mod tests {
             .stairway(Some("B".to_string()))
             .floor(Some("1".to_string()))
             .door(Some("2".to_string()))
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .created_by(test_user_builder().build().unwrap())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)
             .deleted_at(None)
             .build()
             .unwrap();
 
-        assert_eq!(expected, address_resolved.to_string())
+        assert_eq!(expected, address_full.to_string())
     }
 
     #[test]
-    fn test_mailbox_address_resolved_display() {
+    fn test_mailbox_address_full_display() {
         let expected = "Magyarország HU1132 Budapest, PF. 123";
-        let mut address_resolved_builder = AddressResolvedBuilder::default();
-        let address_resolved = address_resolved_builder
+        let mut address_full_builder = AddressFullBuilder::default();
+        let address_full = address_full_builder
             .id(Uuid::now_v7())
             .address_type("billing".to_string())
-            .country_code("HU".to_string())
-            .country("Magyarország".to_string())
+            .country(test_country_builder().build().unwrap())
             .postal_code("1132".to_string())
             .settlement("Budapest".to_string())
             .mailbox(Some("123".to_string()))
@@ -393,26 +430,24 @@ pub mod tests {
             .stairway(None)
             .floor(None)
             .door(None)
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .created_by(test_user_builder().build().unwrap())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)
             .deleted_at(None)
             .build()
             .unwrap();
 
-        assert_eq!(expected, address_resolved.to_string())
+        assert_eq!(expected, address_full.to_string())
     }
 
     #[test]
-    fn test_topographic_number_address_resolved_display() {
+    fn test_topographic_number_address_full_display() {
         let expected = "Magyarország HU1132 Budapest, HRSZ.: 123";
-        let mut address_resolved_builder = AddressResolvedBuilder::default();
-        let address_resolved = address_resolved_builder
+        let mut address_full_builder = AddressFullBuilder::default();
+        let address_full = address_full_builder
             .id(Uuid::now_v7())
             .address_type("billing".to_string())
-            .country_code("HU".to_string())
-            .country("Magyarország".to_string())
+            .country(test_country_builder().build().unwrap())
             .postal_code("1132".to_string())
             .settlement("Budapest".to_string())
             .mailbox(None)
@@ -424,14 +459,13 @@ pub mod tests {
             .stairway(None)
             .floor(None)
             .door(None)
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .created_by(test_user_builder().build().unwrap())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)
             .deleted_at(None)
             .build()
             .unwrap();
 
-        assert_eq!(expected, address_resolved.to_string())
+        assert_eq!(expected, address_full.to_string())
     }
 }

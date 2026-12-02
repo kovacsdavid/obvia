@@ -24,6 +24,11 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::tenant::{
+    currencies::model::Currency, products::model::ProductFull, users::model::User,
+    warehouses::model::WarehouseFull,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
 pub struct Inventory {
     pub id: Uuid,
@@ -42,52 +47,82 @@ pub struct Inventory {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct InventoryResolved {
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+pub struct InventoryFull {
     pub id: Uuid,
-    pub product_id: Uuid,
-    pub product: String,
-    pub warehouse_id: Uuid,
-    pub warehouse: String,
+    pub product: ProductFull,
+    pub warehouse: WarehouseFull,
     pub quantity_on_hand: BigDecimal,
     pub quantity_reserved: BigDecimal,
     pub quantity_available: BigDecimal,
     pub minimum_stock: Option<BigDecimal>,
     pub maximum_stock: Option<BigDecimal>,
-    pub currency_code: String,
-    pub currency: String,
+    pub currency: Currency,
     pub status: String,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: User,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
+impl From<(Inventory, ProductFull, WarehouseFull, Currency, User)> for InventoryFull {
+    fn from(
+        (inventory, product, warehouse, currency, created_by): (
+            Inventory,
+            ProductFull,
+            WarehouseFull,
+            Currency,
+            User,
+        ),
+    ) -> Self {
+        Self {
+            id: inventory.id,
+            product,
+            warehouse,
+            quantity_on_hand: inventory.quantity_on_hand,
+            quantity_reserved: inventory.quantity_reserved,
+            quantity_available: inventory.quantity_available,
+            minimum_stock: inventory.minimum_stock,
+            maximum_stock: inventory.maximum_stock,
+            currency,
+            status: inventory.status,
+            created_by,
+            created_at: inventory.created_at,
+            updated_at: inventory.updated_at,
+            deleted_at: inventory.deleted_at,
+        }
+    }
+}
+
 #[cfg(test)]
 pub mod tests {
-    use crate::common::TEST_TIME;
+    use crate::{
+        common::TEST_TIME,
+        tenant::{
+            currencies::model::tests::test_currency_builder,
+            products::model::tests::test_product_full_builder,
+            users::model::tests::test_user_builder,
+            warehouses::model::tests::test_warehouse_full_builder,
+        },
+    };
 
     use super::*;
 
-    pub fn test_inventory_resolved_builder() -> InventoryResolvedBuilder {
-        let mut builder = InventoryResolvedBuilder::default();
+    pub fn test_inventory_full_builder() -> InventoryFullBuilder {
+        let mut builder = InventoryFullBuilder::default();
         builder
             .id(Uuid::now_v7())
-            .product_id(Uuid::now_v7())
-            .product("Test product".to_string())
-            .warehouse_id(Uuid::now_v7())
-            .warehouse("Test warehouse".to_string())
+            .product(test_product_full_builder().build().unwrap())
+            .warehouse(test_warehouse_full_builder().build().unwrap())
+            .warehouse(test_warehouse_full_builder().build().unwrap())
             .quantity_on_hand("10".parse().unwrap())
             .quantity_reserved("20".parse().unwrap())
             .quantity_available("30".parse().unwrap())
             .maximum_stock(None)
             .minimum_stock(None)
-            .currency_code("HUF".to_string())
-            .currency("Forint".to_string())
+            .currency(test_currency_builder().build().unwrap())
             .status("active".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .created_by(test_user_builder().build().unwrap())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)
             .deleted_at(None);

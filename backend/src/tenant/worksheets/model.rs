@@ -24,13 +24,14 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::tenant::{customers::model::CustomerFull, users::model::User};
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
 pub struct Worksheet {
     pub id: Uuid,
     pub display_id: String,
     pub description: Option<String>,
     pub customer_id: Uuid,
-    pub project_id: Option<Uuid>,
     pub created_by_id: Uuid,
     pub status: String,
     pub created_at: DateTime<Utc>,
@@ -39,16 +40,12 @@ pub struct Worksheet {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct WorksheetResolved {
+pub struct WorksheetFull {
     pub id: Uuid,
     pub display_id: String,
     pub description: Option<String>,
-    pub customer_id: Uuid,
-    pub customer: String,
-    pub project_id: Option<Uuid>,
-    pub project: Option<String>,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub customer: CustomerFull,
+    pub created_by: User,
     pub status: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -61,22 +58,24 @@ pub struct WorksheetResolved {
 
 #[cfg(test)]
 pub mod tests {
-    use crate::common::TEST_TIME;
+    use crate::{
+        common::TEST_TIME,
+        tenant::{
+            customers::model::tests::test_customer_full_builder,
+            users::model::tests::test_user_builder,
+        },
+    };
 
     use super::*;
 
-    pub fn test_worksheet_resolved_builder() -> WorksheetResolvedBuilder {
-        let mut builder = WorksheetResolvedBuilder::default();
+    pub fn test_worksheet_full_builder() -> WorksheetFullBuilder {
+        let mut builder = WorksheetFullBuilder::default();
         builder
             .id(Uuid::now_v7())
             .display_id("KD-2026-1".to_string())
             .description(Some("Test description".to_string()))
-            .customer_id(Uuid::now_v7())
-            .customer("Test Customer".to_string())
-            .project_id(None)
-            .project(None)
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .customer(test_customer_full_builder().build().unwrap())
+            .created_by(test_user_builder().build().unwrap())
             .status("open".to_string())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)

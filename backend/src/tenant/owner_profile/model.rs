@@ -23,26 +23,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::address::model::AddressResolved;
+use crate::tenant::address::model::AddressFull;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
 pub struct OwnerProfile {
-    pub id: Uuid,
-    pub name: String,
-    pub contact_name: Option<String>,
-    pub email: String,
-    pub website: Option<String>,
-    pub document_prefix: Option<String>,
-    pub phone_number: Option<String>,
-    pub owner_profile_type: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub billing_address: Option<Uuid>,
-    pub mailing_address: Option<Uuid>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct OwnerProfileResolved {
     pub id: Uuid,
     pub name: String,
     pub contact_name: Option<String>,
@@ -69,35 +53,29 @@ pub struct OwnerProfileFull {
     pub owner_profile_type: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-    pub billing_address: Option<AddressResolved>,
-    pub mailing_address: Option<AddressResolved>,
+    pub billing_address: Option<AddressFull>,
+    pub mailing_address: Option<AddressFull>,
 }
 
-impl
-    From<(
-        OwnerProfileResolved,
-        Option<AddressResolved>,
-        Option<AddressResolved>,
-    )> for OwnerProfileFull
-{
+impl From<(OwnerProfile, Option<AddressFull>, Option<AddressFull>)> for OwnerProfileFull {
     fn from(
-        (owner_profile_resolved, billing_address, mailing_address): (
-            OwnerProfileResolved,
-            Option<AddressResolved>,
-            Option<AddressResolved>,
+        (owner_profile, billing_address, mailing_address): (
+            OwnerProfile,
+            Option<AddressFull>,
+            Option<AddressFull>,
         ),
     ) -> Self {
         OwnerProfileFull {
-            id: owner_profile_resolved.id,
-            name: owner_profile_resolved.name,
-            contact_name: owner_profile_resolved.contact_name,
-            email: owner_profile_resolved.email,
-            website: owner_profile_resolved.website,
-            document_prefix: owner_profile_resolved.document_prefix,
-            phone_number: owner_profile_resolved.phone_number,
-            owner_profile_type: owner_profile_resolved.owner_profile_type,
-            created_at: owner_profile_resolved.created_at,
-            updated_at: owner_profile_resolved.updated_at,
+            id: owner_profile.id,
+            name: owner_profile.name,
+            contact_name: owner_profile.contact_name,
+            email: owner_profile.email,
+            website: owner_profile.website,
+            document_prefix: owner_profile.document_prefix,
+            phone_number: owner_profile.phone_number,
+            owner_profile_type: owner_profile.owner_profile_type,
+            created_at: owner_profile.created_at,
+            updated_at: owner_profile.updated_at,
             billing_address,
             mailing_address,
         }
@@ -112,25 +90,6 @@ pub mod tests {
 
     pub fn test_owner_profile_builder() -> OwnerProfileBuilder {
         let mut builder = OwnerProfileBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test Owner".to_string())
-            .contact_name(None)
-            .email("test.owner@example.com".to_string())
-            .website(Some("https://example.com".to_string()))
-            .document_prefix(Some("TO".to_string()))
-            .phone_number(Some("+36301234567".to_string()))
-            .owner_profile_type("natural".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .billing_address(None)
-            .mailing_address(None);
-
-        builder
-    }
-
-    pub fn test_owner_profile_resolved_builder() -> OwnerProfileResolvedBuilder {
-        let mut builder = OwnerProfileResolvedBuilder::default();
         builder
             .id(Uuid::now_v7())
             .name("Test Owner".to_string())

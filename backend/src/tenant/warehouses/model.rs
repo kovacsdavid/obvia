@@ -23,6 +23,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::tenant::users::model::User;
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
 pub struct Warehouse {
     pub id: Uuid,
@@ -37,27 +39,42 @@ pub struct Warehouse {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct WarehouseResolved {
+pub struct WarehouseFull {
     pub id: Uuid,
     pub name: String,
     pub contact_name: Option<String>,
     pub contact_phone: Option<String>,
     pub status: String,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: User,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
+impl From<(Warehouse, User)> for WarehouseFull {
+    fn from((warehouse, created_by): (Warehouse, User)) -> Self {
+        Self {
+            id: warehouse.id,
+            name: warehouse.name,
+            contact_name: warehouse.contact_name,
+            contact_phone: warehouse.contact_phone,
+            status: warehouse.status,
+            created_by,
+            created_at: warehouse.created_at,
+            updated_at: warehouse.updated_at,
+            deleted_at: warehouse.deleted_at,
+        }
+    }
+}
+
 #[cfg(test)]
 pub mod tests {
-    use crate::common::TEST_TIME;
+    use crate::{common::TEST_TIME, tenant::users::model::tests::test_user_builder};
 
     use super::*;
 
-    pub fn test_warehouse_resolved_builder() -> WarehouseResolvedBuilder {
-        let mut builder = WarehouseResolvedBuilder::default();
+    pub fn test_warehouse_full_builder() -> WarehouseFullBuilder {
+        let mut builder = WarehouseFullBuilder::default();
 
         builder
             .id(Uuid::now_v7())
@@ -65,8 +82,7 @@ pub mod tests {
             .contact_name(Some("Test Contact".to_string()))
             .contact_phone(Some("+36301234567".to_string()))
             .status("active".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
+            .created_by(test_user_builder().build().unwrap())
             .created_at(*TEST_TIME)
             .updated_at(*TEST_TIME)
             .deleted_at(None);

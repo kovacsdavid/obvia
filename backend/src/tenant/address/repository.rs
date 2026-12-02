@@ -17,10 +17,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::tenant::address::dto::user_input::AddressUserInput;
-use crate::tenant::address::model::{Address, AddressResolved};
+use crate::tenant::address::model::{Address, AddressFull, Country};
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -35,8 +39,8 @@ pub trait AddressRepository: Send + Sync {
         &self,
         postal_code: &str,
     ) -> RepositoryResult<Vec<SelectOption>>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<AddressResolved>;
-    async fn get_resolved_by_ids(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressResolved>>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<AddressFull>;
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressFull>>;
     async fn insert(
         &self,
         address_user_input: &AddressUserInput,
@@ -72,67 +76,37 @@ impl AddressRepository for PgPool {
         .fetch_all(self)
         .await?)
     }
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<AddressResolved> {
-        Ok(sqlx::query_as::<_, AddressResolved>(
-            r#"
-                SELECT
-                    address.id as id,
-                    address.type as type,
-                    address.country_code as country_code,
-                    countries.name as country,
-                    address.postal_code as postal_code,
-                    address.settlement as settlement,
-                    address.mailbox as mailbox,
-                    address.topographic_number as topographic_number,
-                    address.name_of_public_space as name_of_public_space,
-                    address.type_of_public_space as type_of_public_space,
-                    address.house_number as house_number,
-                    address.building as building,
-                    address.stairway as stairway,
-                    address.floor as floor,
-                    address.door as door,
-                    address.created_by_id as created_by_id,
-                    users.last_name || ' ' || users.first_name as created_by,
-                    address.created_at as created_at,
-                    address.updated_at as updated_at,
-                    address.deleted_at as deleted_at
-                FROM address
-                LEFT JOIN users ON address.created_by_id = users.id
-                LEFT JOIN countries ON address.country_code = countries.code
-                WHERE address.deleted_at IS NULL
-                    AND address.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<AddressFull> {
+        let mut conn = self.begin().await?;
+        get_full(&mut *conn, id).await
     }
-    async fn get_resolved_by_ids(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressResolved>> {
-        get_resolved_addresses_by_ids(self, ids).await
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressFull>> {
+        let mut conn = self.begin().await?;
+        get_full_vec(&mut *conn, ids).await
     }
     async fn insert(
         &self,
         address_user_input: &AddressUserInput,
         sub: Uuid,
     ) -> RepositoryResult<Address> {
-        insert_address(self, address_user_input, sub).await
+        let mut conn = self.begin().await?;
+        insert(&mut *conn, address_user_input, sub).await
     }
     async fn update(&self, address_user_input: &AddressUserInput) -> RepositoryResult<Address> {
-        update_address(self, address_user_input).await
+        let mut conn = self.begin().await?;
+        update(&mut *conn, address_user_input).await
     }
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()> {
-        delete_address_by_id(self, id).await
+        let mut conn = self.begin().await?;
+        delete_by_id(&mut *conn, id).await
     }
 }
 
-pub async fn insert_address<'e, E>(
-    executor: E,
+pub async fn insert(
+    executor: &mut sqlx::PgConnection,
     address_user_input: &AddressUserInput,
     sub: Uuid,
-) -> RepositoryResult<Address>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<Address> {
     Ok(sqlx::query_as::<_, Address>(
         r#"
             INSERT INTO address (
@@ -187,13 +161,10 @@ where
     .await?)
 }
 
-pub async fn update_address<'e, E>(
-    executor: E,
+pub async fn update(
+    executor: &mut sqlx::PgConnection,
     address_user_input: &AddressUserInput,
-) -> RepositoryResult<Address>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<Address> {
     let address_id = address_user_input
         .id
         .as_uuid()
@@ -237,10 +208,7 @@ where
     .await?)
 }
 
-pub async fn delete_address_by_id<'e, E>(executor: E, id: Uuid) -> RepositoryResult<()>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+pub async fn delete_by_id(executor: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<()> {
     sqlx::query(
         r#"
         UPDATE address
@@ -256,48 +224,123 @@ where
     Ok(())
 }
 
-pub async fn get_resolved_addresses_by_ids<'e, E>(
-    executor: E,
+pub async fn get_full(
+    executor: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<AddressFull> {
+    let address = sqlx::query_as::<_, Address>(
+        r#"
+                SELECT *
+                FROM address
+                WHERE address.deleted_at IS NULL
+                    AND address.id = $1
+            "#,
+    )
+    .bind(id)
+    .fetch_one(&mut *executor)
+    .await?;
+
+    let country = get_country(&mut *executor, &address.country_code).await?;
+
+    let created_by = users_repository::get(&mut *executor, address.created_by_id).await?;
+
+    Ok(AddressFull::from((address, country, created_by)))
+}
+
+pub async fn get_full_vec(
+    executor: &mut sqlx::PgConnection,
     ids: &[Uuid],
-) -> RepositoryResult<Vec<AddressResolved>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<Vec<AddressFull>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
 
-    Ok(sqlx::query_as::<_, AddressResolved>(
+    let addresses = sqlx::query_as::<_, Address>(
         r#"
-        SELECT
-            address.id as id,
-            address.type as type,
-            address.country_code as country_code,
-            countries.name as country,
-            address.postal_code as postal_code,
-            address.settlement as settlement,
-            address.mailbox as mailbox,
-            address.topographic_number as topographic_number,
-            address.name_of_public_space as name_of_public_space,
-            address.type_of_public_space as type_of_public_space,
-            address.house_number as house_number,
-            address.building as building,
-            address.stairway as stairway,
-            address.floor as floor,
-            address.door as door,
-            address.created_by_id as created_by_id,
-            users.last_name || ' ' || users.first_name as created_by,
-            address.created_at as created_at,
-            address.updated_at as updated_at,
-            address.deleted_at as deleted_at
+        SELECT *
         FROM address
-        LEFT JOIN users ON address.created_by_id = users.id
-        LEFT JOIN countries ON address.country_code = countries.code
         WHERE address.deleted_at IS NULL
             AND address.id = ANY($1)
     "#,
     )
     .bind(ids)
+    .fetch_all(&mut *executor)
+    .await?;
+
+    let countries = get_country_vec(
+        &mut *executor,
+        &addresses
+            .iter()
+            .map(|v| v.country_code.as_str())
+            .collect::<Vec<&str>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.code.clone(), v))
+    .collect::<HashMap<String, Country>>();
+
+    let users = users_repository::get_vec_archive(
+        &mut *executor,
+        &addresses
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut addresses_full = vec![];
+
+    for address in addresses {
+        let country = countries
+            .get(&address.country_code)
+            .ok_or(RepositoryError::InvalidState(
+                "country with given code was not loaded",
+            ))?
+            .clone();
+        let created_by = users
+            .get(&address.created_by_id)
+            .ok_or(RepositoryError::InvalidState(
+                "user with given id was not loaded",
+            ))?
+            .clone();
+
+        addresses_full.push(AddressFull::from((address, country, created_by)));
+    }
+
+    Ok(addresses_full)
+}
+
+pub async fn get_country(
+    executor: &mut sqlx::PgConnection,
+    country_code: &str,
+) -> RepositoryResult<Country> {
+    Ok(sqlx::query_as::<_, Country>(
+        r#"
+            SELECT *
+            FROM countries
+            WHERE code = $1
+        "#,
+    )
+    .bind(country_code)
+    .fetch_one(executor)
+    .await?)
+}
+
+pub async fn get_country_vec(
+    executor: &mut sqlx::PgConnection,
+    country_codes: &[&str],
+) -> RepositoryResult<Vec<Country>> {
+    Ok(sqlx::query_as::<_, Country>(
+        r#"
+            SELECT *
+            FROM countries
+            WHERE code = ANY($1)
+        "#,
+    )
+    .bind(country_codes)
     .fetch_all(executor)
     .await?)
 }

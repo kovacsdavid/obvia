@@ -17,13 +17,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::dto::PaginatorMeta;
-use crate::common::error::RepositoryResult;
+use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::types::Empty;
 use crate::common::value_object::ValueObjectRequired;
-use crate::tenant::activity_feed::model::ActivityFeedResolved;
+use crate::tenant::activity_feed::model::{ActivityFeed, ActivityFeedFull};
 use crate::tenant::activity_feed::types::ResourceType;
+use crate::tenant::users::{model::User, repository as user_repository};
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -38,7 +41,7 @@ pub trait ActivityFeedRepository: Send + Sync {
         query_params: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<ActivityFeedResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<ActivityFeedFull>)>;
 }
 
 #[async_trait]
@@ -48,7 +51,8 @@ impl ActivityFeedRepository for PgPool {
         query_params: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<ActivityFeedResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<ActivityFeedFull>)> {
+        let mut conn = self.begin().await?;
         let total: (i64,) = sqlx::query_as(
             r#"
                 SELECT COUNT(*)
@@ -60,7 +64,7 @@ impl ActivityFeedRepository for PgPool {
         )
         .bind(resource_id)
         .bind(resource_type.as_str()?)
-        .fetch_one(self)
+        .fetch_one(&mut *conn)
         .await?;
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
@@ -68,13 +72,12 @@ impl ActivityFeedRepository for PgPool {
         let sql = r#"
             WITH normalized_feed AS (
                 SELECT
-                    comments.id,
+                    comments.id AS id,
                     comments.commentable_id AS resource_id,
                     comments.commentable_type AS resource_type,
                     'comment' AS activity_type,
                     comments.comment AS content,
                     comments.created_by_id as created_by_id,
-                    users.last_name || ' ' || users.first_name || ' <' || users.email || '>' as created_by,
                     comments.created_at AS created_at,
                     comments.updated_at AS updated_at,
                     comments.deleted_at AS deleted_at
@@ -89,11 +92,35 @@ impl ActivityFeedRepository for PgPool {
             ORDER BY created_at
         "#;
 
-        let activity_feed = sqlx::query_as::<_, ActivityFeedResolved>(sql)
+        let activity_feed_vec = sqlx::query_as::<_, ActivityFeed>(sql)
             .bind(resource_id)
             .bind(resource_type.as_str()?)
-            .fetch_all(self)
+            .fetch_all(&mut *conn)
             .await?;
+
+        let users: HashMap<Uuid, User> = user_repository::get_vec_archive(
+            &mut *conn,
+            &activity_feed_vec
+                .iter()
+                .map(|v| v.created_by_id)
+                .collect::<Vec<Uuid>>(),
+        )
+        .await?
+        .into_iter()
+        .map(|v| (v.id, v))
+        .collect();
+
+        let mut activity_feed_full_vec = vec![];
+
+        for activity_feed in activity_feed_vec {
+            let user = users
+                .get(&activity_feed.created_by_id)
+                .ok_or(RepositoryError::InvalidState(
+                    "user with given key was not loaded",
+                ))?
+                .clone();
+            activity_feed_full_vec.push(ActivityFeedFull::from((activity_feed, user)));
+        }
 
         Ok((
             PaginatorMeta {
@@ -101,7 +128,7 @@ impl ActivityFeedRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            activity_feed,
+            activity_feed_full_vec,
         ))
     }
 }

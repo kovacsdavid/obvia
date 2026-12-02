@@ -63,10 +63,7 @@ impl UsersRepository for PgPool {
     }
 }
 
-pub async fn get<'e, E>(executor: E, id: Uuid) -> RepositoryResult<User>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get(executor: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<User> {
     Ok(sqlx::query_as::<_, User>(
         r#"
             SELECT *
@@ -80,10 +77,10 @@ where
     .await?)
 }
 
-pub async fn get_vec<'e, E>(executor: E, ids: &[Uuid]) -> RepositoryResult<Vec<User>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get_vec(
+    executor: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<User>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
@@ -93,6 +90,25 @@ where
             FROM users
             WHERE users.deleted_at IS NULL
                 AND users.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(executor)
+    .await?)
+}
+
+pub async fn get_vec_archive(
+    executor: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<User>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    Ok(sqlx::query_as::<_, User>(
+        r#"
+            SELECT *
+            FROM users
+            WHERE users.id = ANY($1)
         "#,
     )
     .bind(ids)

@@ -52,7 +52,7 @@ impl ActivityFeedRepository for PgPool {
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
     ) -> RepositoryResult<(PaginatorMeta, Vec<ActivityFeedFull>)> {
-        let mut conn = self.begin().await?;
+        let mut conn = self.acquire().await?;
         let total: (i64,) = sqlx::query_as(
             r#"
                 SELECT COUNT(*)

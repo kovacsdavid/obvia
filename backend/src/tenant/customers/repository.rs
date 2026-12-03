@@ -529,7 +529,7 @@ pub async fn get_full(
     })
 }
 
-pub async fn get_full_vec_archive<'e, E>(
+pub async fn get_full_vec_archive(
     executor: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<CustomerFull>> {

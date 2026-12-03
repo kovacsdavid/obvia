@@ -71,10 +71,12 @@ pub trait Repository: Send + Sync {
 #[async_trait]
 impl Repository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<HandoverAndAcceptance> {
-        get(self, id).await
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<HandoverAndAcceptanceFull> {
-        get_full(self, id, false).await
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id, false).await
     }
     async fn get_paged(
         &self,
@@ -83,7 +85,8 @@ impl Repository for PgPool {
             handover_and_acceptance::types::FilterBy,
         >,
     ) -> RepositoryResult<(PaginatorMeta, Vec<HandoverAndAcceptanceFull>)> {
-        get_paged(self, query_params).await
+        let mut conn = self.acquire().await?;
+        get_paged(&mut *conn, query_params).await
     }
     async fn insert(
         &self,
@@ -259,10 +262,10 @@ impl Repository for PgPool {
     }
 }
 
-pub async fn get<'e, E>(executor: E, id: Uuid) -> RepositoryResult<HandoverAndAcceptance>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get(
+    executor: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<HandoverAndAcceptance> {
     Ok(sqlx::query_as::<_, HandoverAndAcceptance>(
         r#"
             SELECT *
@@ -276,10 +279,10 @@ where
     .await?)
 }
 
-pub async fn get_item_make<'e, E>(executor: E, id: Uuid) -> RepositoryResult<ItemMake>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get_item_make(
+    executor: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<ItemMake> {
     Ok(sqlx::query_as::<_, ItemMake>(
         r#"
             SELECT *
@@ -292,10 +295,10 @@ where
     .await?)
 }
 
-pub async fn get_item_make_vec<'e, E>(executor: E, ids: &[Uuid]) -> RepositoryResult<Vec<ItemMake>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get_item_make_vec(
+    executor: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<ItemMake>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
@@ -311,10 +314,10 @@ where
     .await?)
 }
 
-pub async fn get_item_model<'e, E>(executor: E, id: Uuid) -> RepositoryResult<ItemModel>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get_item_model(
+    executor: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<ItemModel> {
     Ok(sqlx::query_as::<_, ItemModel>(
         r#"
             SELECT *
@@ -327,13 +330,10 @@ where
     .await?)
 }
 
-pub async fn get_item_model_vec<'e, E>(
-    executor: E,
+pub async fn get_item_model_vec(
+    executor: &mut sqlx::PgConnection,
     ids: &[Uuid],
-) -> RepositoryResult<Vec<ItemModel>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+) -> RepositoryResult<Vec<ItemModel>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
@@ -349,13 +349,10 @@ where
     .await?)
 }
 
-async fn get_item_identifier_type<'e, E>(
-    executor: E,
+async fn get_item_identifier_type(
+    executor: &mut sqlx::PgConnection,
     id: Uuid,
-) -> RepositoryResult<ItemIdentifierType>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+) -> RepositoryResult<ItemIdentifierType> {
     Ok(sqlx::query_as::<_, ItemIdentifierType>(
         r#"
             SELECT *
@@ -368,13 +365,10 @@ where
     .await?)
 }
 
-async fn get_item_identifier_type_vec<'e, E>(
-    executor: E,
+async fn get_item_identifier_type_vec(
+    executor: &mut sqlx::PgConnection,
     ids: &[Uuid],
-) -> RepositoryResult<Vec<ItemIdentifierType>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+) -> RepositoryResult<Vec<ItemIdentifierType>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
@@ -390,28 +384,25 @@ where
     .await?)
 }
 
-pub async fn get_full<'e, E>(
-    executor: E,
+pub async fn get_full(
+    executor: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
-) -> RepositoryResult<HandoverAndAcceptanceFull>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
-    let handover_and_acceptance = get(executor.clone(), id).await?;
+) -> RepositoryResult<HandoverAndAcceptanceFull> {
+    let handover_and_acceptance = get(&mut *executor, id).await?;
     let customers_full = customers_repository::get_full(
-        executor.clone(),
+        &mut *executor,
         handover_and_acceptance.customer_id,
         for_update,
     )
     .await?;
     let item_make = if let Some(item_make_id) = handover_and_acceptance.item_make_id {
-        Some(get_item_make(executor.clone(), item_make_id).await?)
+        Some(get_item_make(&mut *executor, item_make_id).await?)
     } else {
         None
     };
     let item_model = if let Some(item_model_id) = handover_and_acceptance.item_model_id {
-        Some(get_item_model(executor.clone(), item_model_id).await?)
+        Some(get_item_model(&mut *executor, item_model_id).await?)
     } else {
         None
     };
@@ -423,16 +414,16 @@ where
         None
     };
     let item_identifier_type = get_item_identifier_type(
-        executor.clone(),
+        &mut *executor,
         handover_and_acceptance.item_identifier_type_id,
     )
     .await?;
     let currency = if let Some(currency_code) = &handover_and_acceptance.currency_code {
-        Some(currencies_repository::get(executor.clone(), currency_code).await?)
+        Some(currencies_repository::get(&mut *executor, currency_code).await?)
     } else {
         None
     };
-    let user = users_repository::get(executor.clone(), handover_and_acceptance.accepted_by).await?;
+    let user = users_repository::get(&mut *executor, handover_and_acceptance.accepted_by).await?;
 
     Ok(HandoverAndAcceptanceFull::from((
         handover_and_acceptance,
@@ -445,16 +436,13 @@ where
     )))
 }
 
-pub async fn get_paged<'e, E>(
-    executor: E,
+pub async fn get_paged(
+    executor: &mut sqlx::PgConnection,
     query_params: &ResourceQuery<
         handover_and_acceptance::types::OrderBy,
         handover_and_acceptance::types::FilterBy,
     >,
-) -> RepositoryResult<(PaginatorMeta, Vec<HandoverAndAcceptanceFull>)>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+) -> RepositoryResult<(PaginatorMeta, Vec<HandoverAndAcceptanceFull>)> {
     let total: (i64,) = match (
         query_params.filtering().filter_by(), // Security: ValueObject
         query_params.filtering().value_unchecked(), // Security: bind
@@ -467,12 +455,12 @@ where
                                AND ($1::TEXT IS NULL OR handover_and_acceptance.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#
                 )))
                 .bind(value_unchecked)
-                .fetch_one(executor.clone())
+                .fetch_one(&mut *executor)
                 .await?
         }
         (_, _) => {
             sqlx::query_as("SELECT COUNT(*) FROM handover_and_acceptance WHERE deleted_at IS NULL")
-                .fetch_one(executor.clone())
+                .fetch_one(&mut *executor)
                 .await?
         }
     };
@@ -513,7 +501,7 @@ where
                 .bind(value_unchecked)
                 .bind(limit)
                 .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                .fetch_all(executor.clone())
+                .fetch_all(&mut *executor)
                 .await?
         }
         (_, _) => {
@@ -531,13 +519,13 @@ where
             sqlx::query_as::<_, HandoverAndAcceptance>(AssertSqlSafe(sql))
                 .bind(limit)
                 .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                .fetch_all(executor.clone())
+                .fetch_all(&mut *executor)
                 .await?
         }
     };
 
-    let customer_full_map: HashMap<_, _> = customers_repository::get_full_by_ids_with_archive(
-        executor.clone(),
+    let customer_full_map: HashMap<_, _> = customers_repository::get_full_vec_archive(
+        &mut *executor,
         &handover_and_acceptance_vec
             .iter()
             .map(|v| v.customer_id)
@@ -549,7 +537,7 @@ where
     .collect();
 
     let item_make_map: HashMap<_, _> = get_item_make_vec(
-        executor.clone(),
+        &mut *executor,
         &handover_and_acceptance_vec
             .iter()
             .filter_map(|v| v.item_make_id)
@@ -561,7 +549,7 @@ where
     .collect();
 
     let item_model_map: HashMap<_, _> = get_item_model_vec(
-        executor.clone(),
+        &mut *executor,
         &handover_and_acceptance_vec
             .iter()
             .filter_map(|v| v.item_model_id)
@@ -573,7 +561,7 @@ where
     .collect();
 
     let item_identifier_type_map: HashMap<_, _> = get_item_identifier_type_vec(
-        executor.clone(),
+        &mut *executor,
         &handover_and_acceptance_vec
             .iter()
             .map(|v| v.item_identifier_type_id)
@@ -585,7 +573,7 @@ where
     .collect();
 
     let currency_code_map: HashMap<_, _> = currencies_repository::get_vec(
-        executor.clone(),
+        &mut *executor,
         &handover_and_acceptance_vec
             .iter()
             .filter_map(|v| v.currency_code.as_deref())

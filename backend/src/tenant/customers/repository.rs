@@ -23,12 +23,13 @@ use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
-use crate::tenant::address::repository::{
-    delete_address_by_id, get_resolved_addresses_by_ids, insert_address, update_address,
-};
+use crate::tenant::address::model::AddressFull;
+use crate::tenant::address::repository as address_repository;
 use crate::tenant::customers::dto::user_input::CustomerUserInput;
-use crate::tenant::customers::model::{Customer, CustomerFull, CustomerResolved};
+use crate::tenant::customers::model::{Customer, CustomerFull};
 use crate::tenant::customers::types::customer::{CustomerFilterBy, CustomerOrderBy};
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -39,13 +40,12 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait CustomersRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Customer>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<CustomerResolved>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<Customer>;
     async fn get_full(&self, id: Uuid) -> RepositoryResult<CustomerFull>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<CustomerResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<CustomerFull>)>;
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
     async fn insert(
         &self,
@@ -62,32 +62,21 @@ pub trait CustomersRepository: Send + Sync {
 
 #[async_trait]
 impl CustomersRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Customer> {
-        Ok(sqlx::query_as::<_, Customer>(
-            r#"
-            SELECT *
-            FROM customers
-            WHERE customers.deleted_at IS NULL
-                AND customers.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
-    }
-
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<CustomerResolved> {
-        get_resolved_by_id(self, id, false).await
+    async fn get(&self, id: Uuid) -> RepositoryResult<Customer> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id, false).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<CustomerFull> {
-        get_full(self, id, false).await
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id, false).await
     }
 
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<CustomerResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<CustomerFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -100,12 +89,12 @@ impl CustomersRepository for PgPool {
                                AND ($1::TEXT IS NULL OR customers.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#
                 )))
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
                 sqlx::query_as("SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL")
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -120,30 +109,15 @@ impl CustomersRepository for PgPool {
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
 
-        let customers = match (
+        let customer_vec = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
             (Some(filter_by), Some(value_unchecked)) => {
                 let sql = format!(
                     r#"
-                        SELECT
-                            customers.id as id,
-                            customers.name as name,
-                            customers.contact_name as contact_name,
-                            customers.email as email,
-                            customers.phone_number as phone_number,
-                            customers.status as status,
-                            customers.customer_type as customer_type,
-                            customers.created_by_id as created_by_id,
-                            users.last_name || ' ' || users.first_name as created_by,
-                            customers.created_at as created_at,
-                            customers.updated_at as updated_at,
-                            customers.deleted_at as deleted_at,
-                            customers.billing_address as billing_address,
-                            customers.mailing_address as mailing_address
+                        SELECT *
                         FROM customers
-                        LEFT JOIN users ON customers.created_by_id = users.id
                         WHERE customers.deleted_at IS NULL
                             AND ($1::TEXT IS NULL OR customers.{filter_by}::TEXT ILIKE '%' || $1 || '%')
                         {order_by_clause}
@@ -152,33 +126,18 @@ impl CustomersRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, CustomerResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Customer>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let sql = format!(
                     r#"
-                        SELECT
-                            customers.id as id,
-                            customers.name as name,
-                            customers.contact_name as contact_name,
-                            customers.email as email,
-                            customers.phone_number as phone_number,
-                            customers.status as status,
-                            customers.customer_type as customer_type,
-                            customers.created_by_id as created_by_id,
-                            users.last_name || ' ' || users.first_name as created_by,
-                            customers.created_at as created_at,
-                            customers.updated_at as updated_at,
-                            customers.deleted_at as deleted_at,
-                            customers.billing_address as billing_address,
-                            customers.mailing_address as mailing_address
+                        SELECT *
                         FROM customers
-                        LEFT JOIN users ON customers.created_by_id = users.id
                         WHERE customers.deleted_at IS NULL
                         {order_by_clause}
                         LIMIT $1
@@ -186,13 +145,75 @@ impl CustomersRepository for PgPool {
                         "#
                 );
 
-                sqlx::query_as::<_, CustomerResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Customer>(AssertSqlSafe(sql))
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
+
+        let mut addresses = {
+            let mut address_ids = vec![];
+            for customer in customer_vec.iter() {
+                if let Some(billing_address) = customer.billing_address {
+                    address_ids.push(billing_address);
+                }
+                if let Some(mailing_address) = customer.mailing_address {
+                    address_ids.push(mailing_address);
+                }
+            }
+            address_repository::get_full_vec(&mut *conn, &address_ids)
+                .await?
+                .into_iter()
+                .map(|v| (v.id, v))
+                .collect::<HashMap<Uuid, AddressFull>>()
+        };
+
+        let users = users_repository::get_vec_archive(
+            &mut *conn,
+            &customer_vec
+                .iter()
+                .map(|v| v.created_by_id)
+                .collect::<Vec<Uuid>>(),
+        )
+        .await?
+        .into_iter()
+        .map(|v| (v.id, v))
+        .collect::<HashMap<Uuid, User>>();
+
+        let mut customer_full_vec = vec![];
+
+        // NOTE: This part assumes every address is unique. If this no longer true modify this
+        // to HashMap.get().clone() instead of HashMap.remove(). I started with remove because
+        // that is cheaper to execute.
+        for customer in customer_vec {
+            let created_by = users
+                .get(&customer.created_by_id)
+                .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+                .clone();
+            customer_full_vec.push(match (customer.billing_address, customer.mailing_address) {
+                (None, None) => CustomerFull::from((customer, None, None, created_by)),
+                (None, Some(mailing_address)) => CustomerFull::from((
+                    customer,
+                    None,
+                    addresses.remove(&mailing_address),
+                    created_by,
+                )),
+                (Some(billing_address), None) => CustomerFull::from((
+                    customer,
+                    addresses.remove(&billing_address),
+                    None,
+                    created_by,
+                )),
+                (Some(billing_address), Some(mailing_address)) => CustomerFull::from((
+                    customer,
+                    addresses.remove(&billing_address),
+                    addresses.remove(&mailing_address),
+                    created_by,
+                )),
+            });
+        }
 
         Ok((
             PaginatorMeta {
@@ -200,7 +221,7 @@ impl CustomersRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            customers,
+            customer_full_vec,
         ))
     }
 
@@ -224,13 +245,13 @@ impl CustomersRepository for PgPool {
         };
 
         let billing_address = if let Some(billing_address) = &customer_user_input.billing_address {
-            insert_address(&mut *tx, billing_address, sub).await.ok()
+            Some(address_repository::insert(&mut *tx, billing_address, sub).await?)
         } else {
             None
         };
 
         let mailing_address = if let Some(mailing_address) = &customer_user_input.mailing_address {
-            insert_address(&mut *tx, mailing_address, sub).await.ok()
+            Some(address_repository::insert(&mut *tx, mailing_address, sub).await?)
         } else {
             None
         };
@@ -292,25 +313,25 @@ impl CustomersRepository for PgPool {
 
         let mut tx = self.begin().await?;
 
-        let customer_resolved = get_resolved_by_id(&mut *tx, id, true).await?;
+        let customer = get(&mut *tx, id, true).await?;
 
         let billing_address = match (
-            customer_resolved.billing_address,
+            customer.billing_address,
             &customer_user_input.billing_address,
         ) {
             (None, None) => None,
             (None, Some(address_user_input)) => {
-                insert_address(&mut *tx, address_user_input, sub).await.ok()
+                Some(address_repository::insert(&mut *tx, address_user_input, sub).await?)
             }
             (Some(current_address_id), None) => {
-                delete_address_by_id(&mut *tx, current_address_id).await?;
+                address_repository::delete_by_id(&mut *tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    update_address(&mut *tx, address_user_input).await.ok()
+                    Some(address_repository::update(&mut *tx, address_user_input).await?)
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected billing_address id missmatch",
@@ -320,22 +341,22 @@ impl CustomersRepository for PgPool {
         };
 
         let mailing_address = match (
-            customer_resolved.mailing_address,
+            customer.mailing_address,
             &customer_user_input.mailing_address,
         ) {
             (None, None) => None,
             (None, Some(address_user_input)) => {
-                insert_address(&mut *tx, address_user_input, sub).await.ok()
+                Some(address_repository::insert(&mut *tx, address_user_input, sub).await?)
             }
             (Some(current_address_id), None) => {
-                delete_address_by_id(&mut *tx, current_address_id).await?;
+                address_repository::delete_by_id(&mut *tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    update_address(&mut *tx, address_user_input).await.ok()
+                    Some(address_repository::update(&mut *tx, address_user_input).await?)
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected mailing_address id missmatch",
@@ -394,132 +415,132 @@ impl CustomersRepository for PgPool {
     }
 }
 
-pub async fn get_resolved_by_id<'e, E>(
-    executor: E,
+pub async fn get(
+    executor: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
-) -> RepositoryResult<CustomerResolved>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<Customer> {
     let for_update = match for_update {
-        true => "FOR UPDATE OF customers",
+        true => "FOR UPDATE OF owner_profile",
         false => "",
     }; // Safety: generated value
-
-    Ok(sqlx::query_as::<_, CustomerResolved>(AssertSqlSafe(format!(
+    Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(
         r#"
-        SELECT
-            customers.id as id,
-            customers.name as name,
-            customers.contact_name as contact_name,
-            customers.email as email,
-            customers.phone_number as phone_number,
-            customers.status as status,
-            customers.customer_type as customer_type,
-            customers.created_by_id as created_by_id,
-            users.last_name || ' ' || users.first_name as created_by,
-            customers.created_at as created_at,
-            customers.updated_at as updated_at,
-            customers.deleted_at as deleted_at,
-            customers.billing_address as billing_address,
-            customers.mailing_address as mailing_address
-        FROM customers
-        LEFT JOIN users ON customers.created_by_id = users.id
-        WHERE customers.deleted_at IS NULL
-            AND customers.id = $1
-        {for_update}
-        "#
+            SELECT *
+            FROM customers
+            WHERE customers.deleted_at IS NULL
+                AND customers.id = $1
+            {for_update}
+        "#,
     )))
     .bind(id)
     .fetch_one(executor)
     .await?)
 }
 
-pub async fn get_full<'e, E>(
-    executor: E,
+pub async fn get_archive(
+    executor: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
-) -> RepositoryResult<CustomerFull>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
-    let customer_resolved = get_resolved_by_id(executor.clone(), id, for_update).await?;
+) -> RepositoryResult<Customer> {
+    let for_update = match for_update {
+        true => "FOR UPDATE OF owner_profile",
+        false => "",
+    }; // Safety: generated value
+    Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(
+        r#"
+            SELECT *
+            FROM customers
+            WHERE customers.id = $1
+            {for_update}
+        "#,
+    )))
+    .bind(id)
+    .fetch_one(executor)
+    .await?)
+}
+
+pub async fn get_vec_archive(
+    executor: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+    for_update: bool,
+) -> RepositoryResult<Vec<Customer>> {
+    let for_update = match for_update {
+        true => "FOR UPDATE OF owner_profile",
+        false => "",
+    }; // Safety: generated value
+    Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(
+        r#"
+            SELECT *
+            FROM customers
+            WHERE customers.id = ANY($1)
+            {for_update}
+        "#,
+    )))
+    .bind(ids)
+    .fetch_all(executor)
+    .await?)
+}
+
+pub async fn get_full(
+    executor: &mut sqlx::PgConnection,
+    id: Uuid,
+    for_update: bool,
+) -> RepositoryResult<CustomerFull> {
+    let customer = get(&mut *executor, id, for_update).await?;
 
     let mut addresses = {
         let mut address_ids = vec![];
-        if let Some(billing_address) = customer_resolved.billing_address {
+        if let Some(billing_address) = customer.billing_address {
             address_ids.push(billing_address);
         }
-        if let Some(mailing_address) = customer_resolved.mailing_address {
+        if let Some(mailing_address) = customer.mailing_address {
             address_ids.push(mailing_address);
         }
-        get_resolved_addresses_by_ids(executor, &address_ids)
+        address_repository::get_full_vec(&mut *executor, &address_ids)
             .await?
             .into_iter()
             .map(|v| (v.id, v))
             .collect::<HashMap<_, _>>()
     };
 
-    Ok(
-        match (
-            customer_resolved.billing_address,
-            customer_resolved.mailing_address,
-        ) {
-            (None, None) => customer_resolved.into_full(None, None),
-            (None, Some(mailing_address)) => {
-                customer_resolved.into_full(None, addresses.remove(&mailing_address))
-            }
-            (Some(billing_address), None) => {
-                customer_resolved.into_full(addresses.remove(&billing_address), None)
-            }
-            (Some(billing_address), Some(mailing_address)) => customer_resolved.into_full(
-                addresses.remove(&billing_address),
-                addresses.remove(&mailing_address),
-            ),
-        },
-    )
+    let created_by = users_repository::get(&mut *executor, customer.created_by_id).await?;
+
+    Ok(match (customer.billing_address, customer.mailing_address) {
+        (None, None) => CustomerFull::from((customer, None, None, created_by)),
+        (None, Some(mailing_address)) => CustomerFull::from((
+            customer,
+            None,
+            addresses.remove(&mailing_address),
+            created_by,
+        )),
+        (Some(billing_address), None) => CustomerFull::from((
+            customer,
+            addresses.remove(&billing_address),
+            None,
+            created_by,
+        )),
+        (Some(billing_address), Some(mailing_address)) => CustomerFull::from((
+            customer,
+            addresses.remove(&billing_address),
+            addresses.remove(&mailing_address),
+            created_by,
+        )),
+    })
 }
 
-pub async fn get_full_by_ids_with_archive<'e, E>(
-    executor: E,
+pub async fn get_full_vec_archive<'e, E>(
+    executor: &mut sqlx::PgConnection,
     ids: &[Uuid],
-) -> RepositoryResult<Vec<CustomerFull>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+) -> RepositoryResult<Vec<CustomerFull>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
-    let customer_resolved_vec = sqlx::query_as::<_, CustomerResolved>(AssertSqlSafe(
-        r#"
-        SELECT
-            customers.id as id,
-            customers.name as name,
-            customers.contact_name as contact_name,
-            customers.email as email,
-            customers.phone_number as phone_number,
-            customers.status as status,
-            customers.customer_type as customer_type,
-            customers.created_by_id as created_by_id,
-            users.last_name || ' ' || users.first_name as created_by,
-            customers.created_at as created_at,
-            customers.updated_at as updated_at,
-            customers.deleted_at as deleted_at,
-            customers.billing_address as billing_address,
-            customers.mailing_address as mailing_address
-        FROM customers
-        LEFT JOIN users ON customers.created_by_id = users.id
-        WHERE customers.id = ANY($1)
-        "#,
-    ))
-    .bind(ids)
-    .fetch_all(executor.clone())
-    .await?;
+    let customer_vec = get_vec_archive(&mut *executor, ids, false).await?;
 
     let mut addresses = {
         let mut address_ids: Vec<Uuid> = vec![];
-        for customer in &customer_resolved_vec {
+        for customer in &customer_vec {
             if let Some(billing_address) = customer.billing_address {
                 address_ids.push(billing_address);
             }
@@ -527,35 +548,56 @@ where
                 address_ids.push(mailing_address);
             }
         }
-        get_resolved_addresses_by_ids(executor, &address_ids)
+        address_repository::get_full_vec(&mut *executor, &address_ids)
             .await?
             .into_iter()
             .map(|v| (v.id, v))
             .collect::<HashMap<_, _>>()
     };
 
+    let users = users_repository::get_vec_archive(
+        &mut *executor,
+        &customer_vec
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
     let mut customer_full_vec: Vec<CustomerFull> = vec![];
 
-    for customer in customer_resolved_vec {
-        match (customer.billing_address, customer.mailing_address) {
-            (None, None) => {
-                customer_full_vec.push(customer.into_full(None, None));
-            }
-            (None, Some(mailing_address)) => {
-                customer_full_vec
-                    .push(customer.into_full(None, addresses.remove(&mailing_address)));
-            }
-            (Some(billing_address), None) => {
-                customer_full_vec
-                    .push(customer.into_full(addresses.remove(&billing_address), None));
-            }
-            (Some(billing_address), Some(mailing_address)) => {
-                customer_full_vec.push(customer.into_full(
-                    addresses.remove(&billing_address),
-                    addresses.remove(&mailing_address),
-                ));
-            }
-        }
+    // NOTE: This part assumes every address is unique. If this no longer true modify this
+    // to HashMap.get().clone() instead of HashMap.remove(). I started with remove because
+    // that is cheaper to execute.
+    for customer in customer_vec {
+        let created_by = users
+            .get(&customer.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+        customer_full_vec.push(match (customer.billing_address, customer.mailing_address) {
+            (None, None) => CustomerFull::from((customer, None, None, created_by)),
+            (None, Some(mailing_address)) => CustomerFull::from((
+                customer,
+                None,
+                addresses.remove(&mailing_address),
+                created_by,
+            )),
+            (Some(billing_address), None) => CustomerFull::from((
+                customer,
+                addresses.remove(&billing_address),
+                None,
+                created_by,
+            )),
+            (Some(billing_address), Some(mailing_address)) => CustomerFull::from((
+                customer,
+                addresses.remove(&billing_address),
+                addresses.remove(&mailing_address),
+                created_by,
+            )),
+        });
     }
 
     Ok(customer_full_vec)

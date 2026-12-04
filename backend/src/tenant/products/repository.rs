@@ -22,7 +22,7 @@ use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
 use crate::tenant::products::dto::user_input::ProductUserInput;
-use crate::tenant::products::model::{Product, ProductResolved, UnitOfMeasure};
+use crate::tenant::products::model::{Product, ProductFull, ProductResolved, UnitOfMeasure};
 use crate::tenant::products::types::product::{ProductFilterBy, ProductOrderBy};
 use async_trait::async_trait;
 #[cfg(test)]
@@ -413,15 +413,26 @@ impl ProductsRepository for PgPool {
     }
 }
 
-pub async fn insert_unit_of_measure<'e, E>(
-    executor: E,
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<ProductFull> {
+    todo!()
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<ProductFull>> {
+    todo!()
+}
+
+pub async fn insert_unit_of_measure(
+    conn: &mut sqlx::PgConnection,
     unit_of_measure: &str,
     module: &str,
     sub: Uuid,
-) -> RepositoryResult<UnitOfMeasure>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<UnitOfMeasure> {
     Ok(sqlx::query_as::<_, UnitOfMeasure>(
         "INSERT INTO units_of_measure(unit_of_measure, module, created_by_id)
              VALUES ($1, $2, $3) RETURNING *",
@@ -429,6 +440,6 @@ where
     .bind(unit_of_measure.trim())
     .bind(module)
     .bind(sub)
-    .fetch_one(executor)
+    .fetch_one(conn)
     .await?)
 }

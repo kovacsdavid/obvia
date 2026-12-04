@@ -77,6 +77,19 @@ pub async fn get(executor: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResul
     .await?)
 }
 
+pub async fn get_archive(executor: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<User> {
+    Ok(sqlx::query_as::<_, User>(
+        r#"
+            SELECT *
+            FROM users
+            WHERE users.id = $1
+        "#,
+    )
+    .bind(id)
+    .fetch_one(executor)
+    .await?)
+}
+
 pub async fn get_vec(
     executor: &mut sqlx::PgConnection,
     ids: &[Uuid],

@@ -17,16 +17,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::dto::PaginatorMeta;
-use crate::common::error::RepositoryResult;
+use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::inventory::model::InventoryFull;
+use crate::tenant::inventory::repository as inventory_repository;
 use crate::tenant::inventory_reservations::dto::user_input::InventoryReservationUserInput;
 use crate::tenant::inventory_reservations::model::{
-    InventoryReservation, InventoryReservationResolved,
+    InventoryReservation, InventoryReservationFull,
 };
 use crate::tenant::inventory_reservations::types::{
     InventoryReservationFilterBy, InventoryReservationOrderBy,
 };
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -36,13 +42,13 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait InventoryReservationsRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<InventoryReservation>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<InventoryReservationResolved>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<InventoryReservation>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryReservationFull>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<InventoryReservationOrderBy, InventoryReservationFilterBy>,
         inventory_id: Uuid,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryReservationResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryReservationFull>)>;
     async fn insert(
         &self,
         inventory_reservation_user_input: InventoryReservationUserInput,
@@ -57,49 +63,21 @@ pub trait InventoryReservationsRepository: Send + Sync {
 
 #[async_trait]
 impl InventoryReservationsRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<InventoryReservation> {
-        Ok(sqlx::query_as::<_, InventoryReservation>(
-            r#"
-            SELECT *
-            FROM inventory_reservations
-            WHERE id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get(&self, id: Uuid) -> RepositoryResult<InventoryReservation> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
-
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<InventoryReservationResolved> {
-        Ok(sqlx::query_as::<_, InventoryReservationResolved>(
-            r#"
-            SELECT
-                inventory_reservations.id,
-                inventory_reservations.inventory_id,
-                inventory_reservations.quantity,
-                inventory_reservations.reference_type,
-                inventory_reservations.reference_id, 
-                inventory_reservations.reserved_until,
-                inventory_reservations.status,
-                inventory_reservations.created_by_id,
-                (users.last_name || ' ' || users.first_name) AS created_by,
-                inventory_reservations.created_at,
-                inventory_reservations.updated_at
-            FROM inventory_reservations
-            LEFT JOIN users ON inventory_reservations.created_by_id = users.id
-            WHERE inventory_reservations.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryReservationFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
 
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<InventoryReservationOrderBy, InventoryReservationFilterBy>,
         inventory_id: Uuid,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryReservationResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryReservationFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -115,7 +93,7 @@ impl InventoryReservationsRepository for PgPool {
                 )))
                 .bind(inventory_id)
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
@@ -127,7 +105,7 @@ impl InventoryReservationsRepository for PgPool {
                     "#,
                 )
                 .bind(inventory_id)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
         };
@@ -144,72 +122,48 @@ impl InventoryReservationsRepository for PgPool {
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
 
-        let inventory_reservations = match (
+        let inventory_reservation_vec = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
             (Some(filter_by), Some(value_unchecked)) => {
                 let query = format!(
                     r#"
-                    SELECT
-                        inventory_reservations.id,
-                        inventory_reservations.inventory_id,
-                        inventory_reservations.quantity,
-                        inventory_reservations.reference_type,
-                        inventory_reservations.reference_id,
-                        inventory_reservations.reserved_until,
-                        inventory_reservations.status,
-                        inventory_reservations.created_by_id,
-                        (users.last_name || ' ' || users.first_name) AS created_by,
-                        inventory_reservations.created_at,
-                        inventory_reservations.updated_at
-                    FROM inventory_reservations
-                    LEFT JOIN users ON inventory_reservations.created_by_id = users.id
-                    WHERE inventory_reservations.inventory_id = $1
-                        AND ($2::TEXT IS NULL OR inventory_reservations.{filter_by}::TEXT ILIKE '%' || $2 || '%')
-                    {order_by_clause}
-                    LIMIT $3
-                    OFFSET $4
+                        SELECT *
+                        FROM inventory_reservations
+                        WHERE inventory_reservations.inventory_id = $1
+                            AND ($2::TEXT IS NULL OR inventory_reservations.{filter_by}::TEXT ILIKE '%' || $2 || '%')
+                        {order_by_clause}
+                        LIMIT $3
+                        OFFSET $4
                     "#
                 );
 
-                sqlx::query_as::<_, InventoryReservationResolved>(AssertSqlSafe(query))
+                sqlx::query_as::<_, InventoryReservation>(AssertSqlSafe(query))
                     .bind(inventory_id)
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let query = format!(
                     r#"
-                    SELECT
-                        inventory_reservations.id,
-                        inventory_reservations.inventory_id,
-                        inventory_reservations.quantity,
-                        inventory_reservations.reference_type,
-                        inventory_reservations.reference_id,
-                        inventory_reservations.reserved_until,
-                        inventory_reservations.status,
-                        inventory_reservations.created_by_id,
-                        (users.last_name || ' ' || users.first_name) AS created_by,
-                        inventory_reservations.created_at,
-                        inventory_reservations.updated_at
-                    FROM inventory_reservations
-                    LEFT JOIN users ON inventory_reservations.created_by_id = users.id
-                    WHERE inventory_reservations.inventory_id = $1
-                    {order_by_clause}
-                    LIMIT $2
-                    OFFSET $3
+                        SELECT *
+                        FROM inventory_reservations
+                        WHERE inventory_reservations.inventory_id = $1
+                        {order_by_clause}
+                        LIMIT $2
+                        OFFSET $3
                     "#
                 );
 
-                sqlx::query_as::<_, InventoryReservationResolved>(AssertSqlSafe(query))
+                sqlx::query_as::<_, InventoryReservation>(AssertSqlSafe(query))
                     .bind(inventory_id)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -220,7 +174,7 @@ impl InventoryReservationsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            inventory_reservations,
+            load_related_vec(&mut *conn, inventory_reservation_vec).await?,
         ))
     }
 
@@ -274,4 +228,96 @@ impl InventoryReservationsRepository for PgPool {
         .await?;
         Ok(())
     }
+}
+
+// NOTE there is no deleted_at on this table so no archive fns needed
+pub async fn get(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<InventoryReservation> {
+    Ok(sqlx::query_as::<_, InventoryReservation>(
+        r#"
+            SELECT *
+            FROM inventory_reservations
+            WHERE id = $1
+            "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_full(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<InventoryReservationFull> {
+    let inventory_reservation = get(&mut *conn, id).await?;
+    load_related(&mut *conn, inventory_reservation).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    inventory_reservation: InventoryReservation,
+) -> RepositoryResult<InventoryReservationFull> {
+    let inventory =
+        inventory_repository::get_full_archive(&mut *conn, inventory_reservation.inventory_id)
+            .await?;
+
+    let created_by = users_repository::get(&mut *conn, inventory_reservation.created_by_id).await?;
+
+    Ok(InventoryReservationFull::from((
+        inventory_reservation,
+        inventory,
+        created_by,
+    )))
+}
+
+async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    inventory_reservations: Vec<InventoryReservation>,
+) -> RepositoryResult<Vec<InventoryReservationFull>> {
+    let inventory_map = inventory_repository::get_full_vec_archive(
+        &mut *conn,
+        &inventory_reservations
+            .iter()
+            .map(|v| v.inventory_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, InventoryFull>>();
+
+    let user_map = users_repository::get_vec(
+        &mut *conn,
+        &inventory_reservations
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut inventory_reservation_full_vec = vec![];
+
+    for inventory_reservation in inventory_reservations {
+        let inventory = inventory_map
+            .get(&inventory_reservation.inventory_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("inventory"))?
+            .clone();
+
+        let created_by = user_map
+            .get(&inventory_reservation.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("inventory"))?
+            .clone();
+        inventory_reservation_full_vec.push(InventoryReservationFull::from((
+            inventory_reservation,
+            inventory,
+            created_by,
+        )))
+    }
+
+    Ok(inventory_reservation_full_vec)
 }

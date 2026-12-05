@@ -271,6 +271,19 @@ pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<In
     .await?)
 }
 
+pub async fn get_archive(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Inventory> {
+    Ok(sqlx::query_as::<_, Inventory>(
+        r#"
+            SELECT *
+            FROM inventory
+            WHERE inventory.id = $1
+            "#,
+    )
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 pub async fn get_vec(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
@@ -288,8 +301,55 @@ pub async fn get_vec(
     .await?)
 }
 
+pub async fn get_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Inventory>> {
+    Ok(sqlx::query_as::<_, Inventory>(
+        r#"
+            SELECT *
+            FROM inventory
+            WHERE inventory.id = ANY($1)
+            "#,
+    )
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<InventoryFull> {
     let inventory = get(&mut *conn, id).await?;
+    load_related(&mut *conn, inventory).await
+}
+
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<InventoryFull> {
+    let inventory = get_archive(&mut *conn, id).await?;
+    load_related(&mut *conn, inventory).await
+}
+
+pub async fn get_full_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<InventoryFull>> {
+    let inventory_vec = get_vec(&mut *conn, ids).await?;
+    load_related_vec(&mut *conn, inventory_vec).await
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<InventoryFull>> {
+    let inventory_vec = get_vec_archive(&mut *conn, ids).await?;
+    load_related_vec(&mut *conn, inventory_vec).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    inventory: Inventory,
+) -> RepositoryResult<InventoryFull> {
     let product = products_repository::get_full_archive(&mut *conn, inventory.product_id).await?;
     let warehouse =
         warehouses_repository::get_full_archive(&mut *conn, inventory.product_id).await?;
@@ -299,14 +359,6 @@ pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResu
     Ok(InventoryFull::from((
         inventory, product, warehouse, currency, created_by,
     )))
-}
-
-pub async fn get_full_vec(
-    conn: &mut sqlx::PgConnection,
-    ids: &[Uuid],
-) -> RepositoryResult<Vec<InventoryFull>> {
-    let inventory_vec = get_vec(&mut *conn, ids).await?;
-    load_related_vec(&mut *conn, inventory_vec).await
 }
 
 async fn load_related_vec(

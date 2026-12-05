@@ -22,7 +22,7 @@ use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
 use crate::tenant::taxes::dto::user_input::TaxUserInput;
-use crate::tenant::taxes::model::{Tax, TaxResolved};
+use crate::tenant::taxes::model::{Tax, TaxFull};
 use crate::tenant::taxes::types::{TaxFilterBy, TaxOrderBy};
 use async_trait::async_trait;
 #[cfg(test)]
@@ -318,4 +318,18 @@ impl TaxesRepository for PgPool {
 
         Ok(())
     }
+}
+
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<TaxFull> {
+    todo!()
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<TaxFull>> {
+    todo!()
 }

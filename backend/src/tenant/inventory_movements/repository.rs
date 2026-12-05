@@ -17,14 +17,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::inventory::{model::InventoryFull, repository as inventory_repository};
 use crate::tenant::inventory_movements::dto::user_input::InventoryMovementUserInput;
-use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMovementResolved};
+use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMovementFull};
 use crate::tenant::inventory_movements::types::{
     InventoryMovementFilterBy, InventoryMovementOrderBy,
 };
+use crate::tenant::taxes::{model::TaxFull, repository as taxes_repository};
+use crate::tenant::users::{model::User, repository as users_repository};
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -34,17 +39,13 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait InventoryMovementsRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<InventoryMovement>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<InventoryMovementResolved>;
-    async fn get_resolved_by_worksheet_id(
-        &self,
-        worksheet_id: Uuid,
-    ) -> RepositoryResult<Vec<InventoryMovementResolved>>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<InventoryMovement>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryMovementFull>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementFull>)>;
     async fn insert(
         &self,
         inventory_movement_user_input: &InventoryMovementUserInput,
@@ -59,85 +60,21 @@ pub trait InventoryMovementsRepository: Send + Sync {
 
 #[async_trait]
 impl InventoryMovementsRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<InventoryMovement> {
-        Ok(sqlx::query_as::<_, InventoryMovement>(
-            r#"
-            SELECT *
-            FROM inventory_movements
-            WHERE id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get(&self, id: Uuid) -> RepositoryResult<InventoryMovement> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
 
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<InventoryMovementResolved> {
-        Ok(sqlx::query_as::<_, InventoryMovementResolved>(
-            r#"
-            SELECT
-                inventory_movements.id,
-                inventory_movements.inventory_id,
-                inventory_movements.movement_type,
-                inventory_movements.quantity,
-                inventory_movements.reference_type,
-                inventory_movements.reference_id,
-                inventory_movements.unit_price,
-                inventory_movements.total_price,
-                inventory_movements.tax_id,
-                taxes.description as tax,
-                inventory_movements.movement_date,
-                inventory_movements.created_by_id,
-                (users.last_name || ' ' || users.first_name) AS created_by,
-                inventory_movements.created_at
-            FROM inventory_movements
-            LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-            LEFT JOIN users ON inventory_movements.created_by_id = users.id
-            WHERE inventory_movements.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
-    }
-    async fn get_resolved_by_worksheet_id(
-        &self,
-        worksheet_id: Uuid,
-    ) -> RepositoryResult<Vec<InventoryMovementResolved>> {
-        Ok(sqlx::query_as::<_, InventoryMovementResolved>(
-            r#"
-            SELECT
-                inventory_movements.id,
-                inventory_movements.inventory_id,
-                inventory_movements.movement_type,
-                inventory_movements.quantity,
-                inventory_movements.reference_type,
-                inventory_movements.reference_id,
-                inventory_movements.unit_price,
-                inventory_movements.total_price,
-                inventory_movements.tax_id,
-                taxes.description as tax,
-                inventory_movements.movement_date,
-                inventory_movements.created_by_id,
-                (users.last_name || ' ' || users.first_name) AS created_by,
-                inventory_movements.created_at
-            FROM inventory_movements
-            LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-            LEFT JOIN users ON inventory_movements.created_by_id = users.id
-            WHERE inventory_movements.reference_id = $1
-            AND inventory_movements.reference_type = 'worksheets'
-            AND inventory_movements.movement_type = 'out'
-            "#,
-        )
-        .bind(worksheet_id)
-        .fetch_all(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryMovementFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -150,7 +87,7 @@ impl InventoryMovementsRepository for PgPool {
                 )))
                     .bind(inventory_id)
                     .bind(value_unchecked)
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             },
             (_, _) => {
@@ -159,7 +96,7 @@ impl InventoryMovementsRepository for PgPool {
                         WHERE inventory_id = $1"#,
                 )
                     .bind(inventory_id)
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -176,31 +113,15 @@ impl InventoryMovementsRepository for PgPool {
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
 
-        let inventory_movements = match (
+        let inventory_movement_vec = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
             (Some(filter_by), Some(value_unchecked)) => {
                 let query = format!(
                     r#"
-                    SELECT
-                        inventory_movements.id,
-                        inventory_movements.inventory_id,
-                        inventory_movements.movement_type,
-                        inventory_movements.quantity,
-                        inventory_movements.reference_type,
-                        inventory_movements.reference_id,
-                        inventory_movements.unit_price,
-                        inventory_movements.total_price,
-                        inventory_movements.tax_id,
-                        taxes.description as tax,
-                        inventory_movements.movement_date,
-                        inventory_movements.created_by_id,
-                        (users.last_name || ' ' || users.first_name) AS created_by,
-                        inventory_movements.created_at
+                    SELECT *
                     FROM inventory_movements
-                    LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-                    LEFT JOIN users ON inventory_movements.created_by_id = users.id
                     WHERE inventory_movements.inventory_id = $1
                         AND ($2::TEXT IS NULL OR inventory_movements.{filter_by}::TEXT ILIKE '%' || $2 || '%')
                     {order_by_clause}
@@ -209,35 +130,19 @@ impl InventoryMovementsRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, InventoryMovementResolved>(AssertSqlSafe(query))
+                sqlx::query_as::<_, InventoryMovement>(AssertSqlSafe(query))
                     .bind(inventory_id)
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let query = format!(
                     r#"
-                    SELECT
-                        inventory_movements.id,
-                        inventory_movements.inventory_id,
-                        inventory_movements.movement_type,
-                        inventory_movements.quantity,
-                        inventory_movements.reference_type,
-                        inventory_movements.reference_id,
-                        inventory_movements.unit_price,
-                        inventory_movements.total_price,
-                        inventory_movements.tax_id,
-                        taxes.description as tax,
-                        inventory_movements.movement_date,
-                        inventory_movements.created_by_id,
-                        (users.last_name || ' ' || users.first_name) AS created_by,
-                        inventory_movements.created_at
+                    SELECT *
                     FROM inventory_movements
-                    LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-                    LEFT JOIN users ON inventory_movements.created_by_id = users.id
                     WHERE inventory_movements.inventory_id = $1
                     {order_by_clause}
                     LIMIT $2
@@ -245,11 +150,11 @@ impl InventoryMovementsRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, InventoryMovementResolved>(AssertSqlSafe(query))
+                sqlx::query_as::<_, InventoryMovement>(AssertSqlSafe(query))
                     .bind(inventory_id)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -260,7 +165,7 @@ impl InventoryMovementsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            inventory_movements,
+            load_related_vec(&mut *conn, inventory_movement_vec).await?,
         ))
     }
 
@@ -309,7 +214,7 @@ impl InventoryMovementsRepository for PgPool {
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()> {
         let _ = sqlx::query(
             r#"
-            DELETE FROM inventory_movements WHERE id = $1
+                DELETE FROM inventory_movements WHERE id = $1
             "#,
         )
         .bind(id)
@@ -317,4 +222,137 @@ impl InventoryMovementsRepository for PgPool {
         .await?;
         Ok(())
     }
+}
+
+pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<InventoryMovement> {
+    Ok(sqlx::query_as::<_, InventoryMovement>(
+        r#"
+            SELECT *
+            FROM inventory_movements
+            WHERE id = $1
+        "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+async fn get_by_worksheet_id(
+    conn: &mut sqlx::PgConnection,
+    worksheet_id: Uuid,
+) -> RepositoryResult<InventoryMovement> {
+    Ok(sqlx::query_as::<_, InventoryMovement>(
+        r#"
+            SELECT *
+            FROM inventory_movements
+            WHERE inventory_movements.reference_id = $1
+                AND inventory_movements.reference_type = 'worksheets'
+                AND inventory_movements.movement_type = 'out'
+        "#,
+    )
+    .bind(worksheet_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_full_by_worksheet_id(
+    conn: &mut sqlx::PgConnection,
+    worksheet_id: Uuid,
+) -> RepositoryResult<InventoryMovementFull> {
+    let inventory_movement = get_by_worksheet_id(&mut *conn, worksheet_id).await?;
+    load_related(&mut *conn, inventory_movement).await
+}
+
+pub async fn get_full(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<InventoryMovementFull> {
+    let inventory_movement = get(&mut *conn, id).await?;
+    load_related(&mut *conn, inventory_movement).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    inventory_movement: InventoryMovement,
+) -> RepositoryResult<InventoryMovementFull> {
+    let inventory =
+        inventory_repository::get_full_archive(&mut *conn, inventory_movement.inventory_id).await?;
+    let tax = taxes_repository::get_full_archive(&mut *conn, inventory_movement.tax_id).await?;
+    let created_by =
+        users_repository::get_archive(&mut *conn, inventory_movement.created_by_id).await?;
+
+    Ok(InventoryMovementFull::from((
+        inventory_movement,
+        inventory,
+        tax,
+        created_by,
+    )))
+}
+
+async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    invenotry_movement_vec: Vec<InventoryMovement>,
+) -> RepositoryResult<Vec<InventoryMovementFull>> {
+    let inventory_map = inventory_repository::get_full_vec_archive(
+        &mut *conn,
+        &invenotry_movement_vec
+            .iter()
+            .map(|v| v.inventory_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, InventoryFull>>();
+
+    let taxes_map = taxes_repository::get_full_vec_archive(
+        &mut *conn,
+        &invenotry_movement_vec
+            .iter()
+            .map(|v| v.tax_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, TaxFull>>();
+
+    let user_map = users_repository::get_vec_archive(
+        &mut *conn,
+        &invenotry_movement_vec
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut inventory_movement_full_vec = vec![];
+
+    for inventory_movement in invenotry_movement_vec {
+        let inventory = inventory_map
+            .get(&inventory_movement.inventory_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("inventory"))?
+            .clone();
+        let tax = taxes_map
+            .get(&inventory_movement.tax_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("tax"))?
+            .clone();
+
+        let created_by = user_map
+            .get(&inventory_movement.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+
+        inventory_movement_full_vec.push(InventoryMovementFull::from((
+            inventory_movement,
+            inventory,
+            tax,
+            created_by,
+        )));
+    }
+
+    Ok(inventory_movement_full_vec)
 }

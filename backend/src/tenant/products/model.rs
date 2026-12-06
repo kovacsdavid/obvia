@@ -71,6 +71,7 @@ impl From<(Product, UnitOfMeasure, User)> for ProductFull {
 pub struct UnitOfMeasure {
     pub id: Uuid,
     pub unit_of_measure: String,
+    pub created_by_id: Uuid,
     pub created_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }

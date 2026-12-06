@@ -17,12 +17,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::collections::HashMap;
-
 use crate::common::error::{RepositoryError, RepositoryResult};
-use crate::tenant::address::repository::{delete_by_id, get_full_vec, insert, update};
+use crate::tenant::address::repository as address_repository;
+use crate::tenant::address::repository::{delete_by_id, insert, update};
 use crate::tenant::owner_profile::dto::user_input::OwnerProfileUserInput;
-use crate::tenant::owner_profile::model::{OwnerProfile, OwnerProfileFull, OwnerProfileResolved};
+use crate::tenant::owner_profile::model::{OwnerProfile, OwnerProfileFull};
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -32,7 +31,7 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait OwnerProfileRepository: Send + Sync {
-    async fn get_resolved(&self) -> RepositoryResult<OwnerProfileResolved>;
+    async fn get(&self) -> RepositoryResult<OwnerProfile>;
     async fn get_full(&self) -> RepositoryResult<OwnerProfileFull>;
     async fn update(
         &self,
@@ -43,49 +42,13 @@ pub trait OwnerProfileRepository: Send + Sync {
 
 #[async_trait]
 impl OwnerProfileRepository for PgPool {
-    async fn get_resolved(&self) -> RepositoryResult<OwnerProfileResolved> {
-        get_resolved_owner_profile(self, false).await
+    async fn get(&self) -> RepositoryResult<OwnerProfile> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, false).await
     }
     async fn get_full(&self) -> RepositoryResult<OwnerProfileFull> {
-        let owner_profile_resolved = self.get_resolved().await?;
-
-        let mut address_ids = vec![];
-        if let Some(billing_address) = owner_profile_resolved.billing_address {
-            address_ids.push(billing_address);
-        }
-        if let Some(mailing_address) = owner_profile_resolved.mailing_address {
-            address_ids.push(mailing_address);
-        }
-
-        let mut addresses = get_full_vec(self, &address_ids)
-            .await?
-            .into_iter()
-            .map(|v| (v.id, v))
-            .collect::<HashMap<_, _>>();
-
-        Ok(
-            match (
-                owner_profile_resolved.billing_address,
-                owner_profile_resolved.mailing_address,
-            ) {
-                (None, None) => OwnerProfileFull::from((owner_profile_resolved, None, None)),
-                (None, Some(mailing_address)) => OwnerProfileFull::from((
-                    owner_profile_resolved,
-                    None,
-                    addresses.remove(&mailing_address),
-                )),
-                (Some(billing_address), None) => OwnerProfileFull::from((
-                    owner_profile_resolved,
-                    addresses.remove(&billing_address),
-                    None,
-                )),
-                (Some(billing_address), Some(mailing_address)) => OwnerProfileFull::from((
-                    owner_profile_resolved,
-                    addresses.remove(&billing_address),
-                    addresses.remove(&mailing_address),
-                )),
-            },
-        )
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, false).await
     }
     async fn update(
         &self,
@@ -103,10 +66,10 @@ impl OwnerProfileRepository for PgPool {
 
         let mut tx = self.begin().await?;
 
-        let owner_profile_resolved = get_resolved_owner_profile(&mut *tx, true).await?;
+        let owner_profile = get(&mut *tx, true).await?;
 
         let billing_address = match (
-            owner_profile_resolved.billing_address,
+            owner_profile.billing_address,
             &owner_profile_user_input.billing_address,
         ) {
             (None, None) => None,
@@ -131,7 +94,7 @@ impl OwnerProfileRepository for PgPool {
         };
 
         let mailing_address = match (
-            owner_profile_resolved.mailing_address,
+            owner_profile.mailing_address,
             &owner_profile_user_input.mailing_address,
         ) {
             (None, None) => None,
@@ -190,40 +153,54 @@ impl OwnerProfileRepository for PgPool {
     }
 }
 
-pub async fn get_resolved_owner_profile<'e, E>(
-    executor: E,
+pub async fn get(
+    conn: &mut sqlx::PgConnection,
     for_update: bool,
-) -> RepositoryResult<OwnerProfileResolved>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-{
+) -> RepositoryResult<OwnerProfile> {
     let for_update = match for_update {
         true => "FOR UPDATE OF owner_profile",
         false => "",
     }; // Safety: generated value
 
-    Ok(
-        sqlx::query_as::<_, OwnerProfileResolved>(AssertSqlSafe(format!(
-            r#"
-        SELECT
-            owner_profile.id as id,
-            owner_profile.name as name,
-            owner_profile.contact_name as contact_name,
-            owner_profile.email as email,
-            owner_profile.website as website,
-            owner_profile.document_prefix as document_prefix,
-            owner_profile.phone_number as phone_number,
-            owner_profile.owner_profile_type as owner_profile_type,
-            owner_profile.created_at as created_at,
-            owner_profile.updated_at as updated_at,
-            owner_profile.billing_address as billing_address,
-            owner_profile.mailing_address as mailing_address
-        FROM owner_profile
-        {for_update}
-        LIMIT 1
-        "#
-        )))
-        .fetch_one(executor)
-        .await?,
-    )
+    Ok(sqlx::query_as::<_, OwnerProfile>(AssertSqlSafe(format!(
+        r#"
+                SELECT *
+                FROM owner_profile
+                {for_update}
+                LIMIT 1
+            "#
+    )))
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_full(
+    conn: &mut sqlx::PgConnection,
+    for_update: bool,
+) -> RepositoryResult<OwnerProfileFull> {
+    let owner_profile = get(&mut *conn, for_update).await?;
+    load_related(&mut *conn, owner_profile).await
+}
+
+pub async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    owner_profile: OwnerProfile,
+) -> RepositoryResult<OwnerProfileFull> {
+    let billing_address = if let Some(billing_address) = owner_profile.billing_address {
+        Some(address_repository::get_full(&mut *conn, billing_address).await?)
+    } else {
+        None
+    };
+
+    let mailing_address = if let Some(mailing_address) = owner_profile.mailing_address {
+        Some(address_repository::get_full(&mut *conn, mailing_address).await?)
+    } else {
+        None
+    };
+
+    Ok(OwnerProfileFull::from((
+        owner_profile,
+        billing_address,
+        mailing_address,
+    )))
 }

@@ -61,6 +61,41 @@ pub struct ServiceFull {
     pub unit_of_measure: UnitOfMeasure,
 }
 
+impl
+    From<(
+        Service,
+        Option<TaxFull>,
+        Option<Currency>,
+        UnitOfMeasure,
+        User,
+    )> for ServiceFull
+{
+    fn from(
+        (service, default_tax, currency, unit_of_measure, created_by): (
+            Service,
+            Option<TaxFull>,
+            Option<Currency>,
+            UnitOfMeasure,
+            User,
+        ),
+    ) -> Self {
+        Self {
+            id: service.id,
+            name: service.name,
+            description: service.description,
+            default_price: service.default_price,
+            default_tax,
+            currency,
+            status: service.status,
+            created_by,
+            created_at: service.created_at,
+            updated_at: service.updated_at,
+            deleted_at: service.deleted_at,
+            unit_of_measure,
+        }
+    }
+}
+
 #[cfg(test)]
 pub mod tests {
     use crate::{

@@ -21,28 +21,35 @@ use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::currencies::model::Currency;
+use crate::tenant::currencies::repository as currencies_repository;
 use crate::tenant::products::model::UnitOfMeasure;
-use crate::tenant::products::repository::insert_unit_of_measure;
+use crate::tenant::products::repository as products_repository;
 use crate::tenant::services::dto::user_input::ServiceUserInput;
-use crate::tenant::services::model::{Service, ServiceResolved};
+use crate::tenant::services::model::{Service, ServiceFull};
 use crate::tenant::services::types::service::{ServiceFilterBy, ServiceOrderBy};
+use crate::tenant::taxes::model::TaxFull;
+use crate::tenant::taxes::repository as taxes_repository;
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
 use sqlx::{AssertSqlSafe, PgPool};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait ServicesRepository: Send + Sync + 'static {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Service>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<ServiceResolved>;
-    async fn get_resolved_by_ids(&self, ids: Vec<Uuid>) -> RepositoryResult<Vec<ServiceResolved>>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<Service>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<ServiceFull>;
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<ServiceFull>>;
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<ServiceOrderBy, ServiceFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<ServiceResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<ServiceFull>)>;
     async fn insert(
         &self,
         service_user_input: &ServiceUserInput,
@@ -64,81 +71,18 @@ pub trait ServicesRepository: Send + Sync + 'static {
 
 #[async_trait]
 impl ServicesRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Service> {
-        let service = sqlx::query_as::<_, Service>(
-            r#"SELECT * FROM services WHERE id = $1 AND deleted_at IS NULL"#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?;
-        Ok(service)
+    async fn get(&self, id: Uuid) -> RepositoryResult<Service> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
 
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<ServiceResolved> {
-        let service = sqlx::query_as::<_, ServiceResolved>(
-            r#"
-            SELECT
-                services.id,
-                services.name,
-                services.description,
-                services.default_price,
-                services.default_tax_id,
-                taxes.description as default_tax,
-                services.currency_code,
-                currencies.code as currency,
-                services.status,
-                services.created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                services.created_at,
-                services.updated_at,
-                services.deleted_at,
-                services.unit_of_measure_id,
-                units_of_measure.unit_of_measure as unit_of_measure
-            FROM services
-            LEFT JOIN users ON services.created_by_id = users.id
-            LEFT JOIN taxes ON services.default_tax_id = taxes.id
-            LEFT JOIN currencies ON services.currency_code = currencies.code
-            LEFT JOIN units_of_measure ON services.unit_of_measure_id = units_of_measure.id
-            WHERE services.id = $1 AND services.deleted_at IS NULL
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?;
-        Ok(service)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<ServiceFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
-    async fn get_resolved_by_ids(&self, ids: Vec<Uuid>) -> RepositoryResult<Vec<ServiceResolved>> {
-        let service = sqlx::query_as::<_, ServiceResolved>(
-            r#"
-            SELECT
-                services.id,
-                services.name,
-                services.description,
-                services.default_price,
-                services.default_tax_id,
-                taxes.description as default_tax,
-                services.currency_code,
-                currencies.code as currency,
-                services.status,
-                services.created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                services.created_at,
-                services.updated_at,
-                services.deleted_at,
-                services.unit_of_measure_id,
-                units_of_measure.unit_of_measure as unit_of_measure
-            FROM services
-            LEFT JOIN users ON services.created_by_id = users.id
-            LEFT JOIN taxes ON services.default_tax_id = taxes.id
-            LEFT JOIN currencies ON services.currency_code = currencies.code
-            LEFT JOIN units_of_measure ON services.unit_of_measure_id = units_of_measure.id
-            WHERE services.id = ANY($1) AND services.deleted_at IS NULL
-            "#,
-        )
-        .bind(ids)
-        .fetch_all(self)
-        .await?;
-        Ok(service)
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<ServiceFull>> {
+        let mut conn = self.acquire().await?;
+        get_full_vec(&mut *conn, ids).await
     }
 
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
@@ -159,7 +103,8 @@ impl ServicesRepository for PgPool {
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<ServiceOrderBy, ServiceFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<ServiceResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<ServiceFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -171,12 +116,12 @@ impl ServicesRepository for PgPool {
                             AND ($1::TEXT IS NULL OR services.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#
                 )))
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
                 sqlx::query_as("SELECT COUNT(*) FROM services WHERE deleted_at IS NULL")
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -197,35 +142,15 @@ impl ServicesRepository for PgPool {
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
 
-        let services = match (
+        let service_vec = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
             (Some(filter_by), Some(value_unchecked)) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        services.id,
-                        services.name,
-                        services.description,
-                        services.default_price,
-                        services.default_tax_id,
-                        taxes.description as default_tax,
-                        services.currency_code,
-                        currencies.code as currency,
-                        services.status,
-                        services.created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        services.created_at,
-                        services.updated_at,
-                        services.deleted_at,
-                        services.unit_of_measure_id,
-                        units_of_measure.unit_of_measure as unit_of_measure
-                    FROM services 
-                    LEFT JOIN users ON services.created_by_id = users.id
-                    LEFT JOIN taxes ON services.default_tax_id = taxes.id
-                    LEFT JOIN currencies ON services.currency_code = currencies.code
-                    LEFT JOIN units_of_measure ON services.unit_of_measure_id = units_of_measure.id
+                    SELECT *
+                    FROM services
                     WHERE services.deleted_at IS NULL
                         AND ($1::TEXT IS NULL OR services.{filter_by}::TEXT ILIKE '%' || $1 || '%')
                     {order_by_clause}
@@ -234,38 +159,18 @@ impl ServicesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, ServiceResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Service>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        services.id,
-                        services.name,
-                        services.description,
-                        services.default_price,
-                        services.default_tax_id,
-                        taxes.description as default_tax,
-                        services.currency_code,
-                        currencies.code as currency,
-                        services.status,
-                        services.created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        services.created_at,
-                        services.updated_at,
-                        services.deleted_at,
-                        services.unit_of_measure_id,
-                        units_of_measure.unit_of_measure as unit_of_measure
-                    FROM services 
-                    LEFT JOIN users ON services.created_by_id = users.id
-                    LEFT JOIN taxes ON services.default_tax_id = taxes.id
-                    LEFT JOIN currencies ON services.currency_code = currencies.code
-                    LEFT JOIN units_of_measure ON services.unit_of_measure_id = units_of_measure.id
+                    SELECT *
+                    FROM services
                     WHERE services.deleted_at IS NULL
                     {order_by_clause}
                     LIMIT $1
@@ -273,10 +178,10 @@ impl ServicesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, ServiceResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Service>(AssertSqlSafe(sql))
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -287,7 +192,7 @@ impl ServicesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            services,
+            load_related_vec(&mut *conn, service_vec).await?,
         ))
     }
 
@@ -303,7 +208,7 @@ impl ServicesRepository for PgPool {
             None => {
                 if let Some(new_unit_of_measure) = &service_user_input.new_unit_of_measure {
                     Some(
-                        insert_unit_of_measure(
+                        products_repository::insert_unit_of_measure(
                             &mut *tx,
                             new_unit_of_measure.as_str()?,
                             "services",
@@ -378,7 +283,7 @@ impl ServicesRepository for PgPool {
             None => {
                 if let Some(new_unit_of_measure) = &service_user_input.new_unit_of_measure {
                     Some(
-                        insert_unit_of_measure(
+                        products_repository::insert_unit_of_measure(
                             &mut *tx,
                             new_unit_of_measure.as_str()?,
                             "services",
@@ -430,7 +335,8 @@ impl ServicesRepository for PgPool {
         unit_of_measure: &str,
         sub: Uuid,
     ) -> RepositoryResult<UnitOfMeasure> {
-        insert_unit_of_measure(self, unit_of_measure, "tasks", sub).await
+        let mut conn = self.acquire().await?;
+        products_repository::insert_unit_of_measure(&mut *conn, unit_of_measure, "tasks", sub).await
     }
 
     async fn get_units_of_measure_select_list(&self) -> RepositoryResult<Vec<SelectOption>> {
@@ -462,4 +368,165 @@ impl ServicesRepository for PgPool {
 
         Ok(())
     }
+}
+
+pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Service> {
+    Ok(sqlx::query_as::<_, Service>(
+        r#"SELECT * FROM services WHERE id = $1 AND deleted_at IS NULL"#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Service>> {
+    Ok(sqlx::query_as::<_, Service>(
+        r#"SELECT * FROM services WHERE id = ANY($1) AND deleted_at IS NULL"#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<ServiceFull> {
+    let service = get(&mut *conn, id).await?;
+    load_related(conn, service).await
+}
+
+pub async fn get_full_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<ServiceFull>> {
+    let service_vec = get_vec(&mut *conn, ids).await?;
+    load_related_vec(conn, service_vec).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    service: Service,
+) -> RepositoryResult<ServiceFull> {
+    let default_tax = if let Some(default_tax_id) = service.default_tax_id {
+        Some(taxes_repository::get_full_archive(&mut *conn, default_tax_id).await?)
+    } else {
+        None
+    };
+    let currency = if let Some(currency_code) = &service.currency_code {
+        Some(currencies_repository::get(&mut *conn, currency_code).await?)
+    } else {
+        None
+    };
+    let unit_of_measure =
+        products_repository::get_unit_of_measure_archive(&mut *conn, service.unit_of_measure_id)
+            .await?;
+    let created_by = users_repository::get_archive(&mut *conn, service.created_by_id).await?;
+
+    Ok(ServiceFull::from((
+        service,
+        default_tax,
+        currency,
+        unit_of_measure,
+        created_by,
+    )))
+}
+
+async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    services: Vec<Service>,
+) -> RepositoryResult<Vec<ServiceFull>> {
+    let default_tax_map = taxes_repository::get_full_vec_archive(
+        &mut *conn,
+        &services
+            .iter()
+            .filter_map(|v| v.default_tax_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, TaxFull>>();
+
+    let currency_map = currencies_repository::get_vec(
+        &mut *conn,
+        &services
+            .iter()
+            .filter_map(|v| v.currency_code.as_deref())
+            .collect::<Vec<&str>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.code.clone(), v))
+    .collect::<HashMap<String, Currency>>();
+
+    let unit_of_measure_map = products_repository::get_unit_of_measure_vec_archive(
+        &mut *conn,
+        &services
+            .iter()
+            .map(|v| v.unit_of_measure_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, UnitOfMeasure>>();
+
+    let created_by_map = users_repository::get_vec_archive(
+        &mut *conn,
+        &services
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut service_full_vec = vec![];
+
+    for service in services {
+        let default_tax = if let Some(default_tax) = service.default_tax_id {
+            Some(
+                default_tax_map
+                    .get(&default_tax)
+                    .ok_or(RepositoryError::UnexpectedMissingData("default_tax"))?
+                    .clone(),
+            )
+        } else {
+            None
+        };
+
+        let currency = if let Some(currency_code) = &service.currency_code {
+            Some(
+                currency_map
+                    .get(currency_code)
+                    .ok_or(RepositoryError::UnexpectedMissingData("currency"))?
+                    .clone(),
+            )
+        } else {
+            None
+        };
+
+        let unit_of_measure = unit_of_measure_map
+            .get(&service.unit_of_measure_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("unit_of_measure"))?
+            .clone();
+
+        let created_by = created_by_map
+            .get(&service.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+
+        service_full_vec.push(ServiceFull::from((
+            service,
+            default_tax,
+            currency,
+            unit_of_measure,
+            created_by,
+        )));
+    }
+
+    Ok(service_full_vec)
 }

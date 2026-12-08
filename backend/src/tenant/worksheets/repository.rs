@@ -22,7 +22,7 @@ use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
 use crate::tenant::worksheets::dto::user_input::WorksheetUserInput;
-use crate::tenant::worksheets::model::{Worksheet, WorksheetResolved};
+use crate::tenant::worksheets::model::{Worksheet, WorksheetFull, WorksheetResolved};
 use crate::tenant::worksheets::types::worksheet::{WorksheetFilterBy, WorksheetOrderBy};
 use async_trait::async_trait;
 #[cfg(test)]
@@ -397,4 +397,18 @@ impl WorksheetsRepository for PgPool {
 
         Ok(())
     }
+}
+
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<WorksheetFull> {
+    todo!()
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<WorksheetFull>> {
+    todo!()
 }

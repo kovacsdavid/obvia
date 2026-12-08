@@ -379,6 +379,15 @@ pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Se
     .await?)
 }
 
+pub async fn get_archive(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Service> {
+    Ok(
+        sqlx::query_as::<_, Service>(r#"SELECT * FROM services WHERE id = $1"#)
+            .bind(id)
+            .fetch_one(conn)
+            .await?,
+    )
+}
+
 pub async fn get_vec(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
@@ -391,8 +400,28 @@ pub async fn get_vec(
     .await?)
 }
 
+pub async fn get_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Service>> {
+    Ok(
+        sqlx::query_as::<_, Service>(r#"SELECT * FROM services WHERE id = ANY($1)"#)
+            .bind(ids)
+            .fetch_all(conn)
+            .await?,
+    )
+}
+
 pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<ServiceFull> {
     let service = get(&mut *conn, id).await?;
+    load_related(conn, service).await
+}
+
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> RepositoryResult<ServiceFull> {
+    let service = get_archive(&mut *conn, id).await?;
     load_related(conn, service).await
 }
 
@@ -401,6 +430,14 @@ pub async fn get_full_vec(
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<ServiceFull>> {
     let service_vec = get_vec(&mut *conn, ids).await?;
+    load_related_vec(conn, service_vec).await
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<ServiceFull>> {
+    let service_vec = get_vec_archive(&mut *conn, ids).await?;
     load_related_vec(conn, service_vec).await
 }
 

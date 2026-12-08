@@ -17,13 +17,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::address::model::Country;
+use crate::tenant::address::repository as address_repository;
 use crate::tenant::taxes::dto::user_input::TaxUserInput;
 use crate::tenant::taxes::model::{Tax, TaxFull};
 use crate::tenant::taxes::types::{TaxFilterBy, TaxOrderBy};
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
@@ -33,13 +39,13 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait TaxesRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Tax>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<TaxResolved>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<Tax>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<TaxFull>;
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<TaxOrderBy, TaxFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<TaxResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<TaxFull>)>;
     async fn insert(&self, tax_user_input: &TaxUserInput, sub: Uuid) -> RepositoryResult<Tax>;
     async fn update(&self, tax_user_input: &TaxUserInput) -> RepositoryResult<Tax>;
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()>;
@@ -47,49 +53,13 @@ pub trait TaxesRepository: Send + Sync {
 
 #[async_trait]
 impl TaxesRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Tax> {
-        Ok(sqlx::query_as::<_, Tax>(
-            r#"
-            SELECT * 
-            FROM taxes
-            WHERE taxes.deleted_at IS NULL
-                AND taxes.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get(&self, id: Uuid) -> RepositoryResult<Tax> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<TaxResolved> {
-        Ok(sqlx::query_as::<_, TaxResolved>(
-            r#"
-            SELECT
-                taxes.id as id,
-                taxes.rate as rate,
-                taxes.description as description,
-                taxes.country_code as country_code,
-                countries.name as country,
-                taxes.tax_category as tax_category,
-                taxes.is_rate_applicable as is_rate_applicable,
-                taxes.legal_text as legal_text,
-                taxes.reporting_code as reporting_code,
-                taxes.is_default as is_default,
-                taxes.status as status,
-                taxes.created_by_id as created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                taxes.created_at as created_at,
-                taxes.updated_at as updated_at,
-                taxes.deleted_at as deleted_at
-            FROM taxes
-            LEFT JOIN users ON taxes.created_by_id = users.id
-            LEFT JOIN countries ON taxes.country_code = countries.code
-            WHERE taxes.deleted_at IS NULL
-                AND taxes.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<TaxFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
@@ -108,7 +78,8 @@ impl TaxesRepository for PgPool {
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<TaxOrderBy, TaxFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<TaxResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<TaxFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -120,12 +91,12 @@ impl TaxesRepository for PgPool {
                         AND ($1::TEXT IS NULL OR taxes.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#,
                 )))
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
                 sqlx::query_as("SELECT COUNT(*) FROM taxes WHERE deleted_at IS NULL")
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -147,26 +118,8 @@ impl TaxesRepository for PgPool {
             (Some(filter_by), Some(value_unchecked)) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        taxes.id as id,
-                        taxes.rate as rate,
-                        taxes.description as description,
-                        taxes.country_code as country_code,
-                        countries.name as country,
-                        taxes.tax_category as tax_category,
-                        taxes.is_rate_applicable as is_rate_applicable,
-                        taxes.legal_text as legal_text,
-                        taxes.reporting_code as reporting_code,
-                        taxes.is_default as is_default,
-                        taxes.status as status,
-                        taxes.created_by_id as created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        taxes.created_at as created_at,
-                        taxes.updated_at as updated_at,
-                        taxes.deleted_at as deleted_at
+                    SELECT *
                     FROM taxes
-                    LEFT JOIN users ON taxes.created_by_id = users.id
-                    LEFT JOIN countries ON taxes.country_code = countries.code
                     WHERE taxes.deleted_at IS NULL
                         AND ($1::TEXT IS NULL OR taxes.{filter_by}::TEXT ILIKE '%' || $1 || '%')
                     {order_by_clause}
@@ -175,36 +128,18 @@ impl TaxesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, TaxResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Tax>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        taxes.id as id,
-                        taxes.rate as rate,
-                        taxes.description as description,
-                        taxes.country_code as country_code,
-                        countries.name as country,
-                        taxes.tax_category as tax_category,
-                        taxes.is_rate_applicable as is_rate_applicable,
-                        taxes.legal_text as legal_text,
-                        taxes.reporting_code as reporting_code,
-                        taxes.is_default as is_default,
-                        taxes.status as status,
-                        taxes.created_by_id as created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        taxes.created_at as created_at,
-                        taxes.updated_at as updated_at,
-                        taxes.deleted_at as deleted_at
+                    SELECT *
                     FROM taxes
-                    LEFT JOIN users ON taxes.created_by_id = users.id
-                    LEFT JOIN countries ON taxes.country_code = countries.code
                     WHERE taxes.deleted_at IS NULL
                     {order_by_clause}
                     LIMIT $1
@@ -212,10 +147,10 @@ impl TaxesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, TaxResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Tax>(AssertSqlSafe(sql))
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -226,7 +161,7 @@ impl TaxesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            taxes,
+            load_related_vec(&mut *conn, taxes).await?,
         ))
     }
     async fn insert(&self, tax_user_input: &TaxUserInput, sub: Uuid) -> RepositoryResult<Tax> {
@@ -320,16 +255,128 @@ impl TaxesRepository for PgPool {
     }
 }
 
+pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Tax> {
+    Ok(sqlx::query_as::<_, Tax>(
+        r#"
+            SELECT * 
+            FROM taxes
+            WHERE taxes.deleted_at IS NULL
+                AND taxes.id = $1
+            "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_archive(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Tax> {
+    Ok(sqlx::query_as::<_, Tax>(
+        r#"
+            SELECT * 
+            FROM taxes
+            WHERE taxes.id = $1
+            "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_vec(conn: &mut sqlx::PgConnection, ids: &[Uuid]) -> RepositoryResult<Vec<Tax>> {
+    Ok(sqlx::query_as::<_, Tax>(
+        r#"
+            SELECT * 
+            FROM taxes
+            WHERE taxes.deleted_at IS NULL
+                AND taxes.id = ANY($1)
+            "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Tax>> {
+    Ok(sqlx::query_as::<_, Tax>(
+        r#"
+            SELECT * 
+            FROM taxes
+            WHERE taxes.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<TaxFull> {
+    let tax = get(&mut *conn, id).await?;
+    load_related(conn, tax).await
+}
+
 pub async fn get_full_archive(
     conn: &mut sqlx::PgConnection,
     id: Uuid,
 ) -> RepositoryResult<TaxFull> {
-    todo!()
+    let tax = get_archive(&mut *conn, id).await?;
+    load_related(conn, tax).await
 }
 
 pub async fn get_full_vec_archive(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<TaxFull>> {
-    todo!()
+    let taxes = get_vec_archive(&mut *conn, ids).await?;
+    load_related_vec(conn, taxes).await
+}
+
+pub async fn load_related(conn: &mut sqlx::PgConnection, tax: Tax) -> RepositoryResult<TaxFull> {
+    let country = address_repository::get_country(&mut *conn, &tax.country_code).await?;
+    let created_by = users_repository::get_archive(&mut *conn, tax.created_by_id).await?;
+
+    Ok(TaxFull::from((tax, country, created_by)))
+}
+
+pub async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    taxes: Vec<Tax>,
+) -> RepositoryResult<Vec<TaxFull>> {
+    let country_map = address_repository::get_country_vec(
+        &mut *conn,
+        &taxes
+            .iter()
+            .map(|v| v.country_code.as_str())
+            .collect::<Vec<&str>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.code.clone(), v))
+    .collect::<HashMap<String, Country>>();
+    let created_by_map = users_repository::get_vec_archive(
+        &mut *conn,
+        &taxes.iter().map(|v| v.created_by_id).collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut tax_full_vec = vec![];
+
+    for tax in taxes {
+        let country = country_map
+            .get(&tax.country_code)
+            .ok_or(RepositoryError::UnexpectedMissingData("country"))?
+            .clone();
+        let created_by = created_by_map
+            .get(&tax.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+        tax_full_vec.push(TaxFull::from((tax, country, created_by)));
+    }
+
+    Ok(tax_full_vec)
 }

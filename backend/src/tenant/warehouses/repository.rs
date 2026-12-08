@@ -17,12 +17,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::collections::HashMap;
+
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use crate::tenant::warehouses::dto::user_input::WarehouseUserInput;
-use crate::tenant::warehouses::model::{Warehouse, WarehouseFull, WarehouseResolved};
+use crate::tenant::warehouses::model::{Warehouse, WarehouseFull};
 use crate::tenant::warehouses::types::warehouse::{WarehouseFilterBy, WarehouseOrderBy};
 use async_trait::async_trait;
 #[cfg(test)]
@@ -33,15 +37,14 @@ use uuid::Uuid;
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait WarehousesRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Warehouse>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<WarehouseResolved>;
-    async fn get_resolved_by_ids(&self, ids: Vec<Uuid>)
-    -> RepositoryResult<Vec<WarehouseResolved>>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<Warehouse>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<WarehouseFull>;
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<WarehouseFull>>;
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<WarehouseOrderBy, WarehouseFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<WarehouseResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<WarehouseFull>)>;
     async fn insert(
         &self,
         warehouse_user_input: WarehouseUserInput,
@@ -54,74 +57,27 @@ pub trait WarehousesRepository: Send + Sync {
 
 #[async_trait]
 impl WarehousesRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Warehouse> {
-        Ok(sqlx::query_as::<_, Warehouse>(
-            r#"
-            SELECT *
-            FROM warehouses
-            WHERE warehouses.deleted_at IS NULL
-                AND warehouses.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get(&self, id: Uuid) -> RepositoryResult<Warehouse> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
 
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<WarehouseResolved> {
-        Ok(sqlx::query_as::<_, WarehouseResolved>(
-            r#"
-            SELECT
-                warehouses.id as id,
-                warehouses.name as name,
-                warehouses.contact_name as contact_name,
-                warehouses.contact_phone as contact_phone,
-                warehouses.status as status,
-                warehouses.created_by_id as created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                warehouses.created_at as created_at,
-                warehouses.updated_at as updated_at,
-                warehouses.deleted_at as deleted_at
-            FROM warehouses
-            LEFT JOIN users ON warehouses.created_by_id = users.id
-            WHERE warehouses.deleted_at IS NULL
-                AND warehouses.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<WarehouseFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
-    async fn get_resolved_by_ids(
-        &self,
-        ids: Vec<Uuid>,
-    ) -> RepositoryResult<Vec<WarehouseResolved>> {
-        Ok(sqlx::query_as::<_, WarehouseResolved>(
-            r#"
-            SELECT
-                warehouses.id as id,
-                warehouses.name as name,
-                warehouses.contact_name as contact_name,
-                warehouses.contact_phone as contact_phone,
-                warehouses.status as status,
-                warehouses.created_by_id as created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                warehouses.created_at as created_at,
-                warehouses.updated_at as updated_at,
-                warehouses.deleted_at as deleted_at
-            FROM warehouses
-            LEFT JOIN users ON warehouses.created_by_id = users.id
-            WHERE warehouses.deleted_at IS NULL
-                AND warehouses.id = ANY($1)
-            "#,
-        )
-        .bind(ids)
-        .fetch_all(self)
-        .await?)
+    async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<WarehouseFull>> {
+        let mut conn = self.acquire().await?;
+        get_full_vec(&mut *conn, ids).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
-            "SELECT warehouses.id::VARCHAR as value, warehouses.name as title FROM warehouses WHERE deleted_at IS NULL ORDER BY name",
+            r#"
+                SELECT warehouses.id::VARCHAR as value, warehouses.name as title
+                FROM warehouses
+                WHERE deleted_at IS NULL 
+                ORDER BY name
+            "#,
         )
         .fetch_all(self)
         .await?)
@@ -129,7 +85,8 @@ impl WarehousesRepository for PgPool {
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<WarehouseOrderBy, WarehouseFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<WarehouseResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<WarehouseFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -141,12 +98,12 @@ impl WarehousesRepository for PgPool {
                             AND ($1::TEXT IS NULL OR warehouses.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#
                 )))
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
                 sqlx::query_as("SELECT COUNT(*) FROM warehouses WHERE deleted_at IS NULL")
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -168,19 +125,8 @@ impl WarehousesRepository for PgPool {
             (Some(filter_by), Some(value_unchecked)) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        warehouses.id as id,
-                        warehouses.name as name,
-                        warehouses.contact_name as contact_name,
-                        warehouses.contact_phone as contact_phone,
-                        warehouses.status as status,
-                        warehouses.created_by_id as created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        warehouses.created_at as created_at,
-                        warehouses.updated_at as updated_at,
-                        warehouses.deleted_at as deleted_at
+                    SELECT *
                     FROM warehouses
-                    LEFT JOIN users ON warehouses.created_by_id = users.id
                     WHERE warehouses.deleted_at IS NULL
                         AND ($1::TEXT IS NULL OR warehouses.{filter_by}::TEXT ILIKE '%' || $1 || '%')
                     {order_by_clause}
@@ -189,29 +135,18 @@ impl WarehousesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, WarehouseResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Warehouse>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let sql = format!(
                     r#"
-                    SELECT
-                        warehouses.id as id,
-                        warehouses.name as name,
-                        warehouses.contact_name as contact_name,
-                        warehouses.contact_phone as contact_phone,
-                        warehouses.status as status,
-                        warehouses.created_by_id as created_by_id,
-                        users.last_name || ' ' || users.first_name as created_by,
-                        warehouses.created_at as created_at,
-                        warehouses.updated_at as updated_at,
-                        warehouses.deleted_at as deleted_at
+                    SELECT *
                     FROM warehouses
-                    LEFT JOIN users ON warehouses.created_by_id = users.id
                     WHERE warehouses.deleted_at IS NULL
                     {order_by_clause}
                     LIMIT $1
@@ -219,10 +154,10 @@ impl WarehousesRepository for PgPool {
                     "#
                 );
 
-                sqlx::query_as::<_, WarehouseResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Warehouse>(AssertSqlSafe(sql))
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -233,7 +168,7 @@ impl WarehousesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            warehouses,
+            load_related_vec(&mut *conn, warehouses).await?,
         ))
     }
     async fn insert(
@@ -302,16 +237,128 @@ impl WarehousesRepository for PgPool {
     }
 }
 
+pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Warehouse> {
+    Ok(sqlx::query_as::<_, Warehouse>(
+        r#"
+            SELECT *
+            FROM warehouses
+            WHERE warehouses.deleted_at IS NULL
+                AND warehouses.id = $1
+        "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_archive(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Warehouse> {
+    Ok(sqlx::query_as::<_, Warehouse>(
+        r#"
+            SELECT *
+            FROM warehouses
+            WHERE warehouses.id = $1
+        "#,
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Warehouse>> {
+    Ok(sqlx::query_as::<_, Warehouse>(
+        r#"
+            SELECT *
+            FROM warehouses
+            WHERE warehouses.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Warehouse>> {
+    Ok(sqlx::query_as::<_, Warehouse>(
+        r#"
+            SELECT *
+            FROM warehouses
+            WHERE warehouses.deleted_at IS NULL
+                AND warehouses.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<WarehouseFull> {
+    let warehouse = get(&mut *conn, id).await?;
+    load_related(conn, warehouse).await
+}
+
 pub async fn get_full_archive(
     conn: &mut sqlx::PgConnection,
     id: Uuid,
 ) -> RepositoryResult<WarehouseFull> {
-    todo!()
+    let warehouse = get_archive(&mut *conn, id).await?;
+    load_related(conn, warehouse).await
 }
 
 pub async fn get_full_vec_archive(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<WarehouseFull>> {
-    todo!()
+    let warehouse_vec = get_vec_archive(&mut *conn, ids).await?;
+    load_related_vec(conn, warehouse_vec).await
+}
+
+pub async fn get_full_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<WarehouseFull>> {
+    let warehouse_vec = get_vec(&mut *conn, ids).await?;
+    load_related_vec(conn, warehouse_vec).await
+}
+
+pub async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    warehouse: Warehouse,
+) -> RepositoryResult<WarehouseFull> {
+    let created_by = users_repository::get_archive(&mut *conn, warehouse.created_by_id).await?;
+    Ok(WarehouseFull::from((warehouse, created_by)))
+}
+
+pub async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    warehouses: Vec<Warehouse>,
+) -> RepositoryResult<Vec<WarehouseFull>> {
+    let created_by_map = users_repository::get_vec_archive(
+        &mut *conn,
+        &warehouses
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut warehouse_full_vec = vec![];
+
+    for warehouse in warehouses {
+        let created_by = created_by_map
+            .get(&warehouse.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+        warehouse_full_vec.push(WarehouseFull::from((warehouse, created_by)));
+    }
+
+    Ok(warehouse_full_vec)
 }

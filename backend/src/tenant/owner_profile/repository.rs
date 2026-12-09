@@ -182,7 +182,7 @@ pub async fn get_full(
     load_related(&mut *conn, owner_profile).await
 }
 
-pub async fn load_related(
+async fn load_related(
     conn: &mut sqlx::PgConnection,
     owner_profile: OwnerProfile,
 ) -> RepositoryResult<OwnerProfileFull> {

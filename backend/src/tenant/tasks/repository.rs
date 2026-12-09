@@ -292,7 +292,7 @@ pub async fn get_full_by_worksheet_id_archive(
     load_related_vec(conn, task).await
 }
 
-pub async fn load_related(conn: &mut sqlx::PgConnection, task: Task) -> RepositoryResult<TaskFull> {
+async fn load_related(conn: &mut sqlx::PgConnection, task: Task) -> RepositoryResult<TaskFull> {
     let worksheet = worksheets_repository::get_full_archive(&mut *conn, task.worksheet_id).await?;
     let service = services_repository::get_full_archive(&mut *conn, task.service_id).await?;
     let currency = currencies_repository::get(&mut *conn, &task.currency_code).await?;
@@ -304,7 +304,7 @@ pub async fn load_related(conn: &mut sqlx::PgConnection, task: Task) -> Reposito
     )))
 }
 
-pub async fn load_related_vec(
+async fn load_related_vec(
     conn: &mut sqlx::PgConnection,
     tasks: Vec<Task>,
 ) -> RepositoryResult<Vec<TaskFull>> {

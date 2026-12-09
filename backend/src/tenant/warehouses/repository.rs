@@ -326,7 +326,7 @@ pub async fn get_full_vec(
     load_related_vec(conn, warehouse_vec).await
 }
 
-pub async fn load_related(
+async fn load_related(
     conn: &mut sqlx::PgConnection,
     warehouse: Warehouse,
 ) -> RepositoryResult<WarehouseFull> {
@@ -334,7 +334,7 @@ pub async fn load_related(
     Ok(WarehouseFull::from((warehouse, created_by)))
 }
 
-pub async fn load_related_vec(
+async fn load_related_vec(
     conn: &mut sqlx::PgConnection,
     warehouses: Vec<Warehouse>,
 ) -> RepositoryResult<Vec<WarehouseFull>> {

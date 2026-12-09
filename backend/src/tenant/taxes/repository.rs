@@ -333,14 +333,14 @@ pub async fn get_full_vec_archive(
     load_related_vec(conn, taxes).await
 }
 
-pub async fn load_related(conn: &mut sqlx::PgConnection, tax: Tax) -> RepositoryResult<TaxFull> {
+async fn load_related(conn: &mut sqlx::PgConnection, tax: Tax) -> RepositoryResult<TaxFull> {
     let country = address_repository::get_country(&mut *conn, &tax.country_code).await?;
     let created_by = users_repository::get_archive(&mut *conn, tax.created_by_id).await?;
 
     Ok(TaxFull::from((tax, country, created_by)))
 }
 
-pub async fn load_related_vec(
+async fn load_related_vec(
     conn: &mut sqlx::PgConnection,
     taxes: Vec<Tax>,
 ) -> RepositoryResult<Vec<TaxFull>> {

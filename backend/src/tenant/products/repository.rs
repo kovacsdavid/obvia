@@ -428,7 +428,7 @@ pub async fn get_full_vec_archive(
     load_related_vec(conn, product_vec).await
 }
 
-pub async fn load_related(
+async fn load_related(
     conn: &mut sqlx::PgConnection,
     product: Product,
 ) -> RepositoryResult<ProductFull> {
@@ -439,7 +439,7 @@ pub async fn load_related(
     Ok(ProductFull::from((product, unit_of_measure, created_by)))
 }
 
-pub async fn load_related_vec(
+async fn load_related_vec(
     conn: &mut sqlx::PgConnection,
     products: Vec<Product>,
 ) -> RepositoryResult<Vec<ProductFull>> {

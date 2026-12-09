@@ -23,7 +23,6 @@ use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
-use crate::tenant::address::model::AddressFull;
 use crate::tenant::address::repository as address_repository;
 use crate::tenant::customers::dto::user_input::CustomerUserInput;
 use crate::tenant::customers::model::{Customer, CustomerFull};
@@ -153,84 +152,29 @@ impl CustomersRepository for PgPool {
             }
         };
 
-        let mut addresses = {
-            let mut address_ids = vec![];
-            for customer in customer_vec.iter() {
-                if let Some(billing_address) = customer.billing_address {
-                    address_ids.push(billing_address);
-                }
-                if let Some(mailing_address) = customer.mailing_address {
-                    address_ids.push(mailing_address);
-                }
-            }
-            address_repository::get_full_vec(&mut *conn, &address_ids)
-                .await?
-                .into_iter()
-                .map(|v| (v.id, v))
-                .collect::<HashMap<Uuid, AddressFull>>()
-        };
-
-        let users = users_repository::get_vec_archive(
-            &mut *conn,
-            &customer_vec
-                .iter()
-                .map(|v| v.created_by_id)
-                .collect::<Vec<Uuid>>(),
-        )
-        .await?
-        .into_iter()
-        .map(|v| (v.id, v))
-        .collect::<HashMap<Uuid, User>>();
-
-        let mut customer_full_vec = vec![];
-
-        // NOTE: This part assumes every address is unique. If this no longer true modify this
-        // to HashMap.get().clone() instead of HashMap.remove(). I started with remove because
-        // that is cheaper to execute.
-        for customer in customer_vec {
-            let created_by = users
-                .get(&customer.created_by_id)
-                .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
-                .clone();
-            customer_full_vec.push(match (customer.billing_address, customer.mailing_address) {
-                (None, None) => CustomerFull::from((customer, None, None, created_by)),
-                (None, Some(mailing_address)) => CustomerFull::from((
-                    customer,
-                    None,
-                    addresses.remove(&mailing_address),
-                    created_by,
-                )),
-                (Some(billing_address), None) => CustomerFull::from((
-                    customer,
-                    addresses.remove(&billing_address),
-                    None,
-                    created_by,
-                )),
-                (Some(billing_address), Some(mailing_address)) => CustomerFull::from((
-                    customer,
-                    addresses.remove(&billing_address),
-                    addresses.remove(&mailing_address),
-                    created_by,
-                )),
-            });
-        }
-
         Ok((
             PaginatorMeta {
                 page: query_params.paging().page().unwrap_or(1).try_into()?,
                 limit,
                 total: total.0,
             },
-            customer_full_vec,
+            load_related_vec(&mut *conn, customer_vec).await?,
         ))
     }
 
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
-            "SELECT customers.id::VARCHAR as value, customers.name as title FROM customers WHERE deleted_at IS NULL ORDER BY name",
+            r#"
+                SELECT
+                    customers.id::VARCHAR as value,
+                    customers.name as title
+                FROM customers 
+                WHERE deleted_at IS NULL 
+                ORDER BY name
+            "#,
         )
-            .fetch_all(self)
-            .await?)
+        .fetch_all(self)
+        .await?)
     }
 
     async fn insert(
@@ -416,7 +360,7 @@ impl CustomersRepository for PgPool {
 }
 
 pub async fn get(
-    executor: &mut sqlx::PgConnection,
+    conn: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
 ) -> RepositoryResult<Customer> {
@@ -434,12 +378,12 @@ pub async fn get(
         "#,
     )))
     .bind(id)
-    .fetch_one(executor)
+    .fetch_one(conn)
     .await?)
 }
 
 pub async fn get_archive(
-    executor: &mut sqlx::PgConnection,
+    conn: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
 ) -> RepositoryResult<Customer> {
@@ -456,12 +400,12 @@ pub async fn get_archive(
         "#,
     )))
     .bind(id)
-    .fetch_one(executor)
+    .fetch_one(conn)
     .await?)
 }
 
 pub async fn get_vec_archive(
-    executor: &mut sqlx::PgConnection,
+    conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
     for_update: bool,
 ) -> RepositoryResult<Vec<Customer>> {
@@ -478,17 +422,43 @@ pub async fn get_vec_archive(
         "#,
     )))
     .bind(ids)
-    .fetch_all(executor)
+    .fetch_all(conn)
     .await?)
 }
 
 pub async fn get_full(
-    executor: &mut sqlx::PgConnection,
+    conn: &mut sqlx::PgConnection,
     id: Uuid,
     for_update: bool,
 ) -> RepositoryResult<CustomerFull> {
-    let customer = get(&mut *executor, id, for_update).await?;
+    let customer = get(&mut *conn, id, for_update).await?;
+    load_related(&mut *conn, customer).await
+}
 
+pub async fn get_full_archive(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+    for_update: bool,
+) -> RepositoryResult<CustomerFull> {
+    let customer = get_archive(&mut *conn, id, for_update).await?;
+    load_related(&mut *conn, customer).await
+}
+
+pub async fn get_full_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<CustomerFull>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let customer_vec = get_vec_archive(&mut *conn, ids, false).await?;
+    load_related_vec(conn, customer_vec).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    customer: Customer,
+) -> RepositoryResult<CustomerFull> {
     let mut addresses = {
         let mut address_ids = vec![];
         if let Some(billing_address) = customer.billing_address {
@@ -497,14 +467,14 @@ pub async fn get_full(
         if let Some(mailing_address) = customer.mailing_address {
             address_ids.push(mailing_address);
         }
-        address_repository::get_full_vec(&mut *executor, &address_ids)
+        address_repository::get_full_vec(&mut *conn, &address_ids)
             .await?
             .into_iter()
             .map(|v| (v.id, v))
             .collect::<HashMap<_, _>>()
     };
 
-    let created_by = users_repository::get(&mut *executor, customer.created_by_id).await?;
+    let created_by = users_repository::get(&mut *conn, customer.created_by_id).await?;
 
     Ok(match (customer.billing_address, customer.mailing_address) {
         (None, None) => CustomerFull::from((customer, None, None, created_by)),
@@ -529,15 +499,10 @@ pub async fn get_full(
     })
 }
 
-pub async fn get_full_vec_archive(
-    executor: &mut sqlx::PgConnection,
-    ids: &[Uuid],
+async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    customer_vec: Vec<Customer>,
 ) -> RepositoryResult<Vec<CustomerFull>> {
-    if ids.is_empty() {
-        return Ok(vec![]);
-    }
-    let customer_vec = get_vec_archive(&mut *executor, ids, false).await?;
-
     let mut addresses = {
         let mut address_ids: Vec<Uuid> = vec![];
         for customer in &customer_vec {
@@ -548,7 +513,7 @@ pub async fn get_full_vec_archive(
                 address_ids.push(mailing_address);
             }
         }
-        address_repository::get_full_vec(&mut *executor, &address_ids)
+        address_repository::get_full_vec(&mut *conn, &address_ids)
             .await?
             .into_iter()
             .map(|v| (v.id, v))
@@ -556,7 +521,7 @@ pub async fn get_full_vec_archive(
     };
 
     let users = users_repository::get_vec_archive(
-        &mut *executor,
+        &mut *conn,
         &customer_vec
             .iter()
             .map(|v| v.created_by_id)

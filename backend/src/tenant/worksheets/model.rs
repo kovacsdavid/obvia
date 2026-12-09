@@ -37,6 +37,10 @@ pub struct Worksheet {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
+    pub net_material_cost: BigDecimal,
+    pub gross_material_cost: BigDecimal,
+    pub net_work_cost: BigDecimal,
+    pub gross_work_cost: BigDecimal,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
@@ -54,6 +58,26 @@ pub struct WorksheetFull {
     pub gross_material_cost: BigDecimal,
     pub net_work_cost: BigDecimal,
     pub gross_work_cost: BigDecimal,
+}
+
+impl From<(Worksheet, CustomerFull, User)> for WorksheetFull {
+    fn from((worksheet, customer, created_by): (Worksheet, CustomerFull, User)) -> Self {
+        Self {
+            id: worksheet.id,
+            display_id: worksheet.display_id,
+            description: worksheet.description,
+            customer,
+            created_by,
+            status: worksheet.status,
+            created_at: worksheet.created_at,
+            updated_at: worksheet.updated_at,
+            deleted_at: worksheet.deleted_at,
+            net_material_cost: worksheet.net_material_cost,
+            gross_material_cost: worksheet.gross_material_cost,
+            net_work_cost: worksheet.net_work_cost,
+            gross_work_cost: worksheet.gross_work_cost,
+        }
+    }
 }
 
 #[cfg(test)]

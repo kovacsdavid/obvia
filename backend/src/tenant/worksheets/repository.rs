@@ -21,25 +21,71 @@ use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
 use crate::common::model::SelectOption;
 use crate::common::query_parser::ResourceQuery;
+use crate::tenant::customers::model::CustomerFull;
+use crate::tenant::customers::repository as customers_repository;
+use crate::tenant::users::model::User;
+use crate::tenant::users::repository as users_repository;
 use crate::tenant::worksheets::dto::user_input::WorksheetUserInput;
-use crate::tenant::worksheets::model::{Worksheet, WorksheetFull, WorksheetResolved};
+use crate::tenant::worksheets::model::{Worksheet, WorksheetFull};
 use crate::tenant::worksheets::types::worksheet::{WorksheetFilterBy, WorksheetOrderBy};
 use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
 use sqlx::{AssertSqlSafe, PgPool};
+use std::collections::HashMap;
 use uuid::Uuid;
+
+// CTE to calculate material_costs and work_costs
+static MC_WC_CTE: &str = r#"
+    WITH material_costs AS (
+        SELECT reference_id as worksheet_id,
+            sum(
+                abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)
+            ) as net_material_cost,
+            sum(
+                (abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)
+            ) * (
+                    CASE WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
+                    ELSE 1
+                    END
+                )
+            ) as gross_material_cost
+        FROM inventory_movements
+        LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
+        WHERE reference_type = 'worksheets'
+            AND movement_type = 'out'
+        GROUP BY reference_id
+    ),
+    work_costs AS (
+        SELECT worksheet_id,
+               sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0)) as net_work_cost,
+               sum(
+                    abs(COALESCE(quantity, 0))
+                    * COALESCE(price, 0)
+                    * (
+                          CASE WHEN taxes.is_rate_applicable
+                          THEN ((taxes.rate / 100) + 1)
+                          ELSE 1
+                          END
+                    )
+                ) as gross_work_cost
+        FROM tasks
+        LEFT JOIN taxes ON tasks.tax_id = taxes.id
+        WHERE tasks.deleted_at IS NULL
+        GROUP BY worksheet_id
+    )
+"#;
 
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait WorksheetsRepository: Send + Sync {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Worksheet>;
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<WorksheetResolved>;
+    async fn get(&self, id: Uuid) -> RepositoryResult<Worksheet>;
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<WorksheetFull>;
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<WorksheetOrderBy, WorksheetFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<WorksheetResolved>)>;
+    ) -> RepositoryResult<(PaginatorMeta, Vec<WorksheetFull>)>;
     async fn insert(
         &self,
         worksheet_user_input: &WorksheetUserInput,
@@ -54,81 +100,24 @@ pub trait WorksheetsRepository: Send + Sync {
 
 #[async_trait]
 impl WorksheetsRepository for PgPool {
-    async fn get_by_id(&self, id: Uuid) -> RepositoryResult<Worksheet> {
-        Ok(sqlx::query_as::<_, Worksheet>(
-            r#"
-            SELECT *
-            FROM worksheets
-            WHERE worksheets.deleted_at IS NULL
-                AND worksheets.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get(&self, id: Uuid) -> RepositoryResult<Worksheet> {
+        let mut conn = self.acquire().await?;
+        get(&mut *conn, id).await
     }
 
-    async fn get_resolved_by_id(&self, id: Uuid) -> RepositoryResult<WorksheetResolved> {
-        Ok(sqlx::query_as::<_, WorksheetResolved>(
-            r#"
-            WITH material_costs AS (SELECT reference_id                                                                         as worksheet_id,
-                                           sum(abs(inventory_movements.quantity) *
-                                               COALESCE(inventory_movements.unit_price, 0))                                     as net_material_cost,
-                                           sum((abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)) *
-                                               (CASE
-                                                    WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                    ELSE 1
-                                                   END))                                                                        as gross_material_cost
-                                    FROM inventory_movements
-                                             LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-                                    WHERE reference_type = 'worksheets'
-                                      AND movement_type = 'out'
-                                    GROUP BY reference_id),
-                 work_costs AS (SELECT worksheet_id,
-                                       sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0)) as net_work_cost,
-                                       sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0) * (CASE
-                                                                     WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                                     ELSE 1
-                                           END))               as gross_work_cost
-                                FROM tasks
-                                         LEFT JOIN taxes ON tasks.tax_id = taxes.id
-                                WHERE tasks.deleted_at IS NULL
-                                GROUP BY worksheet_id)
-            SELECT
-                worksheets.id as id,
-                worksheets.display_id as display_id,
-                worksheets.description as description,
-                worksheets.customer_id as customer_id,
-                customers.name as customer,
-                worksheets.project_id as project_id,
-                projects.name as project,
-                worksheets.created_by_id as created_by_id,
-                users.last_name || ' ' || users.first_name as created_by,
-                worksheets.status as status,
-                worksheets.created_at as created_at,
-                worksheets.updated_at as updated_at,
-                worksheets.deleted_at as deleted_at,
-                COALESCE(mc.net_material_cost, 0)          as net_material_cost,
-                COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
-                COALESCE(wc.net_work_cost, 0)              as net_work_cost,
-                COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
-            FROM worksheets
-            LEFT JOIN customers ON worksheets.customer_id = customers.id
-            LEFT JOIN projects ON worksheets.project_id = projects.id
-            LEFT JOIN users ON worksheets.created_by_id = users.id
-            LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
-            LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
-            WHERE worksheets.deleted_at IS NULL
-                AND worksheets.id = $1
-            "#,
-        )
-        .bind(id)
-        .fetch_one(self)
-        .await?)
+    async fn get_full(&self, id: Uuid) -> RepositoryResult<WorksheetFull> {
+        let mut conn = self.acquire().await?;
+        get_full(&mut *conn, id).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
-            "SELECT worksheets.id::VARCHAR as value, worksheets.display_id as title FROM worksheets WHERE deleted_at IS NULL ORDER BY display_id",
+            r#"
+                SELECT worksheets.id::VARCHAR as value,
+                       worksheets.display_id as title
+                FROM worksheets
+                WHERE deleted_at IS NULL
+                ORDER BY display_id
+            "#,
         )
         .fetch_all(self)
         .await?)
@@ -136,7 +125,8 @@ impl WorksheetsRepository for PgPool {
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<WorksheetOrderBy, WorksheetFilterBy>,
-    ) -> RepositoryResult<(PaginatorMeta, Vec<WorksheetResolved>)> {
+    ) -> RepositoryResult<(PaginatorMeta, Vec<WorksheetFull>)> {
+        let mut conn = self.acquire().await?;
         let total: (i64,) = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
@@ -148,12 +138,12 @@ impl WorksheetsRepository for PgPool {
                         AND ($1::TEXT IS NULL OR worksheets.{filter_by}::TEXT ILIKE '%' || $1 || '%')"#
                 )))
                 .bind(value_unchecked)
-                .fetch_one(self)
+                .fetch_one(&mut *conn)
                 .await?
             }
             (_, _) => {
                 sqlx::query_as("SELECT COUNT(*) FROM worksheets WHERE deleted_at IS NULL")
-                    .fetch_one(self)
+                    .fetch_one(&mut *conn)
                     .await?
             }
         };
@@ -168,134 +158,60 @@ impl WorksheetsRepository for PgPool {
 
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
 
-        let worksheets = match (
+        let worksheet_vec = match (
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
             (Some(filter_by), Some(value_unchecked)) => {
                 let sql = format!(
                     r#"
-                    WITH material_costs AS (SELECT reference_id                                                                         as worksheet_id,
-                                                   sum(abs(inventory_movements.quantity) *
-                                                       COALESCE(inventory_movements.unit_price, 0))                                     as net_material_cost,
-                                                   sum((abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)) *
-                                                       (CASE
-                                                            WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                            ELSE 1
-                                                           END))                                                                        as gross_material_cost
-                                            FROM inventory_movements
-                                                     LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-                                            WHERE reference_type = 'worksheets'
-                                              AND movement_type = 'out'
-                                            GROUP BY reference_id),
-                         work_costs AS (SELECT worksheet_id,
-                                               sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0)) as net_work_cost,
-                                               sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0) * (CASE
-                                                                             WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                                             ELSE 1
-                                                   END))               as gross_work_cost
-                                        FROM tasks
-                                                 LEFT JOIN taxes ON tasks.tax_id = taxes.id
-                                        WHERE tasks.deleted_at IS NULL
-                                        GROUP BY worksheet_id)
-                    SELECT worksheets.id                              as id,
-                           worksheets.display_id                      as display_id,
-                           worksheets.description                     as description,
-                           worksheets.customer_id                     as customer_id,
-                           customers.name                             as customer,
-                           worksheets.project_id                      as project_id,
-                           projects.name                              as project,
-                           worksheets.created_by_id                   as created_by_id,
-                           users.last_name || ' ' || users.first_name as created_by,
-                           worksheets.status                          as status,
-                           worksheets.created_at                      as created_at,
-                           worksheets.updated_at                      as updated_at,
-                           worksheets.deleted_at                      as deleted_at,
-                           COALESCE(mc.net_material_cost, 0)          as net_material_cost,
-                           COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
-                           COALESCE(wc.net_work_cost, 0)              as net_work_cost,
-                           COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
-                    FROM worksheets
-                    LEFT JOIN customers ON worksheets.customer_id = customers.id
-                    LEFT JOIN projects ON worksheets.project_id = projects.id
-                    LEFT JOIN users ON worksheets.created_by_id = users.id
-                    LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
-                    LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
-                    WHERE worksheets.deleted_at IS NULL
-                        AND ($1::TEXT IS NULL OR worksheets.{filter_by}::TEXT ILIKE '%' || $1 || '%')
-                    {order_by_clause}
-                    LIMIT $2
-                    OFFSET $3
+                        {MC_WC_CTE}
+                        SELECT *,
+                        COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+                        COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+                        COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+                        COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
+                        FROM worksheets
+                        LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+                        LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
+                        WHERE worksheets.deleted_at IS NULL
+                            AND ($1::TEXT IS NULL OR worksheets.{filter_by}::TEXT ILIKE '%' || $1 || '%')
+                        {order_by_clause}
+                        LIMIT $2
+                        OFFSET $3
                     "#
                 );
 
-                sqlx::query_as::<_, WorksheetResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Worksheet>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
             (_, _) => {
                 let sql = format!(
                     r#"
-                    WITH material_costs AS (SELECT reference_id                                                                         as worksheet_id,
-                                                   sum(abs(inventory_movements.quantity) *
-                                                       COALESCE(inventory_movements.unit_price, 0))                                     as net_material_cost,
-                                                   sum((abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)) *
-                                                       (CASE
-                                                            WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                            ELSE 1
-                                                           END))                                                                        as gross_material_cost
-                                            FROM inventory_movements
-                                                     LEFT JOIN taxes ON inventory_movements.tax_id = taxes.id
-                                            WHERE reference_type = 'worksheets'
-                                              AND movement_type = 'out'
-                                            GROUP BY reference_id),
-                         work_costs AS (SELECT worksheet_id,
-                                               sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0)) as net_work_cost,
-                                               sum(abs(COALESCE(quantity, 0)) * COALESCE(price, 0) * (CASE
-                                                                             WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
-                                                                             ELSE 1
-                                                   END))               as gross_work_cost
-                                        FROM tasks
-                                                 LEFT JOIN taxes ON tasks.tax_id = taxes.id
-                                        WHERE tasks.deleted_at IS NULL
-                                        GROUP BY worksheet_id)
-                    SELECT worksheets.id                              as id,
-                           worksheets.display_id                      as display_id,
-                           worksheets.description                     as description,
-                           worksheets.customer_id                     as customer_id,
-                           customers.name                             as customer,
-                           worksheets.project_id                      as project_id,
-                           projects.name                              as project,
-                           worksheets.created_by_id                   as created_by_id,
-                           users.last_name || ' ' || users.first_name as created_by,
-                           worksheets.status                          as status,
-                           worksheets.created_at                      as created_at,
-                           worksheets.updated_at                      as updated_at,
-                           worksheets.deleted_at                      as deleted_at,
-                           COALESCE(mc.net_material_cost, 0)          as net_material_cost,
-                           COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
-                           COALESCE(wc.net_work_cost, 0)              as net_work_cost,
-                           COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
-                    FROM worksheets
-                    LEFT JOIN customers ON worksheets.customer_id = customers.id
-                    LEFT JOIN projects ON worksheets.project_id = projects.id
-                    LEFT JOIN users ON worksheets.created_by_id = users.id
-                    LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
-                    LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
-                    WHERE worksheets.deleted_at IS NULL
-                    {order_by_clause}
-                    LIMIT $1
-                    OFFSET $2
+                        {MC_WC_CTE}
+                        SELECT *,
+                               COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+                               COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+                               COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+                               COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
+                        FROM worksheets
+                        LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+                        LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
+                        WHERE worksheets.deleted_at IS NULL
+                        {order_by_clause}
+                        LIMIT $1
+                        OFFSET $2
                     "#
                 );
 
-                sqlx::query_as::<_, WorksheetResolved>(AssertSqlSafe(sql))
+                sqlx::query_as::<_, Worksheet>(AssertSqlSafe(sql))
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
-                    .fetch_all(self)
+                    .fetch_all(&mut *conn)
                     .await?
             }
         };
@@ -306,7 +222,7 @@ impl WorksheetsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            worksheets,
+            load_related_vec(&mut *conn, worksheet_vec).await?,
         ))
     }
 
@@ -363,14 +279,14 @@ impl WorksheetsRepository for PgPool {
             .ok_or_else(|| RepositoryError::InvalidInput("id".to_string()))?;
         Ok(sqlx::query_as::<_, Worksheet>(
             r#"
-            UPDATE worksheets
-            SET description = $1,
-                customer_id = $2,
-                project_id = $3,
-                status = $4
-            WHERE id = $5
-                AND deleted_at IS NULL
-            RETURNING *
+                UPDATE worksheets
+                SET description = $1,
+                    customer_id = $2,
+                    project_id = $3,
+                    status = $4
+                WHERE id = $5
+                    AND deleted_at IS NULL
+                RETURNING *
             "#,
         )
         .bind(worksheet_user_input.description.as_str())
@@ -385,10 +301,10 @@ impl WorksheetsRepository for PgPool {
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()> {
         sqlx::query(
             r#"
-            UPDATE worksheets
-            SET deleted_at = NOW()
-            WHERE id = $1
-                AND deleted_at IS NULL
+                UPDATE worksheets
+                SET deleted_at = NOW()
+                WHERE id = $1
+                    AND deleted_at IS NULL
             "#,
         )
         .bind(id)
@@ -399,16 +315,153 @@ impl WorksheetsRepository for PgPool {
     }
 }
 
+pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Worksheet> {
+    Ok(sqlx::query_as::<_, Worksheet>(AssertSqlSafe(format!(
+        r#"
+            {MC_WC_CTE}
+            SELECT *,
+            COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+            COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+            COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+            COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
+            FROM worksheets
+            LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+            LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
+            WHERE worksheets.deleted_at IS NULL
+                AND worksheets.id = $1
+        "#
+    )))
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_archive(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Worksheet> {
+    Ok(sqlx::query_as::<_, Worksheet>(AssertSqlSafe(format!(
+        r#"
+            {MC_WC_CTE}
+            SELECT *,
+            COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+            COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+            COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+            COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
+            FROM worksheets
+            LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+            LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
+            WHERE worksheets.id = $1
+        "#
+    )))
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
+pub async fn get_vec(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Worksheet>> {
+    Ok(sqlx::query_as::<_, Worksheet>(
+        r#"
+            SELECT *
+            FROM worksheets
+            WHERE worksheets.deleted_at IS NULL
+                AND worksheets.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_vec_archive(
+    conn: &mut sqlx::PgConnection,
+    ids: &[Uuid],
+) -> RepositoryResult<Vec<Worksheet>> {
+    Ok(sqlx::query_as::<_, Worksheet>(
+        r#"
+            SELECT *
+            FROM worksheets
+            WHERE worksheets.id = ANY($1)
+        "#,
+    )
+    .bind(ids)
+    .fetch_all(conn)
+    .await?)
+}
+
+pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<WorksheetFull> {
+    let worksheet = get(&mut *conn, id).await?;
+    load_related(conn, worksheet).await
+}
+
 pub async fn get_full_archive(
     conn: &mut sqlx::PgConnection,
     id: Uuid,
 ) -> RepositoryResult<WorksheetFull> {
-    todo!()
+    let worksheet = get_archive(&mut *conn, id).await?;
+    load_related(conn, worksheet).await
 }
 
 pub async fn get_full_vec_archive(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<WorksheetFull>> {
-    todo!()
+    let worksheet_vec = get_vec_archive(&mut *conn, ids).await?;
+    load_related_vec(conn, worksheet_vec).await
+}
+
+async fn load_related(
+    conn: &mut sqlx::PgConnection,
+    worksheet: Worksheet,
+) -> RepositoryResult<WorksheetFull> {
+    let customer =
+        customers_repository::get_full_archive(&mut *conn, worksheet.customer_id, false).await?;
+    let created_by = users_repository::get_archive(&mut *conn, worksheet.created_by_id).await?;
+
+    Ok(WorksheetFull::from((worksheet, customer, created_by)))
+}
+
+async fn load_related_vec(
+    conn: &mut sqlx::PgConnection,
+    worksheets: Vec<Worksheet>,
+) -> RepositoryResult<Vec<WorksheetFull>> {
+    let customer_map = customers_repository::get_full_vec_archive(
+        &mut *conn,
+        &worksheets
+            .iter()
+            .map(|v| v.customer_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, CustomerFull>>();
+    let created_by_map = users_repository::get_vec_archive(
+        &mut *conn,
+        &worksheets
+            .iter()
+            .map(|v| v.created_by_id)
+            .collect::<Vec<Uuid>>(),
+    )
+    .await?
+    .into_iter()
+    .map(|v| (v.id, v))
+    .collect::<HashMap<Uuid, User>>();
+
+    let mut worksheet_full_vec = vec![];
+
+    for worksheet in worksheets {
+        let customer = customer_map
+            .get(&worksheet.customer_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("customer"))?
+            .clone();
+        let created_by = created_by_map
+            .get(&worksheet.created_by_id)
+            .ok_or(RepositoryError::UnexpectedMissingData("created_by"))?
+            .clone();
+
+        worksheet_full_vec.push(WorksheetFull::from((worksheet, customer, created_by)));
+    }
+
+    Ok(worksheet_full_vec)
 }

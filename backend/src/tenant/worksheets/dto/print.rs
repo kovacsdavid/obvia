@@ -19,7 +19,7 @@
 
 use crate::{
     common::{CommonBuilderError, TEST_TIME_TZ, utils::thousand_separated_number_bigdecimal},
-    tenant::owner_profile::dto::print::OwnerProfileFullPrint,
+    tenant::owner_profile::dto::print::OwnerProfilePrint,
 };
 use chrono_tz::Tz;
 use derive_builder::Builder;
@@ -48,7 +48,7 @@ pub struct WorksheetResolvedPrint {
     pub display_id: String,
     pub description: Option<String>,
     pub customer: CustomerFullPrint,
-    pub owner_profile: OwnerProfileFullPrint,
+    pub owner_profile: OwnerProfilePrint,
     pub project_id: Option<Uuid>,
     pub project: Option<String>,
     pub created_by_id: Uuid,
@@ -71,7 +71,7 @@ impl WorksheetResolvedPrint {
     pub fn new(
         worksheet_resolved: WorksheetResolved,
         customer_full_print: CustomerFullPrint,
-        owner_profile_full_print: OwnerProfileFullPrint,
+        owner_profile_full_print: OwnerProfilePrint,
         tasks: Vec<TaskResolvedPrint>,
         materials: Vec<InventoryMovementsResolvedPrint>,
         tz: Tz,
@@ -173,7 +173,7 @@ impl WorksheetResolvedPrint {
 
 pub fn test_worksheet_resolved_print_builder(
     customer_full_print: CustomerFullPrint,
-    owner_profile_full_print: OwnerProfileFullPrint,
+    owner_profile_full_print: OwnerProfilePrint,
     tasks: Vec<TaskResolvedPrint>,
     materials: Vec<InventoryMovementsResolvedPrint>,
 ) -> WorksheetResolvedPrintBuilder {
@@ -250,7 +250,7 @@ mod tests {
         let customer_full_print =
             CustomerFullPrint::new(customer_resolved.into_full(None, None), *TEST_TZ);
 
-        let owner_profile_full_print = OwnerProfileFullPrint::new(
+        let owner_profile_full_print = OwnerProfilePrint::new(
             OwnerProfileFull::from((owner_profile_resolved, None, None)),
             *TEST_TZ,
         );
@@ -374,7 +374,7 @@ mod tests {
         let customer_full_print =
             CustomerFullPrint::new(customer_resolved.into_full(None, None), *TEST_TZ);
 
-        let owner_profile_full_print = OwnerProfileFullPrint::new(
+        let owner_profile_full_print = OwnerProfilePrint::new(
             OwnerProfileFull::from((owner_profile_resolved, None, None)),
             *TEST_TZ,
         );

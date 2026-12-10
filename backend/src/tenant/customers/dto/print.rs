@@ -18,9 +18,9 @@
  */
 
 use crate::common::CommonBuilderError;
-use crate::common::TEST_TIME_TZ;
-use crate::tenant::address::model::test_address_resolved_builder;
+use crate::tenant::address::dto::print::AddressPrint;
 use crate::tenant::customers::model::CustomerFull;
+use crate::tenant::users::dto::print::UserPrint;
 use chrono_tz::Tz;
 use derive_builder::Builder;
 use serde::Serialize;
@@ -36,45 +36,62 @@ pub struct CustomerFullPrint {
     phone_number: Option<String>,
     status: String,
     customer_type: String,
-    created_by_id: Uuid,
-    created_by: String,
-    billing_address: Option<String>,
-    mailing_address: Option<String>,
+    created_by: UserPrint,
+    billing_address: Option<AddressPrint>,
+    mailing_address: Option<AddressPrint>,
     created_at: String,
     updated_at: String,
     deleted_at: Option<String>,
 }
 
-impl CustomerFullPrint {
-    pub fn new(customer_full: CustomerFull, tz: Tz) -> Self {
+impl From<(CustomerFull, Tz)> for CustomerFullPrint {
+    fn from(
+        (
+            CustomerFull {
+                id,
+                name,
+                contact_name,
+                email,
+                phone_number,
+                status,
+                customer_type,
+                created_by,
+                created_at,
+                updated_at,
+                deleted_at,
+                billing_address,
+                mailing_address,
+            },
+            tz,
+        ): (CustomerFull, Tz),
+    ) -> Self {
         let date_format_string = format!("%Y. %m. %d. %H:%M:%S ({tz})");
         Self {
-            id: customer_full.id,
-            name: customer_full.name,
-            contact_name: customer_full.contact_name,
-            email: customer_full.email,
-            phone_number: customer_full.phone_number,
-            status: Self::map_status(&customer_full.status),
-            customer_type: Self::map_customer_type(&customer_full.customer_type),
-            created_by_id: customer_full.created_by_id,
-            created_by: customer_full.created_by,
-            billing_address: customer_full.billing_address.map(|v| v.to_string()),
-            mailing_address: customer_full.mailing_address.map(|v| v.to_string()),
-            created_at: customer_full
-                .created_at
+            id,
+            name,
+            contact_name,
+            email,
+            phone_number,
+            status: Self::map_status(&status),
+            customer_type: Self::map_customer_type(&customer_type),
+            created_by: (created_by, tz).into(),
+            billing_address: billing_address.map(|v| (v, tz).into()),
+            mailing_address: mailing_address.map(|v| (v, tz).into()),
+            created_at: created_at
                 .with_timezone(&tz)
                 .format(&date_format_string)
                 .to_string(),
-            updated_at: customer_full
-                .updated_at
+            updated_at: updated_at
                 .with_timezone(&tz)
                 .format(&date_format_string)
                 .to_string(),
-            deleted_at: customer_full
-                .deleted_at
+            deleted_at: deleted_at
                 .map(|v| v.with_timezone(&tz).format(&date_format_string).to_string()),
         }
     }
+}
+
+impl CustomerFullPrint {
     fn map_status(status: &str) -> String {
         match status {
             "active" => "Aktív",
@@ -99,57 +116,40 @@ impl CustomerFullPrint {
     }
 }
 
-pub fn test_customer_full_print_builder() -> CustomerFullPrintBuilder {
-    let mut builder = CustomerFullPrintBuilder::default();
-    builder
-        .id(Uuid::now_v7())
-        .name("Test Customer".to_string())
-        .contact_name(None)
-        .email(Some("test.customer@example.com".to_string()))
-        .phone_number(Some("+36301234567".to_string()))
-        .status("Aktív".to_string())
-        .customer_type("Természetes személy".to_string())
-        .created_by_id(Uuid::now_v7())
-        .created_by("Test User".to_string())
-        .billing_address(Some(
-            test_address_resolved_builder().build().unwrap().to_string(),
-        ))
-        .mailing_address(None)
-        .created_at(TEST_TIME_TZ.clone())
-        .updated_at(TEST_TIME_TZ.clone())
-        .deleted_at(None);
-
-    builder
-}
-
 #[cfg(test)]
 mod tests {
 
-    use crate::{common::TEST_TZ, tenant::customers::model::tests::test_customer_full_builder};
+    use crate::{
+        common::{TEST_TIME_TZ, TEST_TZ},
+        tenant::customers::model::tests::test_customer_full_builder,
+    };
 
     use super::*;
     use pretty_assertions::assert_eq;
 
     #[test]
     fn test_from_customer_resolved() {
-        let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let customer_resolved = test_customer_full_builder()
-            .id(customer_id)
-            .created_by_id(created_by_id)
-            .build()
-            .unwrap();
-        let customer_resolved_print = CustomerFullPrint::new(customer_resolved, *TEST_TZ);
+        let customer_full = test_customer_full_builder().build().unwrap();
+        let CustomerFull {
+            id,
+            name,
+            contact_name,
+            email,
+            phone_number,
+            status,
+            created_by,
+            ..
+        } = customer_full.clone();
+        let customer_resolved_print = CustomerFullPrint::from((customer_full, *TEST_TZ));
         let customer_resolved_print_expected = CustomerFullPrint {
-            id: customer_id,
-            name: "Test Customer".to_string(),
-            contact_name: None,
-            email: Some("test.customer@example.com".to_string()),
-            phone_number: Some("+36301234567".to_string()),
-            status: "Aktív".to_string(),
+            id,
+            name,
+            contact_name,
+            email,
+            phone_number,
+            status: CustomerFullPrint::map_status(&status),
             customer_type: "Természetes személy".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
+            created_by: (created_by, *TEST_TZ).into(),
             billing_address: None,
             mailing_address: None,
             created_at: TEST_TIME_TZ.clone(),

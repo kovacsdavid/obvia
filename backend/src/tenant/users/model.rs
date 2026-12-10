@@ -61,31 +61,23 @@ impl From<ManagerUser> for User {
     }
 }
 
-#[cfg(test)]
-pub mod tests {
+pub fn test_user_builder() -> UserBuilder {
+    let mut builder = UserBuilder::default();
 
-    use crate::common::TEST_TIME;
+    builder
+        .id(Uuid::now_v7())
+        .email("test_user@example.com".to_string())
+        .first_name(Some("User".to_string()))
+        .last_name(Some("Test".to_string()))
+        .phone(Some("+36301234567".to_string()))
+        .status("active".to_string())
+        .profile_picture_url(None)
+        .locale("hu-HU".to_string())
+        .invited_by(None)
+        .email_verified_at(Some(*TEST_TIME))
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    use super::*;
-
-    pub fn test_user_builder() -> UserBuilder {
-        let mut builder = UserBuilder::default();
-
-        builder
-            .id(Uuid::now_v7())
-            .email("test_user@example.com".to_string())
-            .first_name(Some("User".to_string()))
-            .last_name(Some("Test".to_string()))
-            .phone(Some("+36301234567".to_string()))
-            .status("active".to_string())
-            .profile_picture_url(None)
-            .locale("hu-HU".to_string())
-            .invited_by(None)
-            .email_verified_at(Some(*TEST_TIME))
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

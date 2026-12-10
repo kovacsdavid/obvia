@@ -20,6 +20,7 @@
 use crate::common::CommonBuilderError;
 use crate::common::TEST_TIME;
 use crate::tenant::users::model::User;
+use crate::tenant::users::model::test_user_builder;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
@@ -135,7 +136,6 @@ impl Display for Address {
 pub struct AddressFull {
     pub id: Uuid,
     #[serde(rename = "type")]
-    #[sqlx(rename = "type")]
     pub address_type: String,
     pub country: Country,
     pub postal_code: String,
@@ -157,19 +157,25 @@ pub struct AddressFull {
 
 impl Display for AddressFull {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let country_code = &self.country.code;
-        let country_name = &self.country.name;
-        let postal_code = &self.postal_code;
-        let settlement = &self.settlement;
-        let mailbox = &self.mailbox;
-        let topographic_number = &self.topographic_number;
-        let name_of_public_space = &self.name_of_public_space;
-        let type_of_public_space = &self.type_of_public_space;
-        let house_number = &self.house_number;
-        let building = &self.building;
-        let stairway = &self.stairway;
-        let floor = &self.floor;
-        let door = &self.door;
+        let AddressFull {
+            country:
+                Country {
+                    code: country_code,
+                    name: country_name,
+                },
+            postal_code,
+            settlement,
+            mailbox,
+            topographic_number,
+            name_of_public_space,
+            type_of_public_space,
+            house_number,
+            building,
+            stairway,
+            floor,
+            door,
+            ..
+        } = self;
 
         let mut address = format!("{country_name} {country_code}{postal_code} {settlement},");
 
@@ -262,12 +268,12 @@ pub fn test_country_builder() -> CountryBuilder {
     builder
 }
 
-pub fn test_address_full_builder(country: Country, user: User) -> AddressFullBuilder {
+pub fn test_address_full_builder() -> AddressFullBuilder {
     let mut builder = AddressFullBuilder::default();
     builder
         .id(Uuid::now_v7())
         .address_type("billing".to_string())
-        .country(country)
+        .country(test_country_builder().build().unwrap())
         .postal_code("1132".to_string())
         .settlement("Budapest".to_string())
         .mailbox(None)
@@ -279,7 +285,7 @@ pub fn test_address_full_builder(country: Country, user: User) -> AddressFullBui
         .stairway(Some("B".to_string()))
         .floor(Some("1".to_string()))
         .door(Some("2".to_string()))
-        .created_by(user)
+        .created_by(test_user_builder().build().unwrap())
         .created_at(*TEST_TIME)
         .updated_at(*TEST_TIME)
         .deleted_at(None);
@@ -291,7 +297,6 @@ pub fn test_address_full_builder(country: Country, user: User) -> AddressFullBui
 pub mod tests {
 
     use super::*;
-    use crate::tenant::users::model::tests::test_user_builder;
     use pretty_assertions::assert_eq;
 
     #[test]

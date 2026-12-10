@@ -27,7 +27,7 @@ use uuid::Uuid;
 
 #[derive(Clone, Serialize, PartialEq, Debug, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct WarehouseFullPrint {
+pub struct WarehousePrint {
     pub id: Uuid,
     pub name: String,
     pub contact_name: Option<String>,
@@ -39,7 +39,7 @@ pub struct WarehouseFullPrint {
     pub deleted_at: Option<String>,
 }
 
-impl From<(WarehouseFull, Tz)> for WarehouseFullPrint {
+impl From<(WarehouseFull, Tz)> for WarehousePrint {
     fn from(
         (
             WarehouseFull {
@@ -78,7 +78,7 @@ impl From<(WarehouseFull, Tz)> for WarehouseFullPrint {
     }
 }
 
-impl WarehouseFullPrint {
+impl WarehousePrint {
     fn map_status(status: &str) -> String {
         match status {
             "active" => "Aktív",
@@ -113,13 +113,13 @@ mod tests {
             created_by,
             ..
         } = warehouse_full.clone();
-        let print = WarehouseFullPrint::from((warehouse_full, *TEST_TZ));
-        let print_expected = WarehouseFullPrint {
+        let print = WarehousePrint::from((warehouse_full, *TEST_TZ));
+        let print_expected = WarehousePrint {
             id,
             name,
             contact_name,
             contact_phone,
-            status: WarehouseFullPrint::map_status(&status),
+            status: WarehousePrint::map_status(&status),
             created_by: (created_by, *TEST_TZ).into(),
             created_at: TEST_TIME_TZ.clone(),
             updated_at: TEST_TIME_TZ.clone(),

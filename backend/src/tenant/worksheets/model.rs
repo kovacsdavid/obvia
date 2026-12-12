@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -32,7 +33,8 @@ use crate::{
     },
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Worksheet {
     pub id: Uuid,
     pub display_id: String,
@@ -50,6 +52,7 @@ pub struct Worksheet {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct WorksheetFull {
     pub id: Uuid,
     pub display_id: String,

@@ -41,6 +41,10 @@ use uuid::Uuid;
 pub trait InventoryMovementsRepository: Send + Sync {
     async fn get(&self, id: Uuid) -> RepositoryResult<InventoryMovement>;
     async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryMovementFull>;
+    async fn get_full_vec_by_worksheet_id(
+        &self,
+        worksheet_id: Uuid,
+    ) -> RepositoryResult<Vec<InventoryMovementFull>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
@@ -68,6 +72,13 @@ impl InventoryMovementsRepository for PgPool {
     async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryMovementFull> {
         let mut conn = self.acquire().await?;
         get_full(&mut *conn, id).await
+    }
+    async fn get_full_vec_by_worksheet_id(
+        &self,
+        worksheet_id: Uuid,
+    ) -> RepositoryResult<Vec<InventoryMovementFull>> {
+        let mut conn = self.acquire().await?;
+        get_full_by_worksheet_id(&mut *conn, worksheet_id).await
     }
     async fn get_paged(
         &self,
@@ -237,10 +248,10 @@ pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<In
     .await?)
 }
 
-async fn get_by_worksheet_id(
+async fn get_vec_by_worksheet_id(
     conn: &mut sqlx::PgConnection,
     worksheet_id: Uuid,
-) -> RepositoryResult<InventoryMovement> {
+) -> RepositoryResult<Vec<InventoryMovement>> {
     Ok(sqlx::query_as::<_, InventoryMovement>(
         r#"
             SELECT *
@@ -251,16 +262,16 @@ async fn get_by_worksheet_id(
         "#,
     )
     .bind(worksheet_id)
-    .fetch_one(conn)
+    .fetch_all(conn)
     .await?)
 }
 
-pub async fn get_full_by_worksheet_id(
+pub async fn get_full_vec_by_worksheet_id(
     conn: &mut sqlx::PgConnection,
     worksheet_id: Uuid,
-) -> RepositoryResult<InventoryMovementFull> {
-    let inventory_movement = get_by_worksheet_id(&mut *conn, worksheet_id).await?;
-    load_related(&mut *conn, inventory_movement).await
+) -> RepositoryResult<Vec<InventoryMovementFull>> {
+    let inventory_movement = get_vec_by_worksheet_id(&mut *conn, worksheet_id).await?;
+    load_related_vec(&mut *conn, inventory_movement).await
 }
 
 pub async fn get_full(

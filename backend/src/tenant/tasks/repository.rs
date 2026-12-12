@@ -46,8 +46,10 @@ use uuid::Uuid;
 pub trait TasksRepository: Send + Sync {
     async fn get(&self, id: Uuid) -> RepositoryResult<Task>;
     async fn get_full(&self, id: Uuid) -> RepositoryResult<TaskFull>;
-    async fn get_full_by_worksheet_id(&self, worksheet_id: Uuid)
-    -> RepositoryResult<Vec<TaskFull>>;
+    async fn get_full_by_worksheet_id_archive(
+        &self,
+        worksheet_id: Uuid,
+    ) -> RepositoryResult<Vec<TaskFull>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
@@ -67,7 +69,7 @@ impl TasksRepository for PgPool {
         let mut conn = self.acquire().await?;
         get_full(&mut *conn, id).await
     }
-    async fn get_full_by_worksheet_id(
+    async fn get_full_by_worksheet_id_archive(
         &self,
         worksheet_id: Uuid,
     ) -> RepositoryResult<Vec<TaskFull>> {

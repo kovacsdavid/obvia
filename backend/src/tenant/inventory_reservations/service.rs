@@ -26,29 +26,20 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::common::{AppStateInterface, CommonBuilderError};
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
-use crate::tenant::inventory::dto::print::{
-    InventoryResolvedPrint, test_inventory_resolved_print_builder,
-};
-use crate::tenant::inventory_reservations::dto::print::{
-    InventoryReservationResolvedPrint, test_inventory_reservation_resolved_print_builder,
-};
+use crate::tenant::inventory::model::test_inventory_full_builder;
+use crate::tenant::inventory_reservations::dto::print::InventoryReservationPrint;
 use crate::tenant::inventory_reservations::dto::user_input::InventoryReservationUserInput;
 use crate::tenant::inventory_reservations::model::{
-    InventoryReservation, InventoryReservationResolved,
+    InventoryReservation, InventoryReservationFull, test_inventory_reservation_full_builder,
 };
 use crate::tenant::inventory_reservations::types::{
     InventoryReservationFilterBy, InventoryReservationOrderBy,
 };
-use crate::tenant::products::dto::print::{
-    ProductsResolvedPrint, test_product_resolved_print_builder,
-};
-use crate::tenant::products::model::ProductResolved;
-use crate::tenant::warehouses::dto::print::{
-    WarehouseResolvedPrint, test_warehouse_resolved_print_builder,
-};
-use crate::tenant::warehouses::model::WarehouseResolved;
+use crate::tenant::products::model::test_product_full_builder;
+use crate::tenant::users::model::test_user_builder;
+use crate::tenant::warehouses::model::test_warehouse_full_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
 use serde_json::json;
@@ -166,10 +157,10 @@ pub trait InventoryReservationService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = InventoryReservationsServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = InventoryReservationsServiceResult<InventoryReservationResolved>> + Send;
+    ) -> impl Future<Output = InventoryReservationsServiceResult<InventoryReservationFull>> + Send;
     fn get(
         &self,
         payload: Uuid,
@@ -183,10 +174,7 @@ pub trait InventoryReservationService {
         get_query: &ResourceQuery<InventoryReservationOrderBy, InventoryReservationFilterBy>,
         inventory_id: Uuid,
     ) -> impl Future<
-        Output = InventoryReservationsServiceResult<(
-            PaginatorMeta,
-            Vec<InventoryReservationResolved>,
-        )>,
+        Output = InventoryReservationsServiceResult<(PaginatorMeta, Vec<InventoryReservationFull>)>,
     > + Send;
     fn print(
         &self,
@@ -208,11 +196,7 @@ where
     ) -> InventoryReservationsServiceResult<InventoryReservation> {
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
+            .inventory_reservations_repo(self.active_tenant()?)?
             .insert(payload.clone(), self.claims()?.sub())
             .await?)
     }
@@ -227,49 +211,33 @@ where
         }
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
+            .inventory_reservations_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> InventoryReservationsServiceResult<InventoryReservation> {
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .inventory_reservations_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
 
-    async fn get_resolved(
+    async fn get_full(
         &self,
         payload: Uuid,
-    ) -> InventoryReservationsServiceResult<InventoryReservationResolved> {
+    ) -> InventoryReservationsServiceResult<InventoryReservationFull> {
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .inventory_reservations_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
 
     async fn delete(&self, payload: Uuid) -> InventoryReservationsServiceResult<()> {
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
+            .inventory_reservations_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
@@ -278,15 +246,10 @@ where
         &self,
         get_query: &ResourceQuery<InventoryReservationOrderBy, InventoryReservationFilterBy>,
         inventory_id: Uuid,
-    ) -> InventoryReservationsServiceResult<(PaginatorMeta, Vec<InventoryReservationResolved>)>
-    {
+    ) -> InventoryReservationsServiceResult<(PaginatorMeta, Vec<InventoryReservationFull>)> {
         Ok(self
             .module()
-            .inventory_reservations_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryReservationsServiceError::Unauthorized)?,
-            )?
+            .inventory_reservations_repo(self.active_tenant()?)?
             .get_paged(get_query, inventory_id)
             .await?)
     }
@@ -318,57 +281,15 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> InventoryReservationsServiceResult<Vec<u8>> {
-        let tz = self.claims()?.tz()?;
-
-        let inventory_reservation_resolved = self.get_resolved(payload).await?;
-
-        let inventory_resolved = self
-            .module()
-            .inventory_repo(self.active_tenant()?)?
-            .get_resolved_by_id(inventory_reservation_resolved.inventory_id)
-            .await?;
-
-        let get_product_resolved =
-            async || -> InventoryReservationsServiceResult<ProductResolved> {
-                Ok(self
-                    .module()
-                    .products_repo(self.active_tenant()?)?
-                    .get_resolved_by_id(inventory_resolved.product_id)
-                    .await?)
-            };
-
-        let get_warehouse_resolved =
-            async || -> InventoryReservationsServiceResult<WarehouseResolved> {
-                Ok(self
-                    .module()
-                    .warehouses_repo(self.active_tenant()?)?
-                    .get_resolved_by_id(inventory_resolved.warehouse_id)
-                    .await?)
-            };
-
-        let (product_resolved, warehouse_resolved) =
-            tokio::try_join!(get_product_resolved(), get_warehouse_resolved())?;
-
-        let product_resolved_print = ProductsResolvedPrint::new(product_resolved, tz);
-
-        let warehouse_resolved_print = WarehouseResolvedPrint::new(warehouse_resolved, tz);
-
-        let inventory_resolved_print = InventoryResolvedPrint::new(
-            inventory_resolved,
-            product_resolved_print,
-            warehouse_resolved_print,
-            tz,
-        );
-
-        let inventory_reservation_resolved_print = InventoryReservationResolvedPrint::new(
-            inventory_reservation_resolved,
-            inventory_resolved_print,
-            tz,
-        );
-
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryReservationView,
-            inventory_reservation_resolved_print,
+            InventoryReservationPrint::from((
+                self.module()
+                    .inventory_reservations_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> InventoryReservationsServiceResult<()> {
@@ -376,24 +297,24 @@ where
         let inventory_reservation_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
         let reference_id = Some("fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse()?);
-        let inventory_reservation_resolved_print =
-            test_inventory_reservation_resolved_print_builder(
-                test_inventory_resolved_print_builder(
-                    test_product_resolved_print_builder().build()?,
-                    test_warehouse_resolved_print_builder().build()?,
-                )
-                .build()?,
-            )
-            .id(inventory_reservation_id)
-            .reference_id(reference_id)
-            .created_by_id(created_by_id)
-            .build()?;
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryReservationView,
-            inventory_reservation_resolved_print,
+            InventoryReservationPrint::from((
+                test_inventory_reservation_full_builder()
+                    .id(inventory_reservation_id)
+                    .reference_id(reference_id)
+                    .created_by(test_user_builder().id(created_by_id).build()?)
+                    .inventory(
+                        test_inventory_full_builder()
+                            .product(test_product_full_builder().build()?)
+                            .warehouse(test_warehouse_full_builder().build()?)
+                            .build()?,
+                    )
+                    .build()?,
+                *TEST_TZ,
+            )),
         )?;
-
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

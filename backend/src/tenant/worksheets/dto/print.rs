@@ -18,8 +18,16 @@
  */
 
 use crate::{
-    common::{CommonBuilderError, TEST_TIME_TZ, utils::thousand_separated_number_bigdecimal},
-    tenant::owner_profile::dto::print::OwnerProfilePrint,
+    common::{CommonBuilderError, utils::thousand_separated_number_bigdecimal},
+    tenant::{
+        inventory_movements::{
+            dto::print::InventoryMovementsFullPrint, model::InventoryMovementFull,
+        },
+        owner_profile::{dto::print::OwnerProfilePrint, model::OwnerProfileFull},
+        tasks::model::TaskFull,
+        users::dto::print::UserPrint,
+        worksheets::model::WorksheetFull,
+    },
 };
 use chrono_tz::Tz;
 use derive_builder::Builder;
@@ -27,32 +35,25 @@ use serde::Serialize;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::tenant::{
-    customers::dto::print::CustomerFullPrint,
-    inventory_movements::dto::print::InventoryMovementsResolvedPrint,
-    tasks::dto::print::TaskResolvedPrint, worksheets::model::WorksheetResolved,
-};
+use crate::tenant::{customers::dto::print::CustomerFullPrint, tasks::dto::print::TaskPrint};
 
 #[derive(Debug, Error, PartialEq)]
-pub enum WorksheetResolvedPrintError {
+pub enum WorksheetPrintError {
     #[error("Az anyagköltségek és a szolgáltatások csak egy fajta pénznemben adhatók meg")]
     CurrencyCodeError,
 }
 
-pub type WorksheetResolvedPrintResult = Result<WorksheetResolvedPrint, WorksheetResolvedPrintError>;
+pub type WorksheetPrintResult = Result<WorksheetPrint, WorksheetPrintError>;
 
 #[derive(Clone, Serialize, PartialEq, Debug, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct WorksheetResolvedPrint {
+pub struct WorksheetPrint {
     pub id: Uuid,
     pub display_id: String,
     pub description: Option<String>,
     pub customer: CustomerFullPrint,
     pub owner_profile: OwnerProfilePrint,
-    pub project_id: Option<Uuid>,
-    pub project: Option<String>,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: UserPrint,
     pub status: String,
     pub created_at: String,
     pub updated_at: String,
@@ -63,59 +64,89 @@ pub struct WorksheetResolvedPrint {
     pub gross_work_cost: String,
     pub net_total: String,
     pub gross_total: String,
-    pub tasks: Vec<TaskResolvedPrint>,
-    pub materials: Vec<InventoryMovementsResolvedPrint>,
+    pub tasks: Vec<TaskPrint>,
+    pub materials: Vec<InventoryMovementsFullPrint>,
 }
 
-impl WorksheetResolvedPrint {
-    pub fn new(
-        worksheet_resolved: WorksheetResolved,
-        customer_full_print: CustomerFullPrint,
-        owner_profile_full_print: OwnerProfilePrint,
-        tasks: Vec<TaskResolvedPrint>,
-        materials: Vec<InventoryMovementsResolvedPrint>,
-        tz: Tz,
-    ) -> WorksheetResolvedPrintResult {
+impl
+    TryFrom<(
+        WorksheetFull,
+        Vec<TaskFull>,
+        Vec<InventoryMovementFull>,
+        OwnerProfileFull,
+        Tz,
+    )> for WorksheetPrint
+{
+    type Error = WorksheetPrintError;
+
+    fn try_from(
+        (
+            WorksheetFull {
+                id,
+                display_id,
+                description,
+                customer,
+                created_by,
+                status,
+                created_at,
+                updated_at,
+                deleted_at,
+                net_material_cost,
+                gross_material_cost,
+                net_work_cost,
+                gross_work_cost,
+            },
+            tasks,
+            materials,
+            owner_profile,
+            tz,
+        ): (
+            WorksheetFull,
+            Vec<TaskFull>,
+            Vec<InventoryMovementFull>,
+            OwnerProfileFull,
+            Tz,
+        ),
+    ) -> Result<Self, Self::Error> {
         let date_format_string = format!("%Y. %m. %d. %H:%M:%S ({tz})");
-        let net_total = &worksheet_resolved.net_material_cost + &worksheet_resolved.net_work_cost;
-        let gross_total =
-            &worksheet_resolved.gross_material_cost + &worksheet_resolved.gross_work_cost;
+        let net_total = &net_material_cost + &net_work_cost;
+        let gross_total = &gross_material_cost + &gross_work_cost;
 
-        let mut currency_code = "N/A";
-
-        if !tasks.is_empty() {
-            currency_code = &tasks[0].currency_code;
+        let currency_code = if !tasks.is_empty() {
+            &tasks[0].currency.code
         } else if !materials.is_empty() {
-            currency_code = &materials[0].inventory.currency_code;
-        }
+            &materials[0].inventory.currency.code
+        } else {
+            "N/A"
+        };
 
         for task in &tasks {
-            if task.currency_code != currency_code {
-                return Err(WorksheetResolvedPrintError::CurrencyCodeError);
+            if task.currency.code != currency_code {
+                return Err(WorksheetPrintError::CurrencyCodeError);
             }
         }
 
         for material in &materials {
-            if material.inventory.currency_code != currency_code {
-                return Err(WorksheetResolvedPrintError::CurrencyCodeError);
+            if material.inventory.currency.code != currency_code {
+                return Err(WorksheetPrintError::CurrencyCodeError);
             }
         }
 
         let net_material_cost = format!(
             "{} {currency_code}",
-            thousand_separated_number_bigdecimal(&worksheet_resolved.net_material_cost, 2)
+            thousand_separated_number_bigdecimal(&net_material_cost, 2)
         );
         let gross_material_cost = format!(
             "{} {currency_code}",
-            thousand_separated_number_bigdecimal(&worksheet_resolved.gross_material_cost, 2)
+            thousand_separated_number_bigdecimal(&gross_material_cost, 2)
         );
         let net_work_cost = format!(
             "{} {currency_code}",
-            thousand_separated_number_bigdecimal(&worksheet_resolved.net_work_cost, 2)
+            thousand_separated_number_bigdecimal(&net_work_cost, 2)
         );
         let gross_work_cost = format!(
             "{} {currency_code}",
-            thousand_separated_number_bigdecimal(&worksheet_resolved.gross_work_cost, 2)
+            thousand_separated_number_bigdecimal(&gross_work_cost, 2)
         );
 
         let net_total = format!(
@@ -128,28 +159,22 @@ impl WorksheetResolvedPrint {
         );
 
         Ok(Self {
-            id: worksheet_resolved.id,
-            display_id: worksheet_resolved.display_id,
-            description: worksheet_resolved.description,
-            customer: customer_full_print,
-            owner_profile: owner_profile_full_print,
-            project_id: worksheet_resolved.project_id,
-            project: worksheet_resolved.project,
-            created_by_id: worksheet_resolved.created_by_id,
-            created_by: worksheet_resolved.created_by,
-            status: Self::map_status(&worksheet_resolved.status),
-            created_at: worksheet_resolved
-                .created_at
+            id,
+            display_id,
+            description,
+            customer: (customer, tz).into(),
+            owner_profile: (owner_profile, tz).into(),
+            created_by: (created_by, tz).into(),
+            status: Self::map_status(&status),
+            created_at: created_at
                 .with_timezone(&tz)
                 .format(&date_format_string)
                 .to_string(),
-            updated_at: worksheet_resolved
-                .updated_at
+            updated_at: updated_at
                 .with_timezone(&tz)
                 .format(&date_format_string)
                 .to_string(),
-            deleted_at: worksheet_resolved
-                .deleted_at
+            deleted_at: deleted_at
                 .map(|v| v.with_timezone(&tz).format(&date_format_string).to_string()),
             net_material_cost,
             gross_material_cost,
@@ -157,10 +182,19 @@ impl WorksheetResolvedPrint {
             gross_work_cost,
             net_total,
             gross_total,
-            tasks,
-            materials,
+            tasks: tasks
+                .into_iter()
+                .map(|v| (v, tz).into())
+                .collect::<Vec<TaskPrint>>(),
+            materials: materials
+                .into_iter()
+                .map(|v| (v, tz).into())
+                .collect::<Vec<InventoryMovementsFullPrint>>(),
         })
     }
+}
+
+impl WorksheetPrint {
     fn map_status(status: &str) -> String {
         match status {
             "open" => "Nyitott",
@@ -171,53 +205,19 @@ impl WorksheetResolvedPrint {
     }
 }
 
-pub fn test_worksheet_resolved_print_builder(
-    customer_full_print: CustomerFullPrint,
-    owner_profile_full_print: OwnerProfilePrint,
-    tasks: Vec<TaskResolvedPrint>,
-    materials: Vec<InventoryMovementsResolvedPrint>,
-) -> WorksheetResolvedPrintBuilder {
-    let mut builder = WorksheetResolvedPrintBuilder::default();
-    builder
-        .id(Uuid::now_v7())
-        .display_id("KD-2026-1".to_string())
-        .description(Some("Test description".to_string()))
-        .customer(customer_full_print)
-        .owner_profile(owner_profile_full_print)
-        .project_id(Some(Uuid::now_v7()))
-        .project(Some("Test project".to_string()))
-        .created_by_id(Uuid::now_v7())
-        .created_by("Test User".to_string())
-        .status("Nyitott".to_string())
-        .created_at(TEST_TIME_TZ.clone())
-        .updated_at(TEST_TIME_TZ.clone())
-        .deleted_at(None)
-        .net_material_cost("10.00 HUF".parse().unwrap())
-        .gross_material_cost("20.00 HUF".parse().unwrap())
-        .net_work_cost("30.00 HUF".parse().unwrap())
-        .gross_work_cost("40.00 HUF".parse().unwrap())
-        .net_total("40.00 HUF".parse().unwrap())
-        .gross_total("60.00 HUF".parse().unwrap())
-        .tasks(tasks)
-        .materials(materials);
-
-    builder
-}
-
 #[cfg(test)]
 mod tests {
     use crate::{
-        common::TEST_TZ,
+        common::{TEST_TIME_TZ, TEST_TZ},
         tenant::{
-            customers::model::tests::test_customer_resolved_builder,
-            inventory::dto::print::test_inventory_resolved_print_builder,
-            inventory_movements::dto::print::test_inventory_movement_resolved_print_builder,
-            owner_profile::model::{OwnerProfileFull, tests::test_owner_profile_resolved_builder},
-            products::dto::print::test_product_resolved_print_builder,
-            services::dto::print::test_service_resolved_print_builder,
-            tasks::dto::print::test_task_resolved_print_builder,
-            warehouses::dto::print::test_warehouse_resolved_print_builder,
-            worksheets::model::tests::test_worksheet_resolved_builder,
+            currencies::model::Currency, inventory::model::tests::test_inventory_full_builder,
+            inventory_movements::model::tests::test_inventory_movement_full_builder,
+            owner_profile::model::tests::test_owner_profile_full_builder,
+            products::model::tests::test_product_full_builder,
+            services::model::tests::test_service_full_builder,
+            tasks::model::tests::test_task_full_builder,
+            warehouses::model::tests::test_warehouse_full_builder,
+            worksheets::model::tests::test_worksheet_full_builder,
         },
     };
 
@@ -225,230 +225,255 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[test]
-    fn test_from_worksheet_resolved() {
-        let worksheet_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-        let owner_profile_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
+    fn test_try_from() {
+        let worksheet_full = test_worksheet_full_builder().build().unwrap();
+        let WorksheetFull {
+            id,
+            display_id,
+            description,
+            customer,
+            created_by,
+            status,
+            net_material_cost,
+            gross_material_cost,
+            net_work_cost,
+            gross_work_cost,
+            ..
+        } = worksheet_full.clone();
 
-        let worksheet_resolved = test_worksheet_resolved_builder()
-            .id(worksheet_id)
-            .created_by_id(created_by_id)
-            .build()
-            .unwrap();
-
-        let customer_resolved = test_customer_resolved_builder()
-            .id(customer_id)
-            .build()
-            .unwrap();
-
-        let owner_profile_resolved = test_owner_profile_resolved_builder()
-            .id(owner_profile_id)
-            .build()
-            .unwrap();
-
-        let customer_full_print =
-            CustomerFullPrint::new(customer_resolved.into_full(None, None), *TEST_TZ);
-
-        let owner_profile_full_print = OwnerProfilePrint::new(
-            OwnerProfileFull::from((owner_profile_resolved, None, None)),
-            *TEST_TZ,
-        );
+        let owner_profile_full = test_owner_profile_full_builder().build().unwrap();
 
         let tasks = vec![
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 1".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 2".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 3".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 1".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 2".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 3".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
         ];
 
         let materials = vec![
-            test_inventory_movement_resolved_print_builder(
-                test_inventory_resolved_print_builder(
-                    test_product_resolved_print_builder()
-                        .name("Test product 1".to_string())
+            test_inventory_movement_full_builder()
+                .inventory(
+                    test_inventory_full_builder()
+                        .product(
+                            test_product_full_builder()
+                                .name("Test product 1".to_string())
+                                .build()
+                                .unwrap(),
+                        )
+                        .warehouse(test_warehouse_full_builder().build().unwrap())
                         .build()
                         .unwrap(),
-                    test_warehouse_resolved_print_builder().build().unwrap(),
                 )
                 .build()
                 .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_inventory_movement_resolved_print_builder(
-                test_inventory_resolved_print_builder(
-                    test_product_resolved_print_builder()
-                        .name("Test product 2".to_string())
+            test_inventory_movement_full_builder()
+                .inventory(
+                    test_inventory_full_builder()
+                        .product(
+                            test_product_full_builder()
+                                .name("Test product 1".to_string())
+                                .build()
+                                .unwrap(),
+                        )
+                        .warehouse(test_warehouse_full_builder().build().unwrap())
                         .build()
                         .unwrap(),
-                    test_warehouse_resolved_print_builder().build().unwrap(),
                 )
                 .build()
                 .unwrap(),
-            )
-            .build()
-            .unwrap(),
         ];
 
-        let worksheet_resolved_print = WorksheetResolvedPrint::new(
-            worksheet_resolved,
-            customer_full_print.clone(),
-            owner_profile_full_print.clone(),
+        let print = WorksheetPrint::try_from((
+            worksheet_full,
             tasks.clone(),
             materials.clone(),
+            owner_profile_full.clone(),
             *TEST_TZ,
+        ))
+        .unwrap();
+
+        let currency_code = if !tasks.is_empty() {
+            &tasks[0].currency.code
+        } else if !materials.is_empty() {
+            &materials[0].inventory.currency.code
+        } else {
+            "N/A"
+        };
+
+        let net_total = &net_material_cost + &net_work_cost;
+        let gross_total = &gross_material_cost + &gross_work_cost;
+
+        let net_material_cost = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&net_material_cost, 2)
         );
-        let worksheet_resolved_print_expected = WorksheetResolvedPrint {
-            id: worksheet_id,
-            display_id: "KD-2026-1".to_string(),
-            description: Some("Test description".to_string()),
-            customer: customer_full_print,
-            owner_profile: owner_profile_full_print,
-            project_id: None,
-            project: None,
-            created_by_id,
-            created_by: "Test User".to_string(),
-            status: "Nyitott".to_string(),
+        let gross_material_cost = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&gross_material_cost, 2)
+        );
+        let net_work_cost = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&net_work_cost, 2)
+        );
+        let gross_work_cost = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&gross_work_cost, 2)
+        );
+
+        let net_total = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&net_total, 2)
+        );
+        let gross_total = format!(
+            "{} {currency_code}",
+            thousand_separated_number_bigdecimal(&gross_total, 2)
+        );
+
+        let print_expected = WorksheetPrint {
+            id,
+            display_id,
+            description,
+            customer: (customer, *TEST_TZ).into(),
+            owner_profile: (owner_profile_full, *TEST_TZ).into(),
+            created_by: (created_by, *TEST_TZ).into(),
+            status: WorksheetPrint::map_status(&status),
             created_at: TEST_TIME_TZ.clone(),
             updated_at: TEST_TIME_TZ.clone(),
             deleted_at: None,
-            net_material_cost: "10.00 HUF".parse().unwrap(),
-            gross_material_cost: "20.00 HUF".parse().unwrap(),
-            net_work_cost: "30.00 HUF".parse().unwrap(),
-            gross_work_cost: "40.00 HUF".parse().unwrap(),
-            net_total: "40.00 HUF".parse().unwrap(),
-            gross_total: "60.00 HUF".parse().unwrap(),
-            tasks,
-            materials,
+            net_material_cost,
+            gross_material_cost,
+            net_work_cost,
+            gross_work_cost,
+            net_total,
+            gross_total,
+            tasks: tasks.into_iter().map(|v| (v, *TEST_TZ).into()).collect(),
+            materials: materials
+                .into_iter()
+                .map(|v| (v, *TEST_TZ).into())
+                .collect(),
         };
-        assert_eq!(
-            worksheet_resolved_print.unwrap(),
-            worksheet_resolved_print_expected
-        );
+
+        assert_eq!(print, print_expected);
     }
 
     #[test]
-    fn test_from_worksheet_resolved_currency_error() {
-        let worksheet_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-        let owner_profile_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
+    fn test_try_from_currency_error() {
+        let worksheet_full = test_worksheet_full_builder().build().unwrap();
+        let WorksheetFull {
+            id,
+            display_id,
+            description,
+            customer,
+            created_by,
+            status,
+            net_material_cost,
+            gross_material_cost,
+            net_work_cost,
+            gross_work_cost,
+            ..
+        } = worksheet_full.clone();
 
-        let worksheet_resolved = test_worksheet_resolved_builder()
-            .id(worksheet_id)
-            .created_by_id(created_by_id)
-            .build()
-            .unwrap();
-
-        let customer_resolved = test_customer_resolved_builder()
-            .id(customer_id)
-            .build()
-            .unwrap();
-
-        let owner_profile_resolved = test_owner_profile_resolved_builder()
-            .id(owner_profile_id)
-            .build()
-            .unwrap();
-
-        let customer_full_print =
-            CustomerFullPrint::new(customer_resolved.into_full(None, None), *TEST_TZ);
-
-        let owner_profile_full_print = OwnerProfilePrint::new(
-            OwnerProfileFull::from((owner_profile_resolved, None, None)),
-            *TEST_TZ,
-        );
+        let owner_profile_full = test_owner_profile_full_builder().build().unwrap();
 
         let tasks = vec![
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 1".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 2".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_task_resolved_print_builder(
-                test_service_resolved_print_builder()
-                    .name("Test service 3".to_string())
-                    .build()
-                    .unwrap(),
-            )
-            .build()
-            .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 1".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 2".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
+            test_task_full_builder()
+                .service(
+                    test_service_full_builder()
+                        .name("Test service 3".to_string())
+                        .build()
+                        .unwrap(),
+                )
+                .build()
+                .unwrap(),
         ];
 
         let materials = vec![
-            test_inventory_movement_resolved_print_builder(
-                test_inventory_resolved_print_builder(
-                    test_product_resolved_print_builder()
-                        .name("Test product 1".to_string())
+            test_inventory_movement_full_builder()
+                .inventory(
+                    test_inventory_full_builder()
+                        .product(
+                            test_product_full_builder()
+                                .name("Test product 1".to_string())
+                                .build()
+                                .unwrap(),
+                        )
+                        .warehouse(test_warehouse_full_builder().build().unwrap())
                         .build()
                         .unwrap(),
-                    test_warehouse_resolved_print_builder().build().unwrap(),
                 )
                 .build()
                 .unwrap(),
-            )
-            .build()
-            .unwrap(),
-            test_inventory_movement_resolved_print_builder(
-                test_inventory_resolved_print_builder(
-                    test_product_resolved_print_builder()
-                        .name("Test product 2".to_string())
+            test_inventory_movement_full_builder()
+                .inventory(
+                    test_inventory_full_builder()
+                        .product(
+                            test_product_full_builder()
+                                .name("Test product 1".to_string())
+                                .build()
+                                .unwrap(),
+                        )
+                        .warehouse(test_warehouse_full_builder().build().unwrap())
+                        .currency(Currency {
+                            code: "EUR".to_string(),
+                            number: 978.to_string(),
+                            name: "Euro".to_string(),
+                        })
                         .build()
                         .unwrap(),
-                    test_warehouse_resolved_print_builder().build().unwrap(),
                 )
-                .currency_code("EUR".to_string())
                 .build()
                 .unwrap(),
-            )
-            .build()
-            .unwrap(),
         ];
 
-        let worksheet_resolved_print = WorksheetResolvedPrint::new(
-            worksheet_resolved,
-            customer_full_print.clone(),
-            owner_profile_full_print.clone(),
+        let print = WorksheetPrint::try_from((
+            worksheet_full,
             tasks.clone(),
             materials.clone(),
+            owner_profile_full.clone(),
             *TEST_TZ,
-        );
+        ));
 
-        assert!(worksheet_resolved_print.is_err());
-        assert_eq!(
-            WorksheetResolvedPrintError::CurrencyCodeError,
-            worksheet_resolved_print.unwrap_err()
-        );
+        assert_eq!(WorksheetPrintError::CurrencyCodeError, print.unwrap_err());
     }
 }

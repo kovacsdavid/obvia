@@ -31,7 +31,7 @@ use uuid::Uuid;
 
 #[derive(Clone, Serialize, PartialEq, Debug, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct TaskResolvedPrint {
+pub struct TaskPrint {
     pub id: Uuid,
     pub worksheet: WorksheetPrint,
     pub service: ServicesFullPrint,
@@ -50,7 +50,7 @@ pub struct TaskResolvedPrint {
     pub description: Option<String>,
 }
 
-impl From<(TaskFull, Tz)> for TaskResolvedPrint {
+impl From<(TaskFull, Tz)> for TaskPrint {
     fn from(
         (
             TaskFull {
@@ -131,7 +131,7 @@ impl From<(TaskFull, Tz)> for TaskResolvedPrint {
     }
 }
 
-impl TaskResolvedPrint {
+impl TaskPrint {
     fn map_status(status: &str) -> String {
         match status {
             "in_progress" => "Folyamatban",
@@ -166,7 +166,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[test]
-    fn test_task_resolved_print_from_task_resolved() {
+    fn test_from() {
         let task = test_task_full_builder().build().unwrap();
         let TaskFull {
             id,
@@ -185,7 +185,7 @@ mod tests {
             deleted_at,
             description,
         } = task.clone();
-        let print = TaskResolvedPrint::from((task, *TEST_TZ));
+        let print = TaskPrint::from((task, *TEST_TZ));
 
         let currency_code = currency.code;
         let total_price = match (&quantity, &price) {
@@ -214,7 +214,7 @@ mod tests {
                 thousand_separated_number_bigdecimal(&v, 2)
             )
         });
-        let print_expected = TaskResolvedPrint {
+        let print_expected = TaskPrint {
             id,
             worksheet: (worksheet, *TEST_TZ).into(),
             service: (service, *TEST_TZ).into(),
@@ -224,7 +224,7 @@ mod tests {
             total_price,
             tax: (tax, *TEST_TZ).into(),
             created_by: (created_by, *TEST_TZ).into(),
-            status: TaskResolvedPrint::map_status(&status),
+            status: TaskPrint::map_status(&status),
             priority,
             due_date: Some(TEST_TIME_TZ.clone()),
             created_at: TEST_TIME_TZ.clone(),

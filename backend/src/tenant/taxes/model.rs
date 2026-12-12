@@ -24,7 +24,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::{address::model::Country, users::model::User};
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        address::model::{Country, test_country_builder},
+        users::model::{User, test_user_builder},
+    },
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
 pub struct Tax {
@@ -83,33 +89,24 @@ impl From<(Tax, Country, User)> for TaxFull {
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::tenant::{
-        address::model::test_country_builder, users::model::tests::test_user_builder,
-    };
+pub fn test_tax_full_builder() -> TaxFullBuilder {
+    let mut builder = TaxFullBuilder::default();
 
-    use super::*;
+    builder
+        .id(Uuid::now_v7())
+        .rate(Some("27".parse().unwrap()))
+        .description("ÁFA".to_string())
+        .country(test_country_builder().build().unwrap())
+        .tax_category("AK".to_string())
+        .is_rate_applicable(true)
+        .legal_text(Some("Some legal text".to_string()))
+        .reporting_code(None)
+        .is_default(false)
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_tax_full_builder() -> TaxFullBuilder {
-        let mut builder = TaxFullBuilder::default();
-
-        builder
-            .id(Uuid::now_v7())
-            .rate(Some("27".parse().unwrap()))
-            .description("ÁFA".to_string())
-            .country(test_country_builder().build().unwrap())
-            .tax_category("AK".to_string())
-            .is_rate_applicable(true)
-            .legal_text(Some("Some legal text".to_string()))
-            .reporting_code(None)
-            .is_default(false)
-            .status("active".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

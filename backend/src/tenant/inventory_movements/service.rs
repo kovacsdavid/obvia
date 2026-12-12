@@ -19,6 +19,7 @@
 
 use crate::common::AppStateInterface;
 use crate::common::CommonBuilderError;
+use crate::common::TEST_TZ;
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::RepositoryError;
 use crate::common::error::v2::AppError;
@@ -30,21 +31,16 @@ use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::manager::auth::dto::claims::ClaimsError;
-use crate::tenant::inventory::dto::print::InventoryResolvedPrint;
-use crate::tenant::inventory::dto::print::test_inventory_resolved_print_builder;
-use crate::tenant::inventory_movements::dto::print::InventoryMovementsResolvedPrint;
-use crate::tenant::inventory_movements::dto::print::test_inventory_movement_resolved_print_builder;
+use crate::tenant::inventory::model::test_inventory_full_builder;
+use crate::tenant::inventory_movements::dto::print::InventoryMovementsFullPrint;
 use crate::tenant::inventory_movements::dto::user_input::InventoryMovementUserInput;
-use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMovementResolved};
+use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
+use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMovementFull};
 use crate::tenant::inventory_movements::types::{
     InventoryMovementFilterBy, InventoryMovementOrderBy,
 };
-use crate::tenant::products::dto::print::ProductsResolvedPrint;
-use crate::tenant::products::dto::print::test_product_resolved_print_builder;
-use crate::tenant::products::model::ProductResolved;
-use crate::tenant::warehouses::dto::print::WarehouseResolvedPrint;
-use crate::tenant::warehouses::dto::print::test_warehouse_resolved_print_builder;
-use crate::tenant::warehouses::model::WarehouseResolved;
+use crate::tenant::products::model::test_product_full_builder;
+use crate::tenant::warehouses::model::test_warehouse_full_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
 use serde_json::json;
@@ -173,10 +169,10 @@ pub trait InventoryMovementService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = InventoryMovementsServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = InventoryMovementsServiceResult<InventoryMovementResolved>> + Send;
+    ) -> impl Future<Output = InventoryMovementsServiceResult<InventoryMovementFull>> + Send;
     fn get(
         &self,
         payload: Uuid,
@@ -190,7 +186,7 @@ pub trait InventoryMovementService {
         get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
     ) -> impl Future<
-        Output = InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementResolved>)>,
+        Output = InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)>,
     > + Send;
     fn print(
         &self,
@@ -236,7 +232,7 @@ where
         Ok(self
             .module()
             .inventory_movements_repo(self.active_tenant()?)?
-            .get_by_id(payload)
+            .get(payload)
             .await?)
     }
     async fn update(
@@ -271,14 +267,14 @@ where
             },
         }
     }
-    async fn get_resolved(
+    async fn get_full(
         &self,
         payload: Uuid,
-    ) -> InventoryMovementsServiceResult<InventoryMovementResolved> {
+    ) -> InventoryMovementsServiceResult<InventoryMovementFull> {
         Ok(self
             .module()
             .inventory_movements_repo(self.active_tenant()?)?
-            .get_resolved_by_id(payload)
+            .get_full(payload)
             .await?)
     }
 
@@ -310,7 +306,7 @@ where
         &self,
         get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
-    ) -> InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementResolved>)> {
+    ) -> InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)> {
         Ok(self
             .module()
             .inventory_movements_repo(self.active_tenant()?)?
@@ -347,52 +343,15 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> InventoryMovementsServiceResult<Vec<u8>> {
-        let active_tenant = self.active_tenant()?;
-        let tz = self.claims()?.tz()?;
-
-        let inventory_movement_resolved = self.get_resolved(payload).await?;
-
-        let inventory_resolved = self
-            .module()
-            .inventory_repo(active_tenant)?
-            .get_resolved_by_id(inventory_movement_resolved.inventory_id)
-            .await?;
-        let get_product_resolved = async || -> InventoryMovementsServiceResult<ProductResolved> {
-            Ok(self
-                .module()
-                .products_repo(active_tenant)?
-                .get_resolved_by_id(inventory_resolved.product_id)
-                .await?)
-        };
-        let get_warehouse_resolved =
-            async || -> InventoryMovementsServiceResult<WarehouseResolved> {
-                Ok(self
-                    .module()
-                    .warehouses_repo(active_tenant)?
-                    .get_resolved_by_id(inventory_resolved.warehouse_id)
-                    .await?)
-            };
-        let (product_resolved, warehouse_resolved) =
-            tokio::try_join!(get_product_resolved(), get_warehouse_resolved())?;
-        let product_resolved_print = ProductsResolvedPrint::new(product_resolved, tz);
-        let warehouse_resolved_print = WarehouseResolvedPrint::new(warehouse_resolved, tz);
-
-        let inventory_resolved_print = InventoryResolvedPrint::new(
-            inventory_resolved,
-            product_resolved_print,
-            warehouse_resolved_print,
-            tz,
-        );
-
-        let inventory_movements_resolved_print = InventoryMovementsResolvedPrint::new(
-            inventory_movement_resolved,
-            inventory_resolved_print,
-            tz,
-        );
-
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            inventory_movements_resolved_print,
+            InventoryMovementsFullPrint::from((
+                self.module()
+                    .inventory_movements_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> InventoryMovementsServiceResult<()> {
@@ -401,21 +360,22 @@ where
         let inventory_id = "ac55ca9c-2cd1-4cdf-8b44-ed4df798c750".parse()?;
         let reference_id = "fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse()?;
 
-        let inventory_movement_resolved_print = test_inventory_movement_resolved_print_builder(
-            test_inventory_resolved_print_builder(
-                test_product_resolved_print_builder().build()?,
-                test_warehouse_resolved_print_builder().build()?,
-            )
-            .id(inventory_id)
-            .build()?,
-        )
-        .id(inventory_movement_id)
-        .reference_id(Some(reference_id))
-        .build()?;
-
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            inventory_movement_resolved_print,
+            InventoryMovementsFullPrint::from((
+                test_inventory_movement_full_builder()
+                    .id(inventory_movement_id)
+                    .reference_id(Some(reference_id))
+                    .inventory(
+                        test_inventory_full_builder()
+                            .id(inventory_id)
+                            .product(test_product_full_builder().build()?)
+                            .warehouse(test_warehouse_full_builder().build()?)
+                            .build()?,
+                    )
+                    .build()?,
+                *TEST_TZ,
+            )),
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -24,9 +25,17 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::{inventory::model::InventoryFull, taxes::model::TaxFull, users::model::User};
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        inventory::model::{InventoryFull, test_inventory_full_builder},
+        taxes::model::{TaxFull, test_tax_full_builder},
+        users::model::{User, test_user_builder},
+    },
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct InventoryMovement {
     pub id: Uuid,
     pub inventory_id: Uuid,
@@ -43,6 +52,7 @@ pub struct InventoryMovement {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct InventoryMovementFull {
     pub id: Uuid,
     pub inventory: InventoryFull,
@@ -84,34 +94,21 @@ impl From<(InventoryMovement, InventoryFull, TaxFull, User)> for InventoryMoveme
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            inventory::model::tests::test_inventory_full_builder,
-            taxes::model::tests::test_tax_full_builder, users::model::tests::test_user_builder,
-        },
-    };
+pub fn test_inventory_movement_full_builder() -> InventoryMovementFullBuilder {
+    let mut builder = InventoryMovementFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .inventory(test_inventory_full_builder().build().unwrap())
+        .movement_type("in".to_string())
+        .quantity("10".parse().expect("could not parse quantity"))
+        .reference_type(Some("worksheets".to_string()))
+        .reference_id(Some(Uuid::now_v7()))
+        .unit_price(Some("20".parse().expect("could not parse unit_price")))
+        .total_price(Some("30".parse().expect("could not parse total_price")))
+        .tax(test_tax_full_builder().build().unwrap())
+        .movement_date(*TEST_TIME)
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME);
 
-    use super::*;
-
-    pub fn test_inventory_movement_full_builder() -> InventoryMovementFullBuilder {
-        let mut builder = InventoryMovementFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .inventory(test_inventory_full_builder().build().unwrap())
-            .movement_type("in".to_string())
-            .quantity("10".parse().expect("could not parse quantity"))
-            .reference_type(Some("worksheets".to_string()))
-            .reference_id(Some(Uuid::now_v7()))
-            .unit_price(Some("20".parse().expect("could not parse unit_price")))
-            .total_price(Some("30".parse().expect("could not parse total_price")))
-            .tax(test_tax_full_builder().build().unwrap())
-            .movement_date(*TEST_TIME)
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME);
-
-        builder
-    }
+    builder
 }

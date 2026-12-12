@@ -17,7 +17,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::common::AppStateInterface;
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::RepositoryError;
 use crate::common::error::v2::{AppError, AppErrorVisibility};
@@ -26,13 +25,13 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::tenant::warehouses::dto::print::WarehouseResolvedPrint;
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
+use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::warehouses::dto::print::WarehousePrint;
 use crate::tenant::warehouses::dto::user_input::WarehouseUserInput;
-use crate::tenant::warehouses::model::{Warehouse, WarehouseResolved};
+use crate::tenant::warehouses::model::{Warehouse, WarehouseFull, test_warehouse_full_builder};
 use crate::tenant::warehouses::types::warehouse::{WarehouseFilterBy, WarehouseOrderBy};
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
 use mockall_double::double;
 use serde_json::json;
 use std::fs::File;
@@ -61,6 +60,15 @@ pub enum WarehousesServiceError {
 
     #[error("IO error: {0}")]
     IOError(#[from] std::io::Error),
+
+    #[error("BuilderError: {0}")]
+    BuilderError(#[from] CommonBuilderError),
+
+    #[error("UuidError: {0}")]
+    UuidError(#[from] uuid::Error),
+
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 }
 
 impl From<BaseServiceError> for WarehousesServiceError {
@@ -111,10 +119,10 @@ pub trait WarehouseService {
         &self,
         payload: &WarehouseUserInput,
     ) -> impl Future<Output = WarehousesServiceResult<Warehouse>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = WarehousesServiceResult<WarehouseResolved>> + Send;
+    ) -> impl Future<Output = WarehousesServiceResult<WarehouseFull>> + Send;
     fn get(&self, payload: Uuid)
     -> impl Future<Output = WarehousesServiceResult<Warehouse>> + Send;
     fn update(
@@ -125,11 +133,9 @@ pub trait WarehouseService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<WarehouseOrderBy, WarehouseFilterBy>,
-    ) -> impl Future<Output = WarehousesServiceResult<(PaginatorMeta, Vec<WarehouseResolved>)>> + Send;
-    fn print(
-        &self,
-        payload: &[WarehouseResolvedPrint],
-    ) -> impl Future<Output = WarehousesServiceResult<Vec<u8>>> + Send;
+    ) -> impl Future<Output = WarehousesServiceResult<(PaginatorMeta, Vec<WarehouseFull>)>> + Send;
+    fn print(&self, payload: Uuid)
+    -> impl Future<Output = WarehousesServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(
         &self,
         path: &Path,
@@ -143,34 +149,22 @@ where
     async fn insert(&self, payload: &WarehouseUserInput) -> WarehousesServiceResult<Warehouse> {
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
+            .warehouses_repo(self.active_tenant()?)?
             .insert(payload.clone(), self.claims()?.sub())
             .await?)
     }
-    async fn get_resolved(&self, payload: Uuid) -> WarehousesServiceResult<WarehouseResolved> {
+    async fn get_full(&self, payload: Uuid) -> WarehousesServiceResult<WarehouseFull> {
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .warehouses_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> WarehousesServiceResult<Warehouse> {
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .warehouses_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
 
@@ -182,74 +176,49 @@ where
         }
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
+            .warehouses_repo(self.active_tenant()?)?
             .update(payload.clone())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> WarehousesServiceResult<()> {
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
+            .warehouses_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<WarehouseOrderBy, WarehouseFilterBy>,
-    ) -> WarehousesServiceResult<(PaginatorMeta, Vec<WarehouseResolved>)> {
+    ) -> WarehousesServiceResult<(PaginatorMeta, Vec<WarehouseFull>)> {
         Ok(self
             .module()
-            .warehouses_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(WarehousesServiceError::Unauthorized)?,
-            )?
+            .warehouses_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
     }
-    async fn print(&self, payload: &[WarehouseResolvedPrint]) -> WarehousesServiceResult<Vec<u8>> {
+    async fn print(&self, payload: Uuid) -> WarehousesServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WarehouseView,
-            payload.to_vec(),
+            WarehousePrint::from((
+                self.module()
+                    .warehouses_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> WarehousesServiceResult<()> {
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z"
-            .parse()
-            .map_err(|e: chrono::ParseError| WarehousesServiceError::ParseError(e.to_string()))?;
-        let tz: Tz = "Europe/Budapest"
-            .parse()
-            .map_err(|e: chrono_tz::ParseError| {
-                WarehousesServiceError::ParseError(e.to_string())
-            })?;
-        let warehouse_id = "4f321721-37c6-4e91-8e42-6281c36937bc"
-            .parse()
-            .map_err(|e: uuid::Error| WarehousesServiceError::ParseError(e.to_string()))?;
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0"
-            .parse()
-            .map_err(|e: uuid::Error| WarehousesServiceError::ParseError(e.to_string()))?;
-        let warehouse_resolved = WarehouseResolved {
-            id: warehouse_id,
-            name: "Test Warehouse".to_string(),
-            contact_name: Some("Test Contact".to_string()),
-            contact_phone: Some("+36301234567".to_string()),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-        };
-        let warehouse_resolved_print = WarehouseResolvedPrint::new(warehouse_resolved, tz);
-        let pdf = self.print(&[warehouse_resolved_print]).await?;
+        let warehouse_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
+        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::WarehouseView,
+            WarehousePrint::from((
+                test_warehouse_full_builder().id(warehouse_id).build()?,
+                *TEST_TZ,
+            )),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

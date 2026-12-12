@@ -307,12 +307,8 @@ pub async fn print<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let customer_resolved_print = CustomerFullPrint::new(
-        map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?,
-        map_handler_err(claims.tz(), app_state.clone()).await?,
-    );
-    let customer_id = customer_resolved_print.id();
-    let pdf = map_handler_err(service.print(&[customer_resolved_print]).await, app_state).await?;
+    let customer_id = payload.uuid;
+    let pdf = map_handler_err(service.print(customer_id).await, app_state).await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(

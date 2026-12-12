@@ -33,6 +33,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Customer {
     pub id: Uuid,
     pub name: String,

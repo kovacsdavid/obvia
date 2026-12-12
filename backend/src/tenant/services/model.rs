@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -24,12 +25,18 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::{
-    currencies::model::Currency, products::model::UnitOfMeasure, taxes::model::TaxFull,
-    users::model::User,
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        currencies::model::{Currency, test_currency_builder},
+        products::model::{UnitOfMeasure, test_unit_of_measure_builder},
+        taxes::model::TaxFull,
+        users::model::{User, test_user_builder},
+    },
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Service {
     pub id: Uuid,
     pub name: String,
@@ -46,6 +53,7 @@ pub struct Service {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct ServiceFull {
     pub id: Uuid,
     pub name: String,
@@ -96,36 +104,22 @@ impl
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            currencies::model::tests::test_currency_builder,
-            products::model::tests::test_unit_of_measure_builder,
-            users::model::tests::test_user_builder,
-        },
-    };
+pub fn test_service_full_builder() -> ServiceFullBuilder {
+    let mut builder = ServiceFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .name("Test service".to_string())
+        .description(Some("Test description".to_string()))
+        .default_price(None)
+        .default_tax(None)
+        .default_tax(None)
+        .currency(Some(test_currency_builder().build().unwrap()))
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .unit_of_measure(test_unit_of_measure_builder().build().unwrap());
 
-    use super::*;
-
-    pub fn test_service_full_builder() -> ServiceFullBuilder {
-        let mut builder = ServiceFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test service".to_string())
-            .description(Some("Test description".to_string()))
-            .default_price(None)
-            .default_tax(None)
-            .default_tax(None)
-            .currency(Some(test_currency_builder().build().unwrap()))
-            .status("active".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .unit_of_measure(test_unit_of_measure_builder().build().unwrap());
-
-        builder
-    }
+    builder
 }

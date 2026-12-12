@@ -26,12 +26,13 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::common::{AppStateInterface, CommonBuilderError};
-use crate::tenant::services::dto::print::{
-    ServicesResolvedPrint, test_service_resolved_print_builder,
-};
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
+use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::services::dto::print::ServicesFullPrint;
 use crate::tenant::services::dto::user_input::ServiceUserInput;
-use crate::tenant::services::model::{Service as ServiceModel, ServiceResolved};
+use crate::tenant::services::model::{
+    Service as ServiceModel, ServiceFull, test_service_full_builder,
+};
 use crate::tenant::services::types::service::{ServiceFilterBy, ServiceOrderBy};
 use axum::http::StatusCode;
 use mockall_double::double;
@@ -72,6 +73,12 @@ pub enum ServicesServiceError {
 
     #[error("BuilderError: {0}")]
     BuilderError(#[from] CommonBuilderError),
+
+    #[error("UuidError: {0}")]
+    UuidError(#[from] uuid::Error),
+
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 }
 
 impl From<BaseServiceError> for ServicesServiceError {
@@ -151,10 +158,10 @@ pub trait ServiceService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = ServicesServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = ServicesServiceResult<ServiceResolved>> + Send;
+    ) -> impl Future<Output = ServicesServiceResult<ServiceFull>> + Send;
     fn get(
         &self,
         payload: Uuid,
@@ -167,11 +174,8 @@ pub trait ServiceService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<ServiceOrderBy, ServiceFilterBy>,
-    ) -> impl Future<Output = ServicesServiceResult<(PaginatorMeta, Vec<ServiceResolved>)>> + Send;
-    fn print(
-        &self,
-        payload: &[ServicesResolvedPrint],
-    ) -> impl Future<Output = ServicesServiceResult<Vec<u8>>> + Send;
+    ) -> impl Future<Output = ServicesServiceResult<(PaginatorMeta, Vec<ServiceFull>)>> + Send;
+    fn print(&self, payload: Uuid) -> impl Future<Output = ServicesServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(&self, path: &Path)
     -> impl Future<Output = ServicesServiceResult<()>> + Sync;
 }
@@ -182,11 +186,7 @@ where
 {
     async fn insert(&self, payload: &ServiceUserInput) -> ServicesServiceResult<ServiceModel> {
         self.module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
+            .services_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
             .map_err(|e| {
@@ -198,27 +198,19 @@ where
             })
     }
 
-    async fn get_resolved(&self, payload: Uuid) -> ServicesServiceResult<ServiceResolved> {
+    async fn get_full(&self, payload: Uuid) -> ServicesServiceResult<ServiceFull> {
         Ok(self
             .module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .services_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
 
     async fn get(&self, payload: Uuid) -> ServicesServiceResult<ServiceModel> {
         Ok(self
             .module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .services_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
 
@@ -230,22 +222,14 @@ where
         }
         Ok(self
             .module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
+            .services_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> ServicesServiceResult<()> {
         Ok(self
             .module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
+            .services_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
@@ -253,14 +237,10 @@ where
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<ServiceOrderBy, ServiceFilterBy>,
-    ) -> ServicesServiceResult<(PaginatorMeta, Vec<ServiceResolved>)> {
+    ) -> ServicesServiceResult<(PaginatorMeta, Vec<ServiceFull>)> {
         Ok(self
             .module()
-            .services_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(ServicesServiceError::Unauthorized)?,
-            )?
+            .services_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
     }
@@ -269,10 +249,7 @@ where
         &self,
         select_list: &str,
     ) -> ServicesServiceResult<Vec<SelectOption>> {
-        let active_tenant = self
-            .claims()?
-            .active_tenant()
-            .ok_or(ServicesServiceError::Unauthorized)?;
+        let active_tenant = self.active_tenant()?;
         match ServicesSelectLists::from_str(select_list)? {
             ServicesSelectLists::Currencies => Ok(self
                 .module()
@@ -292,20 +269,27 @@ where
         }
     }
 
-    async fn print(&self, payload: &[ServicesResolvedPrint]) -> ServicesServiceResult<Vec<u8>> {
+    async fn print(&self, payload: Uuid) -> ServicesServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ServiceView,
-            payload.to_vec(),
+            ServicesFullPrint::from((
+                self.module()
+                    .services_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> ServicesServiceResult<()> {
-        let service_id = "4f321721-37c6-4e91-8e42-6281c36937bc"
-            .parse()
-            .map_err(|e: uuid::Error| ServicesServiceError::ParseError(e.to_string()))?;
-        let service_resolved_print = test_service_resolved_print_builder()
-            .id(service_id)
-            .build()?;
-        let pdf = self.print(&[service_resolved_print]).await?;
+        let service_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::ServiceView,
+            ServicesFullPrint::from((
+                test_service_full_builder().id(service_id).build()?,
+                *TEST_TZ,
+            )),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

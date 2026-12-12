@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::{CommonBuilderError, TEST_TIME};
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
@@ -26,6 +27,7 @@ use uuid::Uuid;
 use crate::tenant::address::model::AddressFull;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct OwnerProfile {
     pub id: Uuid,
     pub name: String,
@@ -42,6 +44,7 @@ pub struct OwnerProfile {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct OwnerProfileFull {
     pub id: Uuid,
     pub name: String,
@@ -82,46 +85,39 @@ impl From<(OwnerProfile, Option<AddressFull>, Option<AddressFull>)> for OwnerPro
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::common::TEST_TIME;
+pub fn test_owner_profile_builder() -> OwnerProfileBuilder {
+    let mut builder = OwnerProfileBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .name("Test Owner".to_string())
+        .contact_name(None)
+        .email("test.owner@example.com".to_string())
+        .website(Some("https://example.com".to_string()))
+        .document_prefix(Some("TO".to_string()))
+        .phone_number(Some("+36301234567".to_string()))
+        .owner_profile_type("natural".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .billing_address(None)
+        .mailing_address(None);
 
-    use super::*;
+    builder
+}
 
-    pub fn test_owner_profile_builder() -> OwnerProfileBuilder {
-        let mut builder = OwnerProfileBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test Owner".to_string())
-            .contact_name(None)
-            .email("test.owner@example.com".to_string())
-            .website(Some("https://example.com".to_string()))
-            .document_prefix(Some("TO".to_string()))
-            .phone_number(Some("+36301234567".to_string()))
-            .owner_profile_type("natural".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .billing_address(None)
-            .mailing_address(None);
-
-        builder
-    }
-
-    pub fn test_owner_profile_full_builder() -> OwnerProfileFullBuilder {
-        let mut builder = OwnerProfileFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test Owner".to_string())
-            .contact_name(None)
-            .email("test.owner@example.com".to_string())
-            .website(Some("https://example.com".to_string()))
-            .document_prefix(Some("TO".to_string()))
-            .phone_number(Some("+36301234567".to_string()))
-            .owner_profile_type("natural".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .billing_address(None)
-            .mailing_address(None);
-        builder
-    }
+pub fn test_owner_profile_full_builder() -> OwnerProfileFullBuilder {
+    let mut builder = OwnerProfileFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .name("Test Owner".to_string())
+        .contact_name(None)
+        .email("test.owner@example.com".to_string())
+        .website(Some("https://example.com".to_string()))
+        .document_prefix(Some("TO".to_string()))
+        .phone_number(Some("+36301234567".to_string()))
+        .owner_profile_type("natural".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .billing_address(None)
+        .mailing_address(None);
+    builder
 }

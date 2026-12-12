@@ -30,7 +30,7 @@ use uuid::Uuid;
 use crate::common::pdf::PdfGenerator;
 use crate::{
     common::{
-        AppStateInterface, CommonBuilderError,
+        AppStateInterface, CommonBuilderError, TEST_TZ,
         dto::PaginatorMeta,
         error::{
             RepositoryError,
@@ -43,13 +43,15 @@ use crate::{
     },
     manager::auth::dto::claims::ClaimsError,
     tenant::{
-        customers::dto::print::test_customer_full_print_builder,
+        customers::model::test_customer_full_builder,
         handover_and_acceptance::{
             self, Print, UserInput,
-            model::{HandoverAndAcceptance, HandoverAndAcceptanceFull},
-            test_handover_and_acceptance_full_print_builder,
+            model::{
+                HandoverAndAcceptance, HandoverAndAcceptanceFull,
+                test_handover_and_acceptance_full_builder,
+            },
         },
-        owner_profile::dto::print::{OwnerProfileFullPrint, test_owner_profile_full_print_builder},
+        owner_profile::model::test_owner_profile_full_builder,
     },
 };
 
@@ -289,21 +291,19 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> ServiceResult<Vec<u8>> {
-        let active_tenant = self.active_tenant()?;
-        let tz = self.claims()?.tz()?;
-
-        let owner_profile_print = OwnerProfileFullPrint::new(
-            self.module()
-                .owner_profile_repo(active_tenant)?
-                .get_full()
-                .await?,
-            tz,
-        );
-
-        let print = Print::new(self.get_full(payload).await?, owner_profile_print, tz);
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::HandoverAndAcceptanceView,
-            print,
+            Print::from((
+                self.module()
+                    .handover_and_acceptance_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.module()
+                    .owner_profile_repo(self.active_tenant()?)?
+                    .get_full()
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
 
@@ -311,22 +311,23 @@ where
         let handover_and_acceptance_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
         let owner_profile_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse()?;
         let customer_id = "01a1f891-a6e5-733e-b525-41a33aa00cb3".parse().unwrap();
-        let owner_profile_full_print = test_owner_profile_full_print_builder()
-            .id(owner_profile_id)
-            .build()?;
-        let handover_and_acceptance_resolved_print =
-            test_handover_and_acceptance_full_print_builder(owner_profile_full_print)
-                .id(handover_and_acceptance_id)
-                .customer(
-                    test_customer_full_print_builder()
-                        .id(customer_id)
-                        .build()
-                        .unwrap(),
-                )
-                .build()?;
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::HandoverAndAcceptanceView,
-            handover_and_acceptance_resolved_print,
+            Print::from((
+                test_handover_and_acceptance_full_builder()
+                    .id(handover_and_acceptance_id)
+                    .customer(
+                        test_customer_full_builder()
+                            .id(customer_id)
+                            .build()
+                            .unwrap(),
+                    )
+                    .build()?,
+                test_owner_profile_full_builder()
+                    .id(owner_profile_id)
+                    .build()?,
+                *TEST_TZ,
+            )),
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

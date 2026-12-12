@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::{CommonBuilderError, TEST_TIME};
 use crate::manager::users::model::User as ManagerUser;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -25,6 +26,7 @@ use sqlx::FromRow;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, PartialEq, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct User {
     pub id: Uuid,
     pub email: String,

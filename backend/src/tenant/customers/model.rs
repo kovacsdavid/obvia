@@ -17,13 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::{tenant::address::model::AddressFull, tenant::users::model::User};
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        address::model::AddressFull,
+        users::model::{User, test_user_builder},
+    },
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
 pub struct Customer {
@@ -43,6 +50,7 @@ pub struct Customer {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct CustomerFull {
     pub id: Uuid,
     pub name: String,
@@ -86,48 +94,41 @@ impl From<(Customer, Option<AddressFull>, Option<AddressFull>, User)> for Custom
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{common::TEST_TIME, tenant::users::model::tests::test_user_builder};
+pub fn test_customer_builder() -> CustomerBuilder {
+    let mut builder = CustomerBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .name("Test Customer".to_string())
+        .contact_name(None)
+        .email(Some("test.customer@example.com".to_string()))
+        .phone_number(Some("+36301234567".to_string()))
+        .status("active".to_string())
+        .customer_type("natural".to_string())
+        .created_by_id(Uuid::now_v7())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .billing_address(None)
+        .mailing_address(None);
 
-    use super::*;
+    builder
+}
 
-    pub fn test_customer_builder() -> CustomerBuilder {
-        let mut builder = CustomerBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test Customer".to_string())
-            .contact_name(None)
-            .email(Some("test.customer@example.com".to_string()))
-            .phone_number(Some("+36301234567".to_string()))
-            .status("active".to_string())
-            .customer_type("natural".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .billing_address(None)
-            .mailing_address(None);
-
-        builder
-    }
-
-    pub fn test_customer_full_builder() -> CustomerFullBuilder {
-        let mut builder = CustomerFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .name("Test Customer".to_string())
-            .contact_name(None)
-            .email(Some("test.customer@example.com".to_string()))
-            .phone_number(Some("+36301234567".to_string()))
-            .status("active".to_string())
-            .customer_type("natural".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .billing_address(None)
-            .mailing_address(None);
-        builder
-    }
+pub fn test_customer_full_builder() -> CustomerFullBuilder {
+    let mut builder = CustomerFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .name("Test Customer".to_string())
+        .contact_name(None)
+        .email(Some("test.customer@example.com".to_string()))
+        .phone_number(Some("+36301234567".to_string()))
+        .status("active".to_string())
+        .customer_type("natural".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .billing_address(None)
+        .mailing_address(None);
+    builder
 }

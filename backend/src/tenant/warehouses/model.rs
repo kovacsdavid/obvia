@@ -17,15 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::users::model::User;
+use crate::{
+    common::TEST_TIME,
+    tenant::users::model::{User, test_user_builder},
+};
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Warehouse {
     pub id: Uuid,
     pub name: String,
@@ -39,6 +44,7 @@ pub struct Warehouse {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct WarehouseFull {
     pub id: Uuid,
     pub name: String,
@@ -67,26 +73,19 @@ impl From<(Warehouse, User)> for WarehouseFull {
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{common::TEST_TIME, tenant::users::model::tests::test_user_builder};
+pub fn test_warehouse_full_builder() -> WarehouseFullBuilder {
+    let mut builder = WarehouseFullBuilder::default();
 
-    use super::*;
+    builder
+        .id(Uuid::now_v7())
+        .name("Test warehouse".to_string())
+        .contact_name(Some("Test Contact".to_string()))
+        .contact_phone(Some("+36301234567".to_string()))
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_warehouse_full_builder() -> WarehouseFullBuilder {
-        let mut builder = WarehouseFullBuilder::default();
-
-        builder
-            .id(Uuid::now_v7())
-            .name("Test warehouse".to_string())
-            .contact_name(Some("Test Contact".to_string()))
-            .contact_phone(Some("+36301234567".to_string()))
-            .status("active".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

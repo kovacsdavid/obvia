@@ -17,15 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::users::model::User;
+use crate::{
+    common::TEST_TIME,
+    tenant::users::model::{User, test_user_builder},
+};
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Product {
     pub id: Uuid,
     pub name: String,
@@ -39,6 +44,7 @@ pub struct Product {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct ProductFull {
     pub id: Uuid,
     pub name: String,
@@ -76,38 +82,31 @@ pub struct UnitOfMeasure {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{common::TEST_TIME, tenant::users::model::tests::test_user_builder};
+pub fn test_unit_of_measure_builder() -> UnitOfMeasureBuilder {
+    let mut builder = UnitOfMeasureBuilder::default();
 
-    use super::*;
+    builder
+        .id(Uuid::now_v7())
+        .unit_of_measure("db".to_string())
+        .created_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_unit_of_measure_builder() -> UnitOfMeasureBuilder {
-        let mut builder = UnitOfMeasureBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .unit_of_measure("db".to_string())
-            .created_at(*TEST_TIME)
-            .deleted_at(None);
+pub fn test_product_full_builder() -> ProductFullBuilder {
+    let mut builder = ProductFullBuilder::default();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .name("Test product".to_string())
+        .description(Some("Test description".to_string()))
+        .unit_of_measure(test_unit_of_measure_builder().build().unwrap())
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_product_full_builder() -> ProductFullBuilder {
-        let mut builder = ProductFullBuilder::default();
-
-        builder
-            .id(Uuid::now_v7())
-            .name("Test product".to_string())
-            .description(Some("Test description".to_string()))
-            .unit_of_measure(test_unit_of_measure_builder().build().unwrap())
-            .status("active".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

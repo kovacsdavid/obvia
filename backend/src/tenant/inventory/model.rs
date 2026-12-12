@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -24,12 +25,18 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::{
-    currencies::model::Currency, products::model::ProductFull, users::model::User,
-    warehouses::model::WarehouseFull,
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        currencies::model::{Currency, test_currency_builder},
+        products::model::{ProductFull, test_product_full_builder},
+        users::model::{User, test_user_builder},
+        warehouses::model::{WarehouseFull, test_warehouse_full_builder},
+    },
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Inventory {
     pub id: Uuid,
     pub product_id: Uuid,
@@ -48,6 +55,7 @@ pub struct Inventory {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct InventoryFull {
     pub id: Uuid,
     pub product: ProductFull,
@@ -94,39 +102,23 @@ impl From<(Inventory, ProductFull, WarehouseFull, Currency, User)> for Inventory
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            currencies::model::tests::test_currency_builder,
-            products::model::tests::test_product_full_builder,
-            users::model::tests::test_user_builder,
-            warehouses::model::tests::test_warehouse_full_builder,
-        },
-    };
+pub fn test_inventory_full_builder() -> InventoryFullBuilder {
+    let mut builder = InventoryFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .product(test_product_full_builder().build().unwrap())
+        .warehouse(test_warehouse_full_builder().build().unwrap())
+        .quantity_on_hand("10".parse().unwrap())
+        .quantity_reserved("20".parse().unwrap())
+        .quantity_available("30".parse().unwrap())
+        .maximum_stock(None)
+        .minimum_stock(None)
+        .currency(test_currency_builder().build().unwrap())
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    use super::*;
-
-    pub fn test_inventory_full_builder() -> InventoryFullBuilder {
-        let mut builder = InventoryFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .product(test_product_full_builder().build().unwrap())
-            .warehouse(test_warehouse_full_builder().build().unwrap())
-            .warehouse(test_warehouse_full_builder().build().unwrap())
-            .quantity_on_hand("10".parse().unwrap())
-            .quantity_reserved("20".parse().unwrap())
-            .quantity_available("30".parse().unwrap())
-            .maximum_stock(None)
-            .minimum_stock(None)
-            .currency(test_currency_builder().build().unwrap())
-            .status("active".to_string())
-            .created_by(test_user_builder().build().unwrap())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

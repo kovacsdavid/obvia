@@ -17,7 +17,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::common::AppStateInterface;
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::RepositoryError;
 use crate::common::error::v2::{AppError, AppErrorVisibility};
@@ -28,13 +27,16 @@ use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::value_object::ValueObjectError;
-use crate::tenant::products::dto::print::ProductsResolvedPrint;
+use crate::common::{AppStateInterface, TEST_TZ};
+use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::products::dto::print::ProductsPrint;
 use crate::tenant::products::dto::user_input::ProductUserInput;
-use crate::tenant::products::model::{Product, ProductResolved};
+use crate::tenant::products::model::{
+    Product, ProductFull, test_product_full_builder, test_unit_of_measure_builder,
+};
 use crate::tenant::products::types::product::{ProductFilterBy, ProductOrderBy};
+use crate::tenant::users::model::test_user_builder;
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
 use mockall_double::double;
 use serde_json::json;
 use std::fs::File;
@@ -73,6 +75,12 @@ pub enum ProductsServiceError {
 
     #[error("IO error: {0}")]
     IOError(#[from] std::io::Error),
+
+    #[error("UuidError: {0}")]
+    UuidError(#[from] uuid::Error),
+
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 }
 
 impl From<BaseServiceError> for ProductsServiceError {
@@ -142,10 +150,10 @@ pub trait ProductService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = ProductsServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = ProductsServiceResult<ProductResolved>> + Send;
+    ) -> impl Future<Output = ProductsServiceResult<ProductFull>> + Send;
     fn get(&self, payload: Uuid) -> impl Future<Output = ProductsServiceResult<Product>> + Send;
     fn update(
         &self,
@@ -155,11 +163,8 @@ pub trait ProductService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<ProductOrderBy, ProductFilterBy>,
-    ) -> impl Future<Output = ProductsServiceResult<(PaginatorMeta, Vec<ProductResolved>)>> + Send;
-    fn print(
-        &self,
-        payload: &[ProductsResolvedPrint],
-    ) -> impl Future<Output = ProductsServiceResult<Vec<u8>>> + Send;
+    ) -> impl Future<Output = ProductsServiceResult<(PaginatorMeta, Vec<ProductFull>)>> + Send;
+    fn print(&self, payload: Uuid) -> impl Future<Output = ProductsServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(&self, path: &Path)
     -> impl Future<Output = ProductsServiceResult<()>> + Sync;
 }
@@ -189,11 +194,11 @@ where
         }
     }
 
-    async fn get_resolved(&self, payload: Uuid) -> ProductsServiceResult<ProductResolved> {
+    async fn get_full(&self, payload: Uuid) -> ProductsServiceResult<ProductFull> {
         Ok(self
             .module()
             .products_repo(self.active_tenant()?)?
-            .get_resolved_by_id(payload)
+            .get_full(payload)
             .await?)
     }
 
@@ -201,7 +206,7 @@ where
         Ok(self
             .module()
             .products_repo(self.active_tenant()?)?
-            .get_by_id(payload)
+            .get(payload)
             .await?)
     }
 
@@ -227,7 +232,7 @@ where
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<ProductOrderBy, ProductFilterBy>,
-    ) -> ProductsServiceResult<(PaginatorMeta, Vec<ProductResolved>)> {
+    ) -> ProductsServiceResult<(PaginatorMeta, Vec<ProductFull>)> {
         Ok(self
             .module()
             .products_repo(self.active_tenant()?)?
@@ -235,44 +240,41 @@ where
             .await?)
     }
 
-    async fn print(&self, payload: &[ProductsResolvedPrint]) -> ProductsServiceResult<Vec<u8>> {
+    async fn print(&self, payload: Uuid) -> ProductsServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ProductView,
-            payload.to_vec(),
+            ProductsPrint::from((
+                self.module()
+                    .products_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
 
     async fn print_snapshot(&self, path: &Path) -> ProductsServiceResult<()> {
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z"
-            .parse()
-            .map_err(|e: chrono::ParseError| ProductsServiceError::ParseError(e.to_string()))?;
-        let tz: Tz = "Europe/Budapest"
-            .parse()
-            .map_err(|e: chrono_tz::ParseError| ProductsServiceError::ParseError(e.to_string()))?;
-        let product_id = "4f321721-37c6-4e91-8e42-6281c36937bc"
-            .parse()
-            .map_err(|e: uuid::Error| ProductsServiceError::ParseError(e.to_string()))?;
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0"
-            .parse()
-            .map_err(|e: uuid::Error| ProductsServiceError::ParseError(e.to_string()))?;
-        let unit_of_measure_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7"
-            .parse()
-            .map_err(|e: uuid::Error| ProductsServiceError::ParseError(e.to_string()))?;
-        let product_resolved = ProductResolved {
-            id: product_id,
-            name: "Test product".to_string(),
-            description: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-        };
-        let products_resolved_print = ProductsResolvedPrint::new(product_resolved, tz);
-        let pdf = self.print(&[products_resolved_print]).await?;
+        let product_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
+        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
+        let unit_of_measure_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7".parse()?;
+
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::ProductView,
+            ProductsPrint::from((
+                test_product_full_builder()
+                    .id(product_id)
+                    .unit_of_measure(
+                        test_unit_of_measure_builder()
+                            .id(unit_of_measure_id)
+                            .build()
+                            .unwrap(),
+                    )
+                    .created_by(test_user_builder().id(created_by_id).build().unwrap())
+                    .build()
+                    .unwrap(),
+                *TEST_TZ,
+            )),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

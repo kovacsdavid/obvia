@@ -298,16 +298,13 @@ pub async fn print<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let product_resolved_print = ProductsResolvedPrint::new(
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?,
-        map_handler_err(claims.tz(), app_state.clone()).await?,
-    );
-    let pdf = map_handler_err(service.print(&[product_resolved_print]).await, app_state).await?;
+    let product_id = payload.uuid;
+    let pdf = map_handler_err(service.print(product_id).await, app_state).await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(
         header::CONTENT_DISPOSITION,
-        format!(r#"inline; filename="{}""#, payload.uuid)
+        format!(r#"inline; filename="termek_{}""#, product_id)
             .parse()
             .unwrap(),
     );

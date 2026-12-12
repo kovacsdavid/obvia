@@ -24,7 +24,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::tenant::{customers::model::CustomerFull, users::model::User};
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        customers::model::{CustomerFull, test_customer_full_builder},
+        users::model::{User, test_user_builder},
+    },
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
 pub struct Worksheet {
@@ -80,35 +86,22 @@ impl From<(Worksheet, CustomerFull, User)> for WorksheetFull {
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            customers::model::tests::test_customer_full_builder,
-            users::model::tests::test_user_builder,
-        },
-    };
+pub fn test_worksheet_full_builder() -> WorksheetFullBuilder {
+    let mut builder = WorksheetFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-2026-1".to_string())
+        .description(Some("Test description".to_string()))
+        .customer(test_customer_full_builder().build().unwrap())
+        .created_by(test_user_builder().build().unwrap())
+        .status("open".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .net_material_cost("10".parse().unwrap())
+        .gross_material_cost("20".parse().unwrap())
+        .net_work_cost("30".parse().unwrap())
+        .gross_work_cost("40".parse().unwrap());
 
-    use super::*;
-
-    pub fn test_worksheet_full_builder() -> WorksheetFullBuilder {
-        let mut builder = WorksheetFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .display_id("KD-2026-1".to_string())
-            .description(Some("Test description".to_string()))
-            .customer(test_customer_full_builder().build().unwrap())
-            .created_by(test_user_builder().build().unwrap())
-            .status("open".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .net_material_cost("10".parse().unwrap())
-            .gross_material_cost("20".parse().unwrap())
-            .net_work_cost("30".parse().unwrap())
-            .gross_work_cost("40".parse().unwrap());
-
-        builder
-    }
+    builder
 }

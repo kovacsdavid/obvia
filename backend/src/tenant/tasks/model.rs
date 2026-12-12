@@ -18,10 +18,13 @@
  */
 
 use crate::{
-    common::CommonBuilderError,
+    common::{CommonBuilderError, TEST_TIME},
     tenant::{
-        currencies::model::Currency, services::model::ServiceFull, taxes::model::TaxFull,
-        users::model::User, worksheets::model::WorksheetFull,
+        currencies::model::{Currency, test_currency_builder},
+        services::model::{ServiceFull, test_service_full_builder},
+        taxes::model::{TaxFull, test_tax_full_builder},
+        users::model::{User, test_user_builder},
+        worksheets::model::{WorksheetFull, test_worksheet_full_builder},
     },
 };
 use bigdecimal::BigDecimal;
@@ -102,39 +105,24 @@ impl From<(Task, WorksheetFull, ServiceFull, Currency, TaxFull, User)> for TaskF
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            currencies::model::tests::test_currency_builder,
-            services::model::tests::test_service_full_builder,
-            taxes::model::tests::test_tax_full_builder, users::model::tests::test_user_builder,
-            worksheets::model::tests::test_worksheet_full_builder,
-        },
-    };
+pub fn test_task_full_builder() -> TaskFullBuilder {
+    let mut builder = TaskFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .worksheet(test_worksheet_full_builder().build().unwrap())
+        .service(test_service_full_builder().build().unwrap())
+        .currency(test_currency_builder().build().unwrap())
+        .quantity(Some("10".parse().unwrap()))
+        .price(Some("1000".parse().unwrap()))
+        .tax(test_tax_full_builder().build().unwrap())
+        .created_by(test_user_builder().build().unwrap())
+        .status("in_progress".to_string())
+        .priority(Some("normal".to_string()))
+        .due_date(Some(*TEST_TIME))
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .description(Some("Test description".to_string()));
 
-    use super::*;
-
-    pub fn test_task_full_builder() -> TaskFullBuilder {
-        let mut builder = TaskFullBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .worksheet(test_worksheet_full_builder().build().unwrap())
-            .service(test_service_full_builder().build().unwrap())
-            .currency(test_currency_builder().build().unwrap())
-            .quantity(Some("10".parse().unwrap()))
-            .price(Some("1000".parse().unwrap()))
-            .tax(test_tax_full_builder().build().unwrap())
-            .created_by(test_user_builder().build().unwrap())
-            .status("in_progress".to_string())
-            .priority(Some("normal".to_string()))
-            .due_date(Some(*TEST_TIME))
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .description(Some("Test description".to_string()));
-
-        builder
-    }
+    builder
 }

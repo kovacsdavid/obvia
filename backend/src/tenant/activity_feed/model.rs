@@ -17,14 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::{
+    common::{CommonBuilderError, TEST_TIME},
+    tenant::users::model::test_user_builder,
+};
 use chrono::{DateTime, Utc};
+use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
 use crate::tenant::users::model::User;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct ActivityFeed {
     pub id: Uuid,
     pub resource_id: Uuid,
@@ -37,7 +43,8 @@ pub struct ActivityFeed {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct ActivityFeedFull {
     pub id: Uuid,
     pub resource_id: Uuid,
@@ -64,4 +71,20 @@ impl From<(ActivityFeed, User)> for ActivityFeedFull {
             deleted_at: activity_feed.deleted_at,
         }
     }
+}
+
+pub fn test_activity_feed_full_builder() -> ActivityFeedFullBuilder {
+    let mut builder = ActivityFeedFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .resource_id(Uuid::now_v7())
+        .resource_type("worksheets".to_string())
+        .activity_type("comment".to_string())
+        .content("Test content".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
+
+    builder
 }

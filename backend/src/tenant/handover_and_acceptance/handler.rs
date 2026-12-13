@@ -335,20 +335,19 @@ mod tests {
             tests::MockAppState,
         },
         tenant::{
-            address::model::test_address_resolved_builder,
-            customers::model::tests::test_customer_full_builder,
+            address::model::test_address_full_builder,
+            customers::model::test_customer_full_builder,
             handover_and_acceptance::{
                 self, Print, UserInput, UserInputHelper,
-                model::tests::{
+                model::{
                     test_handover_and_acceptance_builder, test_handover_and_acceptance_full_builder,
                 },
                 repository::MockRepository,
             },
             owner_profile::{
-                dto::print::OwnerProfileFullPrint, model::tests::test_owner_profile_full_builder,
-                repository::MockOwnerProfileRepository,
+                model::test_owner_profile_full_builder, repository::MockOwnerProfileRepository,
             },
-            users::model::tests::test_user_builder,
+            users::model::test_user_builder,
         },
     };
 
@@ -359,12 +358,10 @@ mod tests {
         let active_tenant_id = Uuid::now_v7();
         let handover_and_acceptance_id = Uuid::now_v7();
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder().build().unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .build()
+            .unwrap();
 
         let mut handover_and_acceptance_repo = MockRepository::new();
         handover_and_acceptance_repo
@@ -614,12 +611,10 @@ mod tests {
             total: 100,
         };
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder().build().unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .build()
+            .unwrap();
 
         let expected_query = query
             .parse::<ResourceQuery<
@@ -1784,17 +1779,18 @@ mod tests {
         let owner_profile_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse().unwrap();
         let customer_id = "01a1f891-a6e5-733e-b525-41a33aa00cb3".parse().unwrap();
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder()
-                .id(customer_id)
-                .billing_address(Some(test_address_resolved_builder().build().unwrap()))
-                .build()
-                .unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .accepted_by(test_user_builder().build().unwrap())
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .accepted_by(test_user_builder().build().unwrap())
+            .customer(
+                test_customer_full_builder()
+                    .id(customer_id)
+                    .billing_address(Some(test_address_full_builder().build().unwrap()))
+                    .build()
+                    .unwrap(),
+            )
+            .build()
+            .unwrap();
 
         let mut repo = MockRepository::new();
         repo.expect_get_full()
@@ -1808,7 +1804,7 @@ mod tests {
         let mut owner_profile_repo = MockOwnerProfileRepository::new();
         let owner_profile_full = test_owner_profile_full_builder()
             .id(owner_profile_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
         owner_profile_repo.expect_get_full().times(1).returning({
@@ -1837,17 +1833,12 @@ mod tests {
 
         let owner_profile_full = test_owner_profile_full_builder()
             .id(owner_profile_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
 
-        let owner_profile_full_print = OwnerProfileFullPrint::new(owner_profile_full, *TEST_TZ);
-
-        let pdf_gen_payload_expected = Print::new(
-            handover_and_acceptance_full,
-            owner_profile_full_print,
-            "Europe/Budapest".parse().unwrap(),
-        );
+        let pdf_gen_payload_expected =
+            Print::from((handover_and_acceptance_full, owner_profile_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();

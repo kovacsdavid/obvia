@@ -26,7 +26,6 @@ use crate::common::handler::{HandlerResult, map_handler_err};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
 use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
-use crate::tenant::customers::dto::print::CustomerFullPrint;
 use crate::tenant::customers::dto::user_input::{CustomerUserInput, CustomerUserInputHelper};
 use crate::tenant::customers::service::CustomerService;
 use crate::tenant::customers::types::customer::{CustomerFilterBy, CustomerOrderBy};
@@ -38,45 +37,8 @@ use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/customers/get_resolved", tag = "Customers",
-    summary = "Get a customer with the creator's name",
-    params(("uuid" = uuid::Uuid, Query, description = "Customer ID")),
-    security(("bearer_auth" = [])),
-    responses(
-        (status = 200, description = "Customer found", body = SuccessResponse<EmptyType, crate::tenant::customers::model::CustomerResolved>),
-        (status = 400, description = "Missing authentication or invalid query"),
-        (status = 401, description = "Invalid or expired token, or no active tenant", content((String = "text/plain"), (crate::common::dto::ErrorResponse<crate::common::dto::ErrorMessageResponse<crate::tenant::customers::dto::user_input::CustomerUserInputError>> = "application/json"))),
-        (status = 404, description = "Customer not found", body = crate::common::dto::ErrorResponse<crate::common::dto::ErrorMessageResponse<crate::tenant::customers::dto::user_input::CustomerUserInputError>>),
-        (status = 500, description = "Internal error")
-    )
-)]
-#[instrument(
-    name = "obvia::tenant::customers::handler::get_resolved",
-    skip(app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
-    _client_context: ClientContext,
-    Query(payload): Query<UuidParam>,
-) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
-    .await?
-    .into_response())
-}
-
-#[utoipa::path(
     get, path = "/api/customers/get_full", tag = "Customers",
-    summary = "Get a customer with resolved addresses",
+    summary = "Get a customer with full detail",
     params(("uuid" = uuid::Uuid, Query, description = "Customer ID")),
     security(("bearer_auth" = [])),
     responses(
@@ -327,6 +289,7 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::common::TEST_TZ;
     use crate::common::dto::PaginatorMeta;
     use crate::common::error::RepositoryError;
     use crate::common::handler::tests::{
@@ -336,11 +299,9 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::address::model::test_address_resolved_builder;
-    use crate::tenant::address::repository::MockAddressRepository;
-    use crate::tenant::customers::model::tests::{
-        test_customer_builder, test_customer_full_builder, test_customer_resolved_builder,
-    };
+    use crate::tenant::address::model::test_address_full_builder;
+    use crate::tenant::customers::dto::print::CustomerFullPrint;
+    use crate::tenant::customers::model::{test_customer_builder, test_customer_full_builder};
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::customers::{self, repository::MockCustomersRepository},
@@ -361,13 +322,10 @@ mod tests {
         let customer = test_customer_builder().id(customer_id).build().unwrap();
 
         let mut repo = MockCustomersRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(customer_id))
-            .returning({
-                let customer = customer.clone();
-                move |_| Ok(customer.clone())
-            });
+        repo.expect_get().times(1).with(eq(customer_id)).returning({
+            let customer = customer.clone();
+            move |_| Ok(customer.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -524,7 +482,7 @@ mod tests {
         let customer_id = Uuid::now_v7();
 
         let mut repo = MockCustomersRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(customer_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -575,230 +533,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
-        let active_tenant_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-
-        let customer_resolved = test_customer_resolved_builder()
-            .id(customer_id)
-            .build()
-            .unwrap();
-
-        let mut repo = MockCustomersRepository::new();
-        repo.expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(customer_id))
-            .returning({
-                let customer_resolved = customer_resolved.clone();
-                move |_| Ok(customer_resolved.clone())
-            });
-
-        let mut app_state = MockAppState::new();
-        let repo = Arc::new(repo);
-        let test_config = test_app_config_builder().build().unwrap();
-        app_state
-            .expect_customers_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(repo.clone()));
-        app_state
-            .expect_config()
-            .times(1)
-            .return_const(test_config.clone());
-        let request = Request::builder()
-            .header(
-                "Authorization",
-                format!(
-                    "Bearer {}",
-                    generate_valid_jwt(None, Some(active_tenant_id))
-                ),
-            )
-            .header("Content-Type", "application/json")
-            .method("GET")
-            .uri(format!("/api/customers/get_resolved?uuid={customer_id}"))
-            .body("".to_string())
-            .unwrap();
-
-        let app = Router::new().nest(
-            "/api",
-            Router::new().merge(customers::routes::routes(Arc::new(app_state))),
-        );
-
-        let response = app.oneshot(request).await.unwrap();
-
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let response_body = extract_json_response(response).await;
-        let expected_body = json!({
-            "meta": null,
-            "data": customer_resolved
-        });
-
-        assert_eq!(response_body, expected_body);
-    }
-
-    #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
-        let customer_id = Uuid::now_v7();
-
-        let mut app_state = MockAppState::new();
-        let test_config = test_app_config_builder().build().unwrap();
-        app_state
-            .expect_config()
-            .times(1)
-            .return_const(test_config.clone());
-        let request = Request::builder()
-            .header(
-                "Authorization",
-                format!("Bearer {}", generate_expired_jwt()),
-            )
-            .header("Content-Type", "application/json")
-            .method("GET")
-            .uri(format!("/api/customers/get_resolved?uuid={customer_id}"))
-            .body("".to_string())
-            .unwrap();
-
-        let app = Router::new().nest(
-            "/api",
-            Router::new().merge(customers::routes::routes(Arc::new(app_state))),
-        );
-
-        let response = app.oneshot(request).await.unwrap();
-
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-
-        let response_body = extract_json_response(response).await;
-        let expected_body = json!({
-            "error": {
-                "message": "Hozzáférés megtagadva!"
-            }
-        });
-
-        assert_eq!(response_body, expected_body);
-    }
-
-    #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
-        let customer_id = Uuid::now_v7();
-
-        let mut app_state = MockAppState::new();
-        let test_config = test_app_config_builder().build().unwrap();
-        app_state
-            .expect_config()
-            .times(1)
-            .return_const(test_config.clone());
-        let request = Request::builder()
-            .header(
-                "Authorization",
-                format!("Bearer {}", generate_jwt_with_invalid_signature()),
-            )
-            .header("Content-Type", "application/json")
-            .method("GET")
-            .uri(format!("/api/customers/get_resolved?uuid={customer_id}"))
-            .body("".to_string())
-            .unwrap();
-
-        let app = Router::new().nest(
-            "/api",
-            Router::new().merge(customers::routes::routes(Arc::new(app_state))),
-        );
-
-        let response = app.oneshot(request).await.unwrap();
-
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-
-        let response_body = extract_json_response(response).await;
-        let expected_body = json!({
-            "error": {
-                "message": "Hozzáférés megtagadva!"
-            }
-        });
-
-        assert_eq!(response_body, expected_body);
-    }
-
-    #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
-        let customer_id = Uuid::now_v7();
-        let app_state = MockAppState::new();
-        let request = Request::builder()
-            .header("Content-Type", "application/json")
-            .method("GET")
-            .uri(format!("/api/customers/get_resolved?uuid={customer_id}"))
-            .body("".to_string())
-            .unwrap();
-
-        let app = Router::new().nest(
-            "/api",
-            Router::new().merge(customers::routes::routes(Arc::new(app_state))),
-        );
-
-        let response = app.oneshot(request).await.unwrap();
-
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-
-        let response_body = extract_json_response(response).await;
-        let expected_body = json!({});
-
-        assert_eq!(response_body, expected_body);
-    }
-    #[tokio::test]
-    async fn test_get_resolved_not_found() {
-        let active_tenant_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-
-        let mut repo = MockCustomersRepository::new();
-        repo.expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(customer_id))
-            .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
-
-        let mut app_state = MockAppState::new();
-        let repo = Arc::new(repo);
-        let test_config = test_app_config_builder().build().unwrap();
-        app_state
-            .expect_customers_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(repo.clone()));
-        app_state
-            .expect_config()
-            .times(1)
-            .return_const(test_config.clone());
-        let request = Request::builder()
-            .header(
-                "Authorization",
-                format!(
-                    "Bearer {}",
-                    generate_valid_jwt(None, Some(active_tenant_id))
-                ),
-            )
-            .header("Content-Type", "application/json")
-            .method("GET")
-            .uri(format!("/api/customers/get_resolved?uuid={customer_id}"))
-            .body("".to_string())
-            .unwrap();
-
-        let app = Router::new().nest(
-            "/api",
-            Router::new().merge(customers::routes::routes(Arc::new(app_state))),
-        );
-
-        let response = app.oneshot(request).await.unwrap();
-
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
-
-        let response_body = extract_json_response(response).await;
-        let expected_body = json!({
-            "error": {
-                "message": "Nem található"
-            }
-        });
-
-        assert_eq!(response_body, expected_body);
-    }
-
-    #[tokio::test]
     async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let customer_id = Uuid::now_v7();
@@ -808,13 +542,13 @@ mod tests {
         let customer_full = test_customer_full_builder()
             .id(customer_id)
             .billing_address(Some(
-                test_address_resolved_builder()
+                test_address_full_builder()
                     .id(billing_address_id)
                     .build()
                     .unwrap(),
             ))
             .mailing_address(Some(
-                test_address_resolved_builder()
+                test_address_full_builder()
                     .id(mailing_address_id)
                     .build()
                     .unwrap(),
@@ -1048,14 +782,10 @@ mod tests {
             total: 100,
         };
 
-        let billing_address = test_address_resolved_builder().build().unwrap();
-        let mailing_address = test_address_resolved_builder().build().unwrap();
-        let address_ids = vec![billing_address.id, mailing_address.id];
-
-        let customer_resolved = test_customer_resolved_builder()
+        let customer_full = test_customer_full_builder()
             .id(customer_id)
-            .billing_address(Some(billing_address.id))
-            .mailing_address(Some(mailing_address.id))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
+            .mailing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
 
@@ -1067,36 +797,18 @@ mod tests {
                 .parse::<ResourceQuery<CustomerOrderBy, CustomerFilterBy>>()
                 .unwrap()))
             .returning({
-                let customer_resolved = customer_resolved.clone();
-                move |_| Ok((paginator_meta, vec![customer_resolved.clone()]))
-            });
-
-        let mut address_repo = MockAddressRepository::new();
-        address_repo
-            .expect_get_resolved_by_ids()
-            .times(1)
-            .with(eq(address_ids))
-            .returning({
-                let billing_address = billing_address.clone();
-                let mailing_address = mailing_address.clone();
-                let result = vec![billing_address, mailing_address];
-                move |_| Ok(result.clone())
+                let customer_full = customer_full.clone();
+                move |_| Ok((paginator_meta, vec![customer_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
         let customers_repo = Arc::new(customers_repo);
-        let address_repo = Arc::new(address_repo);
         let test_config = test_app_config_builder().build().unwrap();
         app_state
             .expect_customers_repo()
             .with(eq(active_tenant_id))
             .times(1)
             .returning(move |_| Ok(customers_repo.clone()));
-        app_state
-            .expect_address_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(address_repo.clone()));
         app_state
             .expect_config()
             .times(1)
@@ -1123,9 +835,6 @@ mod tests {
         let response = app.oneshot(request).await.unwrap();
 
         assert_eq!(response.status(), StatusCode::OK);
-
-        let customer_full =
-            customer_resolved.into_full(Some(billing_address), Some(mailing_address));
 
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
@@ -2083,15 +1792,12 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected = vec![CustomerFullPrint::new(
-            customer_full,
-            "Europe/Budapest".parse().unwrap(),
-        )];
+        let pdf_gen_payload_expected = CustomerFullPrint::from((customer_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<Vec<CustomerFullPrint>>()
+            .expect::<CustomerFullPrint>()
             .times(1)
             .with(eq(PdfTemplates::CustomerView), eq(pdf_gen_payload_expected))
             .returning(|template, payload| {

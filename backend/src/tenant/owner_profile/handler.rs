@@ -109,8 +109,8 @@ mod tests {
         generate_valid_jwt,
     };
     use crate::common::tests::MockAppState;
-    use crate::tenant::address::model::test_address_resolved_builder;
-    use crate::tenant::owner_profile::model::tests::test_owner_profile_full_builder;
+    use crate::tenant::address::model::test_address_full_builder;
+    use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::owner_profile::{self, repository::MockOwnerProfileRepository},
@@ -127,23 +127,11 @@ mod tests {
     async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let owner_profile_id = Uuid::now_v7();
-        let billing_address_id = Uuid::now_v7();
-        let mailing_address_id = Uuid::now_v7();
 
         let owner_profile_full = test_owner_profile_full_builder()
             .id(owner_profile_id)
-            .billing_address(Some(
-                test_address_resolved_builder()
-                    .id(billing_address_id)
-                    .build()
-                    .unwrap(),
-            ))
-            .mailing_address(Some(
-                test_address_resolved_builder()
-                    .id(mailing_address_id)
-                    .build()
-                    .unwrap(),
-            ))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
+            .mailing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
 

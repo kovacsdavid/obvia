@@ -75,29 +75,28 @@ pub async fn get<A: AppStateInterface>(
 }
 
 #[utoipa::path(
-    get, path = "/api/inventory_reservations/get_resolved", tag = "Inventory Reservations",
-    summary = "Get a reservation with resolved details",
+    get, path = "/api/inventory_reservations/get_full", tag = "Inventory Reservations",
+    summary = "Get a reservation with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Reservation ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved reservation", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::inventory_reservations::model::InventoryReservationResolved>),
+        (status = 200, description = "Full reservation", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::inventory_reservations::model::InventoryReservationFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Reservation not found")
     )
 )]
 #[instrument(
-    name = "obvia::tenant::inventory_reservations::handler::get_resolved",
+    name = "obvia::tenant::inventory_reservations::handler::get_full",
     skip(app_state)
 )]
-pub async fn get_resolved<A: AppStateInterface>(
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(claims): AuthenticatedUser,
     State(app_state): State<Arc<A>>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
+    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
     Ok(map_handler_err(
         SuccessResponseBuilder::<EmptyType, _>::new()
             .status_code(StatusCode::OK)
@@ -226,7 +225,7 @@ pub async fn delete<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression"), ("inventory_id" = uuid::Uuid, Query, description = "Inventory ID whose reservations to list")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of inventory reservations", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::inventory_reservations::model::InventoryReservationResolved>>),
+        (status = 200, description = "Page of inventory reservations", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::inventory_reservations::model::InventoryReservationFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
@@ -357,18 +356,8 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::inventory::dto::print::InventoryResolvedPrint;
-    use crate::tenant::inventory::model::tests::test_inventory_resolved_builder;
-    use crate::tenant::inventory::repository::MockInventoryRepository;
-    use crate::tenant::inventory_reservations::dto::print::InventoryReservationResolvedPrint;
-    use crate::tenant::inventory_reservations::model::InventoryReservationResolved;
-    use crate::tenant::inventory_reservations::model::tests::test_inventory_reservation_resolved_builder;
-    use crate::tenant::products::dto::print::ProductsResolvedPrint;
-    use crate::tenant::products::model::tests::test_product_resolved_builder;
-    use crate::tenant::products::repository::MockProductsRepository;
-    use crate::tenant::warehouses::dto::print::WarehouseResolvedPrint;
-    use crate::tenant::warehouses::model::tests::test_warehouse_resolved_builder;
-    use crate::tenant::warehouses::repository::MockWarehousesRepository;
+    use crate::tenant::inventory_reservations::dto::print::InventoryReservationPrint;
+    use crate::tenant::inventory_reservations::model::test_inventory_reservation_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::inventory_reservations::{
@@ -409,7 +398,7 @@ mod tests {
         };
 
         let mut repo = MockInventoryReservationsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(inventory_reservation_id))
             .returning({
@@ -580,7 +569,7 @@ mod tests {
         let inventory_reservation_id = Uuid::now_v7();
 
         let mut repo = MockInventoryReservationsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(inventory_reservation_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -633,34 +622,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = Uuid::now_v7();
-        let inventory_id = Uuid::now_v7();
-        let reference_id = Some(Uuid::now_v7());
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let inventory_reservation_resolved = InventoryReservationResolved {
-            id: inventory_reservation_id,
-            inventory_id,
-            quantity: "10".parse().unwrap(),
-            reference_type: Some("worksheets".to_string()),
-            reference_id,
-            reserved_until: None,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-        };
+
+        let inventory_reservation_full = test_inventory_reservation_full_builder()
+            .id(inventory_reservation_id)
+            .build()
+            .unwrap();
 
         let mut repo = MockInventoryReservationsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(inventory_reservation_id))
             .returning({
-                let inventory_reservation_resolved = inventory_reservation_resolved.clone();
-                move |_| Ok(inventory_reservation_resolved.clone())
+                let inventory_reservation_full = inventory_reservation_full.clone();
+                move |_| Ok(inventory_reservation_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -686,7 +663,7 @@ mod tests {
             .header("Content-Type", "application/json")
             .method("GET")
             .uri(format!(
-                "/api/inventory_reservations/get_resolved?uuid={inventory_reservation_id}"
+                "/api/inventory_reservations/get_full?uuid={inventory_reservation_id}"
             ))
             .body("".to_string())
             .unwrap();
@@ -703,14 +680,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": inventory_reservation_resolved,
+            "data": inventory_reservation_full,
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let inventory_reservation_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -727,7 +704,7 @@ mod tests {
             .header("Content-Type", "application/json")
             .method("GET")
             .uri(format!(
-                "/api/inventory_reservations/get_resolved?uuid={inventory_reservation_id}"
+                "/api/inventory_reservations/get_full?uuid={inventory_reservation_id}"
             ))
             .body("".to_string())
             .unwrap();
@@ -752,7 +729,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let inventory_reservation_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -769,7 +746,7 @@ mod tests {
             .header("Content-Type", "application/json")
             .method("GET")
             .uri(format!(
-                "/api/inventory_reservations/get_resolved?uuid={inventory_reservation_id}"
+                "/api/inventory_reservations/get_full?uuid={inventory_reservation_id}"
             ))
             .body("".to_string())
             .unwrap();
@@ -794,14 +771,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let inventory_reservation_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
             .uri(format!(
-                "/api/inventory_reservations/get_resolved?uuid={inventory_reservation_id}"
+                "/api/inventory_reservations/get_full?uuid={inventory_reservation_id}"
             ))
             .body("".to_string())
             .unwrap();
@@ -821,12 +798,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = Uuid::now_v7();
 
         let mut repo = MockInventoryReservationsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(inventory_reservation_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -854,7 +831,7 @@ mod tests {
             .header("Content-Type", "application/json")
             .method("GET")
             .uri(format!(
-                "/api/inventory_reservations/get_resolved?uuid={inventory_reservation_id}"
+                "/api/inventory_reservations/get_full?uuid={inventory_reservation_id}"
             ))
             .body("".to_string())
             .unwrap();
@@ -883,27 +860,16 @@ mod tests {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = Uuid::now_v7();
         let inventory_id = Uuid::now_v7();
-        let reference_id = Some(Uuid::now_v7());
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let inventory_reservation_resolved = InventoryReservationResolved {
-            id: inventory_reservation_id,
-            inventory_id,
-            quantity: "10".parse().unwrap(),
-            reference_type: Some("worksheets".to_string()),
-            reference_id,
-            reserved_until: None,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-        };
+
+        let inventory_reservation_full = test_inventory_reservation_full_builder()
+            .id(inventory_reservation_id)
+            .build()
+            .unwrap();
 
         let mut repo = MockInventoryReservationsRepository::new();
         repo.expect_get_paged()
@@ -913,11 +879,11 @@ mod tests {
                 .unwrap()),
                 eq(inventory_id))
             .returning({
-                let inventory_reservation_resolved = inventory_reservation_resolved.clone();
+                let inventory_reservation_full = inventory_reservation_full.clone();
                 move |_, _| {
                 Ok((
                     paginator_meta,
-                    vec![inventory_reservation_resolved.clone()],
+                    vec![inventory_reservation_full.clone()],
                 ))
             }});
 
@@ -961,7 +927,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [inventory_reservation_resolved],
+            "data": [inventory_reservation_full],
         });
 
         assert_eq!(response_body, expected_body);
@@ -1952,82 +1918,24 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
-        let inventory_id = "ac55ca9c-2cd1-4cdf-8b44-ed4df798c750".parse().unwrap();
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
-        let reference_id = "fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse().unwrap();
-        let product_id = "4f882e4a-5e44-4b46-bbfd-d813ccffdae3".parse().unwrap();
-        let warehouse_id = "c8b67f0a-2613-4dca-ba9c-3e411ac3fb23".parse().unwrap();
 
-        let inventory_reservation_resolved = test_inventory_reservation_resolved_builder()
+        let inventory_reservation_full = test_inventory_reservation_full_builder()
             .id(inventory_reservation_id)
-            .reference_id(Some(reference_id))
-            .created_by_id(created_by_id)
             .build()
             .unwrap();
 
         let mut inventory_reservations_repo = MockInventoryReservationsRepository::new();
         inventory_reservations_repo
-            .expect_get_resolved_by_id()
+            .expect_get_full()
             .times(1)
             .with(eq(inventory_reservation_id))
             .returning({
-                let inventory_reservation_resolved = inventory_reservation_resolved.clone();
-                move |_| Ok(inventory_reservation_resolved.clone())
-            });
-
-        let inventory_resolved = test_inventory_resolved_builder()
-            .id(inventory_id)
-            .created_by_id(created_by_id)
-            .product_id(product_id)
-            .warehouse_id(warehouse_id)
-            .build()
-            .unwrap();
-
-        let mut inventory_repo = MockInventoryRepository::new();
-        inventory_repo
-            .expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(inventory_reservation_resolved.inventory_id))
-            .returning({
-                let inventory_resolved = inventory_resolved.clone();
-                move |_| Ok(inventory_resolved.clone())
-            });
-
-        let product_resolved = test_product_resolved_builder()
-            .id(product_id)
-            .created_by_id(created_by_id)
-            .build()
-            .unwrap();
-        let mut products_repo = MockProductsRepository::new();
-        products_repo
-            .expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(inventory_resolved.product_id))
-            .returning({
-                let product_resolved = product_resolved.clone();
-                move |_| Ok(product_resolved.clone())
-            });
-
-        let warehouse_resolved = test_warehouse_resolved_builder()
-            .id(warehouse_id)
-            .created_by_id(created_by_id)
-            .build()
-            .unwrap();
-        let mut warehouses_repo = MockWarehousesRepository::new();
-        warehouses_repo
-            .expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(inventory_resolved.warehouse_id))
-            .returning({
-                let warehouse_resolved = warehouse_resolved.clone();
-                move |_| Ok(warehouse_resolved.clone())
+                let inventory_reservation_full = inventory_reservation_full.clone();
+                move |_| Ok(inventory_reservation_full.clone())
             });
 
         let mut app_state = MockAppState::new();
         let inventory_reservations_repo = Arc::new(inventory_reservations_repo);
-        let inventory_repo = Arc::new(inventory_repo);
-        let products_repo = Arc::new(products_repo);
-        let warehouses_repo = Arc::new(warehouses_repo);
         let test_config = test_app_config_builder().build().unwrap();
         app_state
             .expect_inventory_reservations_repo()
@@ -2035,40 +1943,17 @@ mod tests {
             .times(1)
             .returning(move |_| Ok(inventory_reservations_repo.clone()));
         app_state
-            .expect_inventory_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(inventory_repo.clone()));
-        app_state
-            .expect_products_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(products_repo.clone()));
-        app_state
-            .expect_warehouses_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(warehouses_repo.clone()));
-        app_state
             .expect_config()
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected = InventoryReservationResolvedPrint::new(
-            inventory_reservation_resolved,
-            InventoryResolvedPrint::new(
-                inventory_resolved,
-                ProductsResolvedPrint::new(product_resolved, *TEST_TZ),
-                WarehouseResolvedPrint::new(warehouse_resolved, *TEST_TZ),
-                *TEST_TZ,
-            ),
-            *TEST_TZ,
-        );
+        let pdf_gen_payload_expected =
+            InventoryReservationPrint::from((inventory_reservation_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<InventoryReservationResolvedPrint>()
+            .expect::<InventoryReservationPrint>()
             .times(1)
             .with(
                 eq(PdfTemplates::InventoryReservationView),

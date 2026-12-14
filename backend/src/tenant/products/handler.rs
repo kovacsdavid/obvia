@@ -313,7 +313,6 @@ mod tests {
     use std::path::Path;
 
     use super::*;
-    use crate::common::TEST_TZ;
     use crate::common::dto::PaginatorMeta;
     use crate::common::error::RepositoryError;
     use crate::common::handler::tests::{
@@ -323,6 +322,7 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
+    use crate::common::{TEST_TIME, TEST_TZ};
     use crate::tenant::products::dto::print::ProductsPrint;
     use crate::tenant::products::model::{test_product_full_builder, test_unit_of_measure_builder};
     use crate::tenant::users::model::test_user_builder;
@@ -332,7 +332,6 @@ mod tests {
     };
     use axum::body::Body;
     use axum::{Router, http::Request};
-    use chrono::{DateTime, Utc};
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -345,7 +344,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -353,19 +351,16 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(product_id))
-            .returning({
-                let product = product.clone();
-                move |_| Ok(product.clone())
-            });
+        repo.expect_get().times(1).with(eq(product_id)).returning({
+            let product = product.clone();
+            move |_| Ok(product.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -522,7 +517,7 @@ mod tests {
         let product_id = Uuid::now_v7();
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(product_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -578,7 +573,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product_full = test_product_full_builder()
             .id(product_id)
             .unit_of_measure(
@@ -810,7 +804,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
@@ -1047,7 +1040,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -1055,8 +1047,8 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
@@ -1335,7 +1327,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -1343,8 +1334,8 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
@@ -1817,7 +1808,6 @@ mod tests {
         let product_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
         let unit_of_measure_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7".parse().unwrap();
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z".parse().unwrap();
 
         let product_full = test_product_full_builder()
             .id(product_id)

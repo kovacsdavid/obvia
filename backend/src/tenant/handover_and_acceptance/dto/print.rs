@@ -171,6 +171,7 @@ mod tests {
             repair_limit,
             terms_version,
             accepted_by,
+            currency,
             ..
         } = handover_and_acceptance_full.clone();
         let owner_profile = test_owner_profile_full_builder().build().unwrap();
@@ -184,6 +185,11 @@ mod tests {
             item_make.unwrap().name,
             item_model.unwrap().name
         ));
+        let repair_limit = Some(format!(
+            "{} {}",
+            thousand_separated_number_bigdecimal(&repair_limit.unwrap(), 2),
+            currency.unwrap().code
+        ));
         let expected_print = Print {
             id,
             display_id,
@@ -196,7 +202,7 @@ mod tests {
             condition_at_receipt,
             included_accessories,
             authorized_work,
-            repair_limit: repair_limit.map(|v| v.to_string()),
+            repair_limit,
             terms_version,
             accepted_by: (accepted_by, *TEST_TZ).into(),
             received_at: TEST_TIME_TZ.clone(),

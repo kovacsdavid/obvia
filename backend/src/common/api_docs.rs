@@ -299,7 +299,7 @@ mod tests {
         let document = serde_json::to_value(ApiDoc::openapi()).unwrap();
         assert_local_references_resolve(&document, &document);
         let paths = document["paths"].as_object().unwrap();
-        assert_eq!(paths.len(), 110);
+        assert_eq!(paths.len(), 109);
         for (prefix, expected_count) in [
             ("/api/auth/", 8),
             ("/api/users/", 4),
@@ -307,7 +307,7 @@ mod tests {
             ("/api/activity_feed/", 1),
             ("/api/address/", 1),
             ("/api/comments/", 2),
-            ("/api/customers/", 8),
+            ("/api/customers/", 7),
             ("/api/handover_and_acceptance/", 7),
             ("/api/inventory/", 8),
             ("/api/inventory_movements/", 8),
@@ -376,7 +376,6 @@ mod tests {
         }
         let operations = [
             ("get", "get"),
-            ("get_resolved", "get"),
             ("get_full", "get"),
             ("list", "get"),
             ("create", "post"),
@@ -429,30 +428,30 @@ mod tests {
             "PublicTenantManaged",
             "PublicTenant",
             "NewTokenResponse",
-            "ActivityFeedResolved",
+            "ActivityFeedFull",
             "SelectOption",
             "Comment",
             "HandoverAndAcceptance",
             "HandoverAndAcceptanceFull",
             "Inventory",
-            "InventoryResolved",
+            "InventoryFull",
             "InventoryMovement",
-            "InventoryMovementResolved",
+            "InventoryMovementFull",
             "InventoryReservation",
-            "InventoryReservationResolved",
+            "InventoryReservationFull",
             "OwnerProfileFull",
             "Product",
-            "ProductResolved",
+            "ProductFull",
             "Service",
-            "ServiceResolved",
+            "ServiceFull",
             "Task",
-            "TaskResolved",
+            "TaskFull",
             "Tax",
-            "TaxResolved",
+            "TaxFull",
             "Warehouse",
-            "WarehouseResolved",
+            "WarehouseFull",
             "Worksheet",
-            "WorksheetResolved",
+            "WorksheetFull",
         ] {
             assert!(
                 schemas.get(schema).is_some(),
@@ -475,7 +474,7 @@ mod tests {
             tax_page
                 .as_str()
                 .unwrap()
-                .contains("SuccessResponse_PaginatorMeta_Vec_TaxResolved")
+                .contains("SuccessResponse_PaginatorMeta_Vec_TaxFull")
         );
         let login = &paths["/api/auth/login"]["post"]["responses"]["200"]["content"]["application/json"]
             ["schema"]["$ref"];
@@ -507,7 +506,7 @@ mod tests {
         assert!(error_body["properties"]["fields"].is_object());
         assert!(schemas["CustomerUserInputHelper"]["properties"]["billing_address"].is_object());
         assert!(schemas["AddressUserInputHelper"]["properties"]["type"].is_object());
-        assert!(schemas["AddressResolved"]["properties"]["type"].is_object());
+        assert!(schemas["AddressFull"]["properties"]["type"].is_object());
         assert!(schemas["CustomerUserInputError"]["properties"]["billing_address"].is_object());
         assert_eq!(schemas["PdfDocument"]["type"], "string");
         assert_eq!(schemas["PdfDocument"]["format"], "binary");

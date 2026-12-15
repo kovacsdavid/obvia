@@ -108,7 +108,7 @@ impl ServicesFullPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::services::model::tests::test_service_full_builder,
+        tenant::services::model::test_service_full_builder,
     };
 
     use super::*;

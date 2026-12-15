@@ -87,18 +87,15 @@ pub async fn get<A: AppStateInterface>(
 }
 
 #[utoipa::path(
-    get, path = "/api/tenants/get_resolved", tag = "Tenants",
-    summary = "Get the active tenant with resolved details",
+    get, path = "/api/tenants/get_full", tag = "Tenants",
+    summary = "Get the active tenant with full details",
     security(("bearer_auth" = [])),
     responses(
         (status = 501, description = "Not implemented")
     )
 )]
-#[instrument(
-    name = "obvia::manager::tenants::handler::get_resolved",
-    skip(_app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
+#[instrument(name = "obvia::manager::tenants::handler::get_full", skip(_app_state))]
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(_claims): AuthenticatedUser,
     State(_app_state): State<Arc<A>>,
     _client_context: ClientContext,
@@ -597,10 +594,10 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
 
-    // TODO: test_get_resolved_success
+    // TODO: test_get_full_success
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
@@ -610,7 +607,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -638,7 +635,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
@@ -648,7 +645,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -676,13 +673,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 

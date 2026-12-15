@@ -137,7 +137,7 @@ impl TaxPrint {
 mod tests {
     use crate::{
         common::TEST_TZ,
-        tenant::{address::model::test_country_builder, users::model::tests::test_user_builder},
+        tenant::{address::model::test_country_builder, users::model::test_user_builder},
     };
 
     use super::*;

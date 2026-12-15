@@ -63,12 +63,12 @@ pub trait CustomersRepository: Send + Sync {
 impl CustomersRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Customer> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id, false).await
+        get(&mut conn, id, false).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<CustomerFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id, false).await
+        get_full(&mut conn, id, false).await
     }
 
     async fn get_paged(
@@ -158,7 +158,7 @@ impl CustomersRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, customer_vec).await?,
+            load_related_vec(&mut conn, customer_vec).await?,
         ))
     }
 
@@ -189,13 +189,13 @@ impl CustomersRepository for PgPool {
         };
 
         let billing_address = if let Some(billing_address) = &customer_user_input.billing_address {
-            Some(address_repository::insert(&mut *tx, billing_address, sub).await?)
+            Some(address_repository::insert(&mut tx, billing_address, sub).await?)
         } else {
             None
         };
 
         let mailing_address = if let Some(mailing_address) = &customer_user_input.mailing_address {
-            Some(address_repository::insert(&mut *tx, mailing_address, sub).await?)
+            Some(address_repository::insert(&mut tx, mailing_address, sub).await?)
         } else {
             None
         };
@@ -257,7 +257,7 @@ impl CustomersRepository for PgPool {
 
         let mut tx = self.begin().await?;
 
-        let customer = get(&mut *tx, id, true).await?;
+        let customer = get(&mut tx, id, true).await?;
 
         let billing_address = match (
             customer.billing_address,
@@ -265,17 +265,17 @@ impl CustomersRepository for PgPool {
         ) {
             (None, None) => None,
             (None, Some(address_user_input)) => {
-                Some(address_repository::insert(&mut *tx, address_user_input, sub).await?)
+                Some(address_repository::insert(&mut tx, address_user_input, sub).await?)
             }
             (Some(current_address_id), None) => {
-                address_repository::delete_by_id(&mut *tx, current_address_id).await?;
+                address_repository::delete_by_id(&mut tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    Some(address_repository::update(&mut *tx, address_user_input).await?)
+                    Some(address_repository::update(&mut tx, address_user_input).await?)
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected billing_address id missmatch",
@@ -290,17 +290,17 @@ impl CustomersRepository for PgPool {
         ) {
             (None, None) => None,
             (None, Some(address_user_input)) => {
-                Some(address_repository::insert(&mut *tx, address_user_input, sub).await?)
+                Some(address_repository::insert(&mut tx, address_user_input, sub).await?)
             }
             (Some(current_address_id), None) => {
-                address_repository::delete_by_id(&mut *tx, current_address_id).await?;
+                address_repository::delete_by_id(&mut tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    Some(address_repository::update(&mut *tx, address_user_input).await?)
+                    Some(address_repository::update(&mut tx, address_user_input).await?)
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected mailing_address id missmatch",

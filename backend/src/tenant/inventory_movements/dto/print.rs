@@ -70,7 +70,7 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementsFullPrint {
         let quantity = format!(
             "{} {}",
             thousand_separated_number_bigdecimal(&quantity.abs(), 2),
-            &inventory.product.unit_of_measure.unit_of_measure,
+            inventory.product.unit_of_measure.unit_of_measure,
         );
 
         let currency_code = &inventory.currency.code;
@@ -133,7 +133,7 @@ impl InventoryMovementsFullPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::inventory_movements::model::tests::test_inventory_movement_full_builder,
+        tenant::inventory_movements::model::test_inventory_movement_full_builder,
     };
 
     use super::*;
@@ -160,7 +160,7 @@ mod tests {
         let quantity = format!(
             "{} {}",
             thousand_separated_number_bigdecimal(&quantity.abs(), 2),
-            &inventory.product.unit_of_measure.unit_of_measure,
+            inventory.product.unit_of_measure.unit_of_measure,
         );
 
         let currency_code = &inventory.currency.code;

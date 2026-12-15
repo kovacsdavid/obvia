@@ -65,11 +65,11 @@ pub trait InventoryReservationsRepository: Send + Sync {
 impl InventoryReservationsRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<InventoryReservation> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryReservationFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
 
     async fn get_paged(
@@ -174,7 +174,7 @@ impl InventoryReservationsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, inventory_reservation_vec).await?,
+            load_related_vec(&mut conn, inventory_reservation_vec).await?,
         ))
     }
 

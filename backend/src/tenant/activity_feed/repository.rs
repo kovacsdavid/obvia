@@ -99,7 +99,7 @@ impl ActivityFeedRepository for PgPool {
             .await?;
 
         let users: HashMap<Uuid, User> = user_repository::get_vec_archive(
-            &mut *conn,
+            &mut conn,
             &activity_feed_vec
                 .iter()
                 .map(|v| v.created_by_id)

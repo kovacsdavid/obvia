@@ -121,7 +121,7 @@ mod tests {
 
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::customers::model::tests::test_customer_full_builder,
+        tenant::customers::model::test_customer_full_builder,
     };
 
     use super::*;

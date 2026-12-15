@@ -72,11 +72,11 @@ pub trait Repository: Send + Sync {
 impl Repository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<HandoverAndAcceptance> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<HandoverAndAcceptanceFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id, false).await
+        get_full(&mut conn, id, false).await
     }
     async fn get_paged(
         &self,
@@ -86,7 +86,7 @@ impl Repository for PgPool {
         >,
     ) -> RepositoryResult<(PaginatorMeta, Vec<HandoverAndAcceptanceFull>)> {
         let mut conn = self.acquire().await?;
-        get_paged(&mut *conn, query_params).await
+        get_paged(&mut conn, query_params).await
     }
     async fn insert(
         &self,

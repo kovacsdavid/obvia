@@ -105,7 +105,7 @@ impl UserPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::users::model::tests::test_user_builder,
+        tenant::users::model::test_user_builder,
     };
 
     use super::*;

@@ -63,16 +63,16 @@ pub trait InventoryRepository: Send + Sync {
 impl InventoryRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Inventory> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
 
     async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<InventoryFull>> {
         let mut conn = self.acquire().await?;
-        get_full_vec(&mut *conn, ids).await
+        get_full_vec(&mut conn, ids).await
     }
 
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
@@ -187,7 +187,7 @@ impl InventoryRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, inventory_vec).await?,
+            load_related_vec(&mut conn, inventory_vec).await?,
         ))
     }
     async fn insert(

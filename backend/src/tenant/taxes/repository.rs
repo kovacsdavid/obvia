@@ -55,11 +55,11 @@ pub trait TaxesRepository: Send + Sync {
 impl TaxesRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Tax> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<TaxFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
@@ -161,7 +161,7 @@ impl TaxesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, taxes).await?,
+            load_related_vec(&mut conn, taxes).await?,
         ))
     }
     async fn insert(&self, tax_user_input: &TaxUserInput, sub: Uuid) -> RepositoryResult<Tax> {

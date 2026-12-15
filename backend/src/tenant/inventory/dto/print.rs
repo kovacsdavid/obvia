@@ -114,7 +114,7 @@ impl InventoryFullPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::inventory::model::tests::test_inventory_full_builder,
+        tenant::inventory::model::test_inventory_full_builder,
     };
 
     use super::*;

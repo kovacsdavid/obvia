@@ -143,11 +143,11 @@ pub trait CustomerService {
         &self,
         get_query: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
     ) -> impl Future<Output = CustomersServiceResult<(PaginatorMeta, Vec<CustomerFull>)>> + Send;
-    fn print(&self, payload: Uuid) -> impl Future<Output = CustomersServiceResult<Vec<u8>>> + Sync;
+    fn print(&self, payload: Uuid) -> impl Future<Output = CustomersServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(
         &self,
         path: &Path,
-    ) -> impl Future<Output = CustomersServiceResult<()>> + Sync;
+    ) -> impl Future<Output = CustomersServiceResult<()>> + Send;
 }
 
 impl<'a, T> CustomerService for BaseService<'a, T>

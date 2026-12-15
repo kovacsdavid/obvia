@@ -73,16 +73,16 @@ pub trait ServicesRepository: Send + Sync + 'static {
 impl ServicesRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Service> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<ServiceFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<ServiceFull>> {
         let mut conn = self.acquire().await?;
-        get_full_vec(&mut *conn, ids).await
+        get_full_vec(&mut conn, ids).await
     }
 
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
@@ -192,7 +192,7 @@ impl ServicesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, service_vec).await?,
+            load_related_vec(&mut conn, service_vec).await?,
         ))
     }
 
@@ -209,7 +209,7 @@ impl ServicesRepository for PgPool {
                 if let Some(new_unit_of_measure) = &service_user_input.new_unit_of_measure {
                     Some(
                         products_repository::insert_unit_of_measure(
-                            &mut *tx,
+                            &mut tx,
                             new_unit_of_measure.as_str()?,
                             "services",
                             sub,
@@ -284,7 +284,7 @@ impl ServicesRepository for PgPool {
                 if let Some(new_unit_of_measure) = &service_user_input.new_unit_of_measure {
                     Some(
                         products_repository::insert_unit_of_measure(
-                            &mut *tx,
+                            &mut tx,
                             new_unit_of_measure.as_str()?,
                             "services",
                             sub,
@@ -336,7 +336,7 @@ impl ServicesRepository for PgPool {
         sub: Uuid,
     ) -> RepositoryResult<UnitOfMeasure> {
         let mut conn = self.acquire().await?;
-        products_repository::insert_unit_of_measure(&mut *conn, unit_of_measure, "tasks", sub).await
+        products_repository::insert_unit_of_measure(&mut conn, unit_of_measure, "tasks", sub).await
     }
 
     async fn get_units_of_measure_select_list(&self) -> RepositoryResult<Vec<SelectOption>> {

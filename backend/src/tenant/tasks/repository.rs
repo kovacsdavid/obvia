@@ -63,18 +63,18 @@ pub trait TasksRepository: Send + Sync {
 impl TasksRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Task> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<TaskFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_by_worksheet_id_archive(
         &self,
         worksheet_id: Uuid,
     ) -> RepositoryResult<Vec<TaskFull>> {
         let mut conn = self.acquire().await?;
-        get_full_by_worksheet_id_archive(&mut *conn, worksheet_id).await
+        get_full_by_worksheet_id_archive(&mut conn, worksheet_id).await
     }
     async fn get_paged(
         &self,
@@ -171,7 +171,7 @@ impl TasksRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, tasks).await?,
+            load_related_vec(&mut conn, tasks).await?,
         ))
     }
     async fn insert(&self, task_user_input: &TaskUserInput, sub: Uuid) -> RepositoryResult<Task> {

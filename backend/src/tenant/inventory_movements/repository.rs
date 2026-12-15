@@ -66,19 +66,19 @@ pub trait InventoryMovementsRepository: Send + Sync {
 impl InventoryMovementsRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<InventoryMovement> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<InventoryMovementFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_vec_by_worksheet_id(
         &self,
         worksheet_id: Uuid,
     ) -> RepositoryResult<Vec<InventoryMovementFull>> {
         let mut conn = self.acquire().await?;
-        get_full_by_worksheet_id(&mut *conn, worksheet_id).await
+        get_full_vec_by_worksheet_id(&mut conn, worksheet_id).await
     }
     async fn get_paged(
         &self,
@@ -176,7 +176,7 @@ impl InventoryMovementsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, inventory_movement_vec).await?,
+            load_related_vec(&mut conn, inventory_movement_vec).await?,
         ))
     }
 

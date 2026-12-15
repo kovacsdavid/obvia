@@ -210,14 +210,12 @@ mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
         tenant::{
-            currencies::model::Currency, inventory::model::tests::test_inventory_full_builder,
-            inventory_movements::model::tests::test_inventory_movement_full_builder,
-            owner_profile::model::tests::test_owner_profile_full_builder,
-            products::model::tests::test_product_full_builder,
-            services::model::tests::test_service_full_builder,
-            tasks::model::tests::test_task_full_builder,
-            warehouses::model::tests::test_warehouse_full_builder,
-            worksheets::model::tests::test_worksheet_full_builder,
+            currencies::model::Currency, inventory::model::test_inventory_full_builder,
+            inventory_movements::model::test_inventory_movement_full_builder,
+            owner_profile::model::test_owner_profile_full_builder,
+            products::model::test_product_full_builder, services::model::test_service_full_builder,
+            tasks::model::test_task_full_builder, warehouses::model::test_warehouse_full_builder,
+            worksheets::model::test_worksheet_full_builder,
         },
     };
 
@@ -382,19 +380,6 @@ mod tests {
     #[test]
     fn test_try_from_currency_error() {
         let worksheet_full = test_worksheet_full_builder().build().unwrap();
-        let WorksheetFull {
-            id,
-            display_id,
-            description,
-            customer,
-            created_by,
-            status,
-            net_material_cost,
-            gross_material_cost,
-            net_work_cost,
-            gross_work_cost,
-            ..
-        } = worksheet_full.clone();
 
         let owner_profile_full = test_owner_profile_full_builder().build().unwrap();
 

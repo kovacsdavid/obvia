@@ -211,7 +211,6 @@ where
     }
     async fn print_snapshot(&self, path: &Path) -> WarehousesServiceResult<()> {
         let warehouse_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WarehouseView,
             WarehousePrint::from((

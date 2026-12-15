@@ -78,11 +78,11 @@ impl AddressRepository for PgPool {
     }
     async fn get_full(&self, id: Uuid) -> RepositoryResult<AddressFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<AddressFull>> {
         let mut conn = self.acquire().await?;
-        get_full_vec(&mut *conn, ids).await
+        get_full_vec(&mut conn, ids).await
     }
     async fn insert(
         &self,
@@ -90,15 +90,15 @@ impl AddressRepository for PgPool {
         sub: Uuid,
     ) -> RepositoryResult<Address> {
         let mut conn = self.acquire().await?;
-        insert(&mut *conn, address_user_input, sub).await
+        insert(&mut conn, address_user_input, sub).await
     }
     async fn update(&self, address_user_input: &AddressUserInput) -> RepositoryResult<Address> {
         let mut conn = self.acquire().await?;
-        update(&mut *conn, address_user_input).await
+        update(&mut conn, address_user_input).await
     }
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()> {
         let mut conn = self.acquire().await?;
-        delete_by_id(&mut *conn, id).await
+        delete_by_id(&mut conn, id).await
     }
 }
 

@@ -59,16 +59,16 @@ pub trait WarehousesRepository: Send + Sync {
 impl WarehousesRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Warehouse> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<WarehouseFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<WarehouseFull>> {
         let mut conn = self.acquire().await?;
-        get_full_vec(&mut *conn, ids).await
+        get_full_vec(&mut conn, ids).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
@@ -168,7 +168,7 @@ impl WarehousesRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, warehouses).await?,
+            load_related_vec(&mut conn, warehouses).await?,
         ))
     }
     async fn insert(

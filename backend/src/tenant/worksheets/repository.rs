@@ -102,12 +102,12 @@ pub trait WorksheetsRepository: Send + Sync {
 impl WorksheetsRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Worksheet> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<WorksheetFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
@@ -222,7 +222,7 @@ impl WorksheetsRepository for PgPool {
                 limit,
                 total: total.0,
             },
-            load_related_vec(&mut *conn, worksheet_vec).await?,
+            load_related_vec(&mut conn, worksheet_vec).await?,
         ))
     }
 

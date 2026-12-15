@@ -67,16 +67,16 @@ pub trait ProductsRepository: Send + Sync {
 impl ProductsRepository for PgPool {
     async fn get(&self, id: Uuid) -> RepositoryResult<Product> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, id).await
+        get(&mut conn, id).await
     }
 
     async fn get_full(&self, id: Uuid) -> RepositoryResult<ProductFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, id).await
+        get_full(&mut conn, id).await
     }
     async fn get_full_vec(&self, ids: &[Uuid]) -> RepositoryResult<Vec<ProductFull>> {
         let mut conn = self.acquire().await?;
-        get_full_vec(&mut *conn, &ids).await
+        get_full_vec(&mut conn, ids).await
     }
     async fn get_select_list_items(&self) -> RepositoryResult<Vec<SelectOption>> {
         Ok(sqlx::query_as::<_, SelectOption>(
@@ -194,7 +194,7 @@ impl ProductsRepository for PgPool {
                 if let Some(new_unit_of_measure) = &product_user_input.new_unit_of_measure {
                     Some(
                         insert_unit_of_measure(
-                            &mut *tx,
+                            &mut tx,
                             new_unit_of_measure.as_str()?,
                             "products",
                             sub,
@@ -258,7 +258,7 @@ impl ProductsRepository for PgPool {
                 if let Some(new_unit_of_measure) = &product_user_input.new_unit_of_measure {
                     Some(
                         insert_unit_of_measure(
-                            &mut *tx,
+                            &mut tx,
                             new_unit_of_measure.as_str()?,
                             "products",
                             sub,
@@ -305,7 +305,7 @@ impl ProductsRepository for PgPool {
         sub: Uuid,
     ) -> RepositoryResult<UnitOfMeasure> {
         let mut conn = self.acquire().await?;
-        insert_unit_of_measure(&mut *conn, unit_of_measure, "products", sub).await
+        insert_unit_of_measure(&mut conn, unit_of_measure, "products", sub).await
     }
 
     async fn get_units_of_measure_select_list(&self) -> RepositoryResult<Vec<SelectOption>> {

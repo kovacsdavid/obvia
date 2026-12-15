@@ -96,11 +96,10 @@ impl From<(HandoverAndAcceptanceFull, OwnerProfileFull, Tz)> for Print {
 
         let item = if let (Some(item_make), Some(item_model)) = (&item_make, &item_model) {
             Some(format!("{} {}", item_make.name, item_model.name))
-        } else if let Some(item_make) = &item_make {
-            Some(format!("{}", item_make.name))
         } else {
-            None
+            item_make.as_ref().map(|v| v.name.to_string())
         };
+
         Self {
             id,
             display_id,

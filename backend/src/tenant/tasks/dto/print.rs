@@ -23,7 +23,6 @@ use crate::tenant::services::dto::print::ServicesFullPrint;
 use crate::tenant::tasks::model::TaskFull;
 use crate::tenant::taxes::dto::print::TaxPrint;
 use crate::tenant::users::dto::print::UserPrint;
-use crate::tenant::worksheets::dto::print::WorksheetPrint;
 use chrono_tz::Tz;
 use derive_builder::Builder;
 use serde::Serialize;
@@ -33,7 +32,7 @@ use uuid::Uuid;
 #[builder(build_fn(error = "CommonBuilderError"))]
 pub struct TaskPrint {
     pub id: Uuid,
-    pub worksheet: WorksheetPrint,
+    pub worksheet: String,
     pub service: ServicesFullPrint,
     pub currency_code: String,
     pub quantity: Option<String>,
@@ -104,7 +103,7 @@ impl From<(TaskFull, Tz)> for TaskPrint {
 
         Self {
             id,
-            worksheet: (worksheet, tz).into(),
+            worksheet: worksheet.display_id,
             service: (service, tz).into(),
             currency_code,
             quantity,
@@ -159,7 +158,7 @@ impl TaskPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::tasks::model::tests::test_task_full_builder,
+        tenant::tasks::model::test_task_full_builder,
     };
 
     use super::*;
@@ -179,11 +178,8 @@ mod tests {
             created_by,
             status,
             priority,
-            due_date,
-            created_at,
-            updated_at,
-            deleted_at,
             description,
+            ..
         } = task.clone();
         let print = TaskPrint::from((task, *TEST_TZ));
 
@@ -216,7 +212,7 @@ mod tests {
         });
         let print_expected = TaskPrint {
             id,
-            worksheet: (worksheet, *TEST_TZ).into(),
+            worksheet: worksheet.display_id,
             service: (service, *TEST_TZ).into(),
             currency_code,
             quantity,

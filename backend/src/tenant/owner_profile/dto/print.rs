@@ -106,7 +106,7 @@ mod tests {
 
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::owner_profile::model::tests::test_owner_profile_full_builder,
+        tenant::owner_profile::model::test_owner_profile_full_builder,
     };
 
     use super::*;

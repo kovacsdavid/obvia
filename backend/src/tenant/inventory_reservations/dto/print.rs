@@ -106,7 +106,7 @@ impl InventoryReservationPrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::inventory_reservations::model::tests::test_inventory_reservation_full_builder,
+        tenant::inventory_reservations::model::test_inventory_reservation_full_builder,
     };
 
     use super::*;

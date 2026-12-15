@@ -96,13 +96,13 @@ mod tests {
 
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::products::model::tests::test_product_full_builder,
+        tenant::products::model::test_product_full_builder,
     };
 
     use super::*;
 
     #[test]
-    fn test_from_product_resolved() {
+    fn test_from_product_full() {
         let product_full = test_product_full_builder().build().unwrap();
         let ProductFull {
             id,

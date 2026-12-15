@@ -44,11 +44,11 @@ pub trait OwnerProfileRepository: Send + Sync {
 impl OwnerProfileRepository for PgPool {
     async fn get(&self) -> RepositoryResult<OwnerProfile> {
         let mut conn = self.acquire().await?;
-        get(&mut *conn, false).await
+        get(&mut conn, false).await
     }
     async fn get_full(&self) -> RepositoryResult<OwnerProfileFull> {
         let mut conn = self.acquire().await?;
-        get_full(&mut *conn, false).await
+        get_full(&mut conn, false).await
     }
     async fn update(
         &self,
@@ -66,25 +66,23 @@ impl OwnerProfileRepository for PgPool {
 
         let mut tx = self.begin().await?;
 
-        let owner_profile = get(&mut *tx, true).await?;
+        let owner_profile = get(&mut tx, true).await?;
 
         let billing_address = match (
             owner_profile.billing_address,
             &owner_profile_user_input.billing_address,
         ) {
             (None, None) => None,
-            (None, Some(address_user_input)) => {
-                insert(&mut *tx, address_user_input, sub).await.ok()
-            }
+            (None, Some(address_user_input)) => insert(&mut tx, address_user_input, sub).await.ok(),
             (Some(current_address_id), None) => {
-                delete_by_id(&mut *tx, current_address_id).await?;
+                delete_by_id(&mut tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    update(&mut *tx, address_user_input).await.ok()
+                    update(&mut tx, address_user_input).await.ok()
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected billing_address id missmatch",
@@ -98,18 +96,16 @@ impl OwnerProfileRepository for PgPool {
             &owner_profile_user_input.mailing_address,
         ) {
             (None, None) => None,
-            (None, Some(address_user_input)) => {
-                insert(&mut *tx, address_user_input, sub).await.ok()
-            }
+            (None, Some(address_user_input)) => insert(&mut tx, address_user_input, sub).await.ok(),
             (Some(current_address_id), None) => {
-                delete_by_id(&mut *tx, current_address_id).await?;
+                delete_by_id(&mut tx, current_address_id).await?;
                 None
             }
             (Some(current_address_id), Some(address_user_input)) => {
                 if let Some(user_address_id) = address_user_input.id.as_uuid()
                     && user_address_id == current_address_id
                 {
-                    update(&mut *tx, address_user_input).await.ok()
+                    update(&mut tx, address_user_input).await.ok()
                 } else {
                     return Err(RepositoryError::InvalidState(
                         "unexpected mailing_address id missmatch",

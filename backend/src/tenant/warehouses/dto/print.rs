@@ -95,7 +95,7 @@ impl WarehousePrint {
 mod tests {
     use crate::{
         common::{TEST_TIME_TZ, TEST_TZ},
-        tenant::warehouses::model::tests::test_warehouse_full_builder,
+        tenant::warehouses::model::test_warehouse_full_builder,
     };
 
     use super::*;

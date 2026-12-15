@@ -159,8 +159,7 @@ mod tests {
             door,
             ..
         } = address_full.clone();
-        let address_print =
-            AddressPrint::from((test_address_full_builder().build().unwrap(), *TEST_TZ));
+        let address_print = AddressPrint::from((address_full.clone(), *TEST_TZ));
         let address_print_expected = AddressPrint {
             id,
             address_type,

@@ -88,6 +88,7 @@ pub fn test_unit_of_measure_builder() -> UnitOfMeasureBuilder {
     builder
         .id(Uuid::now_v7())
         .unit_of_measure("db".to_string())
+        .created_by_id(Uuid::now_v7())
         .created_at(*TEST_TIME)
         .deleted_at(None);
 

@@ -35,6 +35,17 @@
 
 #let inventory_movement = json(bytes(sys.inputs.at("payload", default: "{}")))
 #let inventory = inventory_movement.inventory
+#let tax = inventory_movement.tax
+
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -60,9 +71,9 @@
     ..row("Mennyiség", field(inventory_movement, "quantity")),
     ..row("Egységár", field(inventory_movement, "unit_price")),
     ..row("Összeg", field(inventory_movement, "total_price")),
-    ..row("Adó", field(inventory_movement, "tax")),
+    ..row("Adó", field(tax, "description")),
     ..row("Mozgás dátuma", field(inventory_movement, "movement_date")),
-    ..row("Létrehozta", field(inventory_movement, "created_by")),
+    ..row("Létrehozta", user-display(inventory_movement.created_by)),
     ..row("Létrehozva", field(inventory_movement, "created_at")),
     ..row("Hivatkozás típusa", field(inventory_movement, "reference_type")),
     ..row("Hivatkozás azonosító", field(inventory_movement, "reference_id")),

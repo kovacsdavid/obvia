@@ -36,29 +36,25 @@ use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/worksheets/get_resolved", tag = "Worksheets",
-    summary = "Get a worksheet with resolved details",
+    get, path = "/api/worksheets/get_full", tag = "Worksheets",
+    summary = "Get a worksheet with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Worksheet ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved worksheet", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::worksheets::model::WorksheetResolved>),
+        (status = 200, description = "Full worksheet", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::worksheets::model::WorksheetFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Worksheet not found")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::worksheets::handler::get_resolved",
-    skip(app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
+#[instrument(name = "obvia::tenant::worksheets::handler::get_full", skip(app_state))]
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(claims): AuthenticatedUser,
     State(app_state): State<Arc<A>>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
+    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
     Ok(map_handler_err(
         SuccessResponseBuilder::<EmptyType, _>::new()
             .status_code(StatusCode::OK)
@@ -246,7 +242,7 @@ pub async fn select_list<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of worksheets", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::worksheets::model::WorksheetResolved>>),
+        (status = 200, description = "Page of worksheets", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::worksheets::model::WorksheetFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
@@ -321,45 +317,26 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::address::model::test_address_resolved_builder;
-    use crate::tenant::customers::dto::print::CustomerFullPrint;
-    use crate::tenant::customers::model::tests::test_customer_full_builder;
-    use crate::tenant::customers::repository::MockCustomersRepository;
-    use crate::tenant::inventory::dto::print::InventoryResolvedPrint;
-    use crate::tenant::inventory::model::InventoryResolved;
-    use crate::tenant::inventory::model::tests::test_inventory_resolved_builder;
-    use crate::tenant::inventory::repository::MockInventoryRepository;
-    use crate::tenant::inventory_movements::dto::print::InventoryMovementsResolvedPrint;
-    use crate::tenant::inventory_movements::model::tests::test_inventory_movement_resolved_builder;
+    use crate::tenant::address::model::test_address_full_builder;
+    use crate::tenant::inventory::model::test_inventory_full_builder;
+    use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
     use crate::tenant::inventory_movements::repository::MockInventoryMovementsRepository;
-    use crate::tenant::owner_profile::dto::print::OwnerProfileFullPrint;
-    use crate::tenant::owner_profile::model::tests::test_owner_profile_full_builder;
+    use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
     use crate::tenant::owner_profile::repository::MockOwnerProfileRepository;
-    use crate::tenant::products::dto::print::ProductsResolvedPrint;
-    use crate::tenant::products::model::ProductResolved;
-    use crate::tenant::products::model::tests::test_product_resolved_builder;
-    use crate::tenant::products::repository::MockProductsRepository;
-    use crate::tenant::services::dto::print::ServicesResolvedPrint;
-    use crate::tenant::services::model::ServiceResolved;
-    use crate::tenant::services::model::tests::test_service_resolved_builder;
-    use crate::tenant::services::repository::MockServicesRepository;
-    use crate::tenant::tasks::dto::print::TaskResolvedPrint;
-    use crate::tenant::tasks::model::tests::test_task_resolved_builder;
+    use crate::tenant::products::model::test_product_full_builder;
+    use crate::tenant::services::model::test_service_full_builder;
+    use crate::tenant::tasks::model::test_task_full_builder;
     use crate::tenant::tasks::repository::MockTasksRepository;
-    use crate::tenant::warehouses::dto::print::WarehouseResolvedPrint;
-    use crate::tenant::warehouses::model::WarehouseResolved;
-    use crate::tenant::warehouses::model::tests::test_warehouse_resolved_builder;
-    use crate::tenant::warehouses::repository::MockWarehousesRepository;
-    use crate::tenant::worksheets::dto::print::WorksheetResolvedPrint;
-    use crate::tenant::worksheets::model::WorksheetResolved;
-    use crate::tenant::worksheets::model::tests::test_worksheet_resolved_builder;
+    use crate::tenant::warehouses::model::test_warehouse_full_builder;
+    use crate::tenant::worksheets::dto::print::WorksheetPrint;
+    use crate::tenant::worksheets::model::test_worksheet_builder;
+    use crate::tenant::worksheets::model::test_worksheet_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
-        tenant::worksheets::{self, model::Worksheet, repository::MockWorksheetsRepository},
+        tenant::worksheets::{self, repository::MockWorksheetsRepository},
     };
     use axum::body::Body;
     use axum::{Router, http::Request};
-    use chrono::Utc;
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -373,24 +350,10 @@ mod tests {
     async fn test_get_success() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let worksheet = Worksheet {
-            id: worksheet_id,
-            display_id: "KD-2026-1".to_string(),
-            description: None,
-            customer_id,
-            project_id: None,
-            created_by_id,
-            status: "open".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let worksheet = test_worksheet_builder().id(worksheet_id).build().unwrap();
 
         let mut repo = MockWorksheetsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(worksheet_id))
             .returning({
@@ -553,7 +516,7 @@ mod tests {
         let worksheet_id = Uuid::now_v7();
 
         let mut repo = MockWorksheetsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(worksheet_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -604,39 +567,21 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let worksheet_resolved = WorksheetResolved {
-            id: worksheet_id,
-            display_id: "KD-2026-1".to_string(),
-            description: None,
-            customer_id,
-            customer: "Test customer".to_string(),
-            project_id: None,
-            project: None,
-            created_by_id,
-            created_by: "Test user".to_string(),
-            status: "open".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            net_material_cost: "10".parse().unwrap(),
-            gross_material_cost: "20".parse().unwrap(),
-            net_work_cost: "30".parse().unwrap(),
-            gross_work_cost: "40".parse().unwrap(),
-        };
+        let worksheet_full = test_worksheet_full_builder()
+            .id(worksheet_id)
+            .build()
+            .unwrap();
 
         let mut repo = MockWorksheetsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(worksheet_id))
             .returning({
-                let worksheet_resolved = worksheet_resolved.clone();
-                move |_| Ok(worksheet_resolved.clone())
+                let worksheet_full = worksheet_full.clone();
+                move |_| Ok(worksheet_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -661,7 +606,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/worksheets/get_resolved?uuid={worksheet_id}"))
+            .uri(format!("/api/worksheets/get_full?uuid={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -677,14 +622,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": worksheet_resolved,
+            "data": worksheet_full,
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let worksheet_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -700,7 +645,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/worksheets/get_resolved?uuid={worksheet_id}"))
+            .uri(format!("/api/worksheets/get_full?uuid={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -724,7 +669,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let worksheet_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -740,7 +685,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/worksheets/get_resolved?uuid={worksheet_id}"))
+            .uri(format!("/api/worksheets/get_full?uuid={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -764,13 +709,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let worksheet_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/worksheets/get_resolved?uuid={worksheet_id}"))
+            .uri(format!("/api/worksheets/get_full?uuid={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -789,12 +734,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = Uuid::now_v7();
 
         let mut repo = MockWorksheetsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(worksheet_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -821,7 +766,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/worksheets/get_resolved?uuid={worksheet_id}"))
+            .uri(format!("/api/worksheets/get_full?uuid={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -848,33 +793,15 @@ mod tests {
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = Uuid::now_v7();
-        let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let worksheet_resolved = WorksheetResolved {
-            id: worksheet_id,
-            display_id: "KD-2026-1".to_string(),
-            description: None,
-            customer_id,
-            customer: "Test customer".to_string(),
-            project_id: None,
-            project: None,
-            created_by_id,
-            created_by: "Test user".to_string(),
-            status: "open".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            net_material_cost: "10".parse().unwrap(),
-            gross_material_cost: "20".parse().unwrap(),
-            net_work_cost: "30".parse().unwrap(),
-            gross_work_cost: "40".parse().unwrap(),
-        };
+        let worksheet_full = test_worksheet_full_builder()
+            .id(worksheet_id)
+            .build()
+            .unwrap();
 
         let mut repo = MockWorksheetsRepository::new();
         repo.expect_get_paged()
@@ -883,8 +810,8 @@ mod tests {
                 .parse::<ResourceQuery<WorksheetOrderBy, WorksheetFilterBy>>()
                 .unwrap()))
             .returning({
-                let worksheet_resolved = worksheet_resolved.clone();
-                move |_| Ok((paginator_meta, vec![worksheet_resolved.clone()]))
+                let worksheet_full = worksheet_full.clone();
+                move |_| Ok((paginator_meta, vec![worksheet_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -925,7 +852,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [worksheet_resolved]
+            "data": [worksheet_full]
         });
 
         assert_eq!(response_body, expected_body);
@@ -1093,20 +1020,7 @@ mod tests {
         let active_tenant_id = Uuid::now_v7();
         let user_id = Uuid::now_v7();
         let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let worksheet = Worksheet {
-            id: Uuid::now_v7(),
-            display_id: "KD-2026-1".to_string(),
-            description: None,
-            customer_id,
-            project_id: None,
-            created_by_id,
-            status: "open".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let worksheet = test_worksheet_builder().build().unwrap();
 
         let user_input_helper = WorksheetUserInputHelper {
             id: None,
@@ -1370,20 +1284,7 @@ mod tests {
         let user_id = Uuid::now_v7();
         let worksheet_id = Uuid::now_v7();
         let customer_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let worksheet = Worksheet {
-            id: worksheet_id,
-            display_id: "KD-2026-1".to_string(),
-            description: None,
-            customer_id,
-            project_id: None,
-            created_by_id,
-            status: "open".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let worksheet = test_worksheet_builder().id(worksheet_id).build().unwrap();
 
         let user_input_helper = WorksheetUserInputHelper {
             id: Some(worksheet_id.to_string()),
@@ -1839,182 +1740,82 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
-        let customer_id = "fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse().unwrap();
-        let owner_profile_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse().unwrap();
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
 
-        let worksheet_resolved = test_worksheet_resolved_builder()
+        let worksheet_full = test_worksheet_full_builder()
             .id(worksheet_id)
-            .customer_id(customer_id)
-            .created_by_id(created_by_id)
             .build()
             .unwrap();
 
         let mut worksheets_repo = MockWorksheetsRepository::new();
         worksheets_repo
-            .expect_get_resolved_by_id()
+            .expect_get_full()
             .times(1)
             .with(eq(worksheet_id))
             .returning({
-                let worksheet_resolved = worksheet_resolved.clone();
-                move |_| Ok(worksheet_resolved.clone())
+                let worksheet_full = worksheet_full.clone();
+                move |_| Ok(worksheet_full.clone())
             });
 
-        let tasks_resolved = vec![
-            test_task_resolved_builder()
-                .service("Test service 1".to_string())
-                .build()
-                .unwrap(),
-            test_task_resolved_builder()
-                .service("Test service 2".to_string())
-                .build()
-                .unwrap(),
-            test_task_resolved_builder()
-                .service("Test service 3".to_string())
-                .build()
-                .unwrap(),
-        ];
+        let mut tasks = vec![];
+
+        for task_nr in 1..=3 {
+            tasks.push(
+                test_task_full_builder()
+                    .service(
+                        test_service_full_builder()
+                            .name(format!("Test task {task_nr}"))
+                            .build()
+                            .unwrap(),
+                    )
+                    .build()
+                    .unwrap(),
+            );
+        }
+
+        let mut materials = vec![];
+
+        for material_nr in 1..=2 {
+            materials.push(
+                test_inventory_movement_full_builder()
+                    .inventory(
+                        test_inventory_full_builder()
+                            .product(
+                                test_product_full_builder()
+                                    .name(format!("Test material {material_nr}"))
+                                    .build()
+                                    .unwrap(),
+                            )
+                            .warehouse(test_warehouse_full_builder().build().unwrap())
+                            .build()
+                            .unwrap(),
+                    )
+                    .build()
+                    .unwrap(),
+            );
+        }
 
         let mut tasks_repo = MockTasksRepository::new();
         tasks_repo
-            .expect_get_resolved_by_worksheet_id()
+            .expect_get_full_by_worksheet_id_archive()
             .times(1)
             .with(eq(worksheet_id))
             .returning({
-                let tasks_resolved = tasks_resolved.clone();
-                move |_| Ok(tasks_resolved.clone())
+                let tasks = tasks.clone();
+                move |_| Ok(tasks.clone())
             });
-
-        let service_ids: Vec<Uuid> = tasks_resolved.iter().map(|v| v.service_id).collect();
-
-        let services_resolved = service_ids
-            .iter()
-            .enumerate()
-            .map(|(idx, id)| {
-                let name = format!("Test task {}", idx + 1);
-                test_service_resolved_builder()
-                    .id(*id)
-                    .name(name)
-                    .build()
-                    .unwrap()
-            })
-            .collect::<Vec<ServiceResolved>>();
-
-        let mut services_repo = MockServicesRepository::new();
-        services_repo
-            .expect_get_resolved_by_ids()
-            .times(1)
-            .with(eq(service_ids))
-            .returning({
-                let services_resolved = services_resolved.clone();
-                move |_| Ok(services_resolved.clone())
-            });
-
-        let inventory_movements_resolved = vec![
-            test_inventory_movement_resolved_builder().build().unwrap(),
-            test_inventory_movement_resolved_builder().build().unwrap(),
-        ];
-        let inventory_ids: Vec<Uuid> = inventory_movements_resolved
-            .iter()
-            .map(|v| v.inventory_id)
-            .collect();
         let mut inventory_movements_repo = MockInventoryMovementsRepository::new();
         inventory_movements_repo
-            .expect_get_resolved_by_worksheet_id()
+            .expect_get_full_vec_by_worksheet_id()
             .times(1)
             .with(eq(worksheet_id))
             .returning({
-                let inventory_movements_resolved = inventory_movements_resolved.clone();
-                move |_| Ok(inventory_movements_resolved.clone())
-            });
-        let inventories_resolved = inventory_ids
-            .iter()
-            .map(|id| test_inventory_resolved_builder().id(*id).build().unwrap())
-            .collect::<Vec<InventoryResolved>>();
-        let product_ids = inventories_resolved
-            .iter()
-            .map(|v| v.product_id)
-            .collect::<Vec<Uuid>>();
-        let warehouse_ids = inventories_resolved
-            .iter()
-            .map(|v| v.warehouse_id)
-            .collect::<Vec<Uuid>>();
-
-        let mut inventory_repo = MockInventoryRepository::new();
-        inventory_repo
-            .expect_get_resolved_by_ids()
-            .times(1)
-            .with(eq(inventory_ids))
-            .returning({
-                let inventories_resolved = inventories_resolved.clone();
-                move |_| Ok(inventories_resolved.clone())
-            });
-
-        let products_resolved = product_ids
-            .iter()
-            .enumerate()
-            .map(|(idx, id)| {
-                let name = format!("Test material {}", idx + 1);
-                test_product_resolved_builder()
-                    .id(*id)
-                    .name(name)
-                    .build()
-                    .unwrap()
-            })
-            .collect::<Vec<ProductResolved>>();
-
-        let mut products_repo = MockProductsRepository::new();
-        products_repo
-            .expect_get_resolved_by_ids()
-            .times(1)
-            .with(eq(product_ids))
-            .returning({
-                let products_resolved = products_resolved.clone();
-                move |_| Ok(products_resolved.clone())
-            });
-
-        let warehouses_resolved = warehouse_ids
-            .iter()
-            .enumerate()
-            .map(|(idx, id)| {
-                let name = format!("Test warehouse {}", idx + 1);
-                test_warehouse_resolved_builder()
-                    .id(*id)
-                    .name(name)
-                    .build()
-                    .unwrap()
-            })
-            .collect::<Vec<WarehouseResolved>>();
-
-        let mut warehouses_repo = MockWarehousesRepository::new();
-        warehouses_repo
-            .expect_get_resolved_by_ids()
-            .times(1)
-            .with(eq(warehouse_ids))
-            .returning({
-                let warehouses_resolved = warehouses_resolved.clone();
-                move |_| Ok(warehouses_resolved.clone())
-            });
-
-        let mut customers_repo = MockCustomersRepository::new();
-        let customer_full = test_customer_full_builder()
-            .id(worksheet_resolved.customer_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
-            .build()
-            .unwrap();
-        customers_repo
-            .expect_get_full()
-            .times(1)
-            .with(eq(worksheet_resolved.customer_id))
-            .returning({
-                let customer_full = customer_full.clone();
-                move |_| Ok(customer_full.clone())
+                let materials = materials.clone();
+                move |_| Ok(materials.clone())
             });
 
         let mut owner_profile_repo = MockOwnerProfileRepository::new();
         let owner_profile_full = test_owner_profile_full_builder()
-            .id(owner_profile_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
         owner_profile_repo.expect_get_full().times(1).returning({
@@ -2026,11 +1827,6 @@ mod tests {
         let worksheets_repo = Arc::new(worksheets_repo);
         let tasks_repo = Arc::new(tasks_repo);
         let inventory_movements_repo = Arc::new(inventory_movements_repo);
-        let inventory_repo = Arc::new(inventory_repo);
-        let services_repo = Arc::new(services_repo);
-        let products_repo = Arc::new(products_repo);
-        let warehouses_repo = Arc::new(warehouses_repo);
-        let customers_repo = Arc::new(customers_repo);
         let owner_profile_repo = Arc::new(owner_profile_repo);
         let test_config = test_app_config_builder().build().unwrap();
         app_state
@@ -2044,35 +1840,10 @@ mod tests {
             .times(1)
             .returning(move |_| Ok(tasks_repo.clone()));
         app_state
-            .expect_services_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(services_repo.clone()));
-        app_state
             .expect_inventory_movements_repo()
             .with(eq(active_tenant_id))
             .times(1)
             .returning(move |_| Ok(inventory_movements_repo.clone()));
-        app_state
-            .expect_inventory_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(inventory_repo.clone()));
-        app_state
-            .expect_products_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(products_repo.clone()));
-        app_state
-            .expect_warehouses_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(warehouses_repo.clone()));
-        app_state
-            .expect_customers_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(customers_repo.clone()));
         app_state
             .expect_owner_profile_repo()
             .with(eq(active_tenant_id))
@@ -2083,108 +1854,19 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let customer_full_print = CustomerFullPrint::new(customer_full, *TEST_TZ);
-
-        let mut services_resolved_print_map = HashMap::new();
-
-        for service_resolved in services_resolved.into_iter() {
-            services_resolved_print_map.insert(
-                service_resolved.id,
-                ServicesResolvedPrint::new(service_resolved, *TEST_TZ),
-            );
-        }
-
-        let tasks = tasks_resolved
-            .into_iter()
-            .map(|task_resolved| {
-                // NOTE: Need to copy because task_resolved will be moved
-                let service_id = task_resolved.service_id;
-                TaskResolvedPrint::new(
-                    task_resolved,
-                    services_resolved_print_map
-                        .get(&service_id)
-                        .unwrap()
-                        .clone(),
-                    *TEST_TZ,
-                )
-            })
-            .collect::<Vec<TaskResolvedPrint>>();
-
-        let mut products_resolved_print_map = HashMap::new();
-
-        for product_resolved in products_resolved.into_iter() {
-            products_resolved_print_map.insert(
-                product_resolved.id,
-                ProductsResolvedPrint::new(product_resolved, *TEST_TZ),
-            );
-        }
-
-        let mut warehouses_resovled_print_map = HashMap::new();
-
-        for warehouse_resolved in warehouses_resolved {
-            warehouses_resovled_print_map.insert(
-                warehouse_resolved.id,
-                WarehouseResolvedPrint::new(warehouse_resolved, *TEST_TZ),
-            );
-        }
-
-        let mut inventories_resolved_print_map = HashMap::new();
-
-        for inventory_resolved in inventories_resolved.into_iter() {
-            // NOTE: Need to copy because inventory_resolved will be moved
-            let warehouse_id = inventory_resolved.warehouse_id;
-            let product_id = inventory_resolved.product_id;
-
-            inventories_resolved_print_map.insert(
-                inventory_resolved.id,
-                InventoryResolvedPrint::new(
-                    inventory_resolved,
-                    products_resolved_print_map
-                        .get(&product_id)
-                        .unwrap()
-                        .clone(),
-                    warehouses_resovled_print_map
-                        .get(&warehouse_id)
-                        .unwrap()
-                        .clone(),
-                    *TEST_TZ,
-                ),
-            );
-        }
-
-        let materials = inventory_movements_resolved
-            .into_iter()
-            .map(|inventory_movement_resolved| {
-                // NOTE: Need to copy because inventory_movement_resolved will be moved
-                let inventory_id = inventory_movement_resolved.inventory_id;
-
-                InventoryMovementsResolvedPrint::new(
-                    inventory_movement_resolved,
-                    inventories_resolved_print_map
-                        .get(&inventory_id)
-                        .unwrap()
-                        .clone(),
-                    *TEST_TZ,
-                )
-            })
-            .collect::<Vec<InventoryMovementsResolvedPrint>>();
-
-        let owner_profile_full_print = OwnerProfileFullPrint::new(owner_profile_full, *TEST_TZ);
-
-        let pdf_gen_payload_expected = WorksheetResolvedPrint::new(
-            worksheet_resolved,
-            customer_full_print,
-            owner_profile_full_print,
+        let pdf_gen_payload_expected = WorksheetPrint::try_from((
+            worksheet_full,
             tasks,
             materials,
+            owner_profile_full,
             *TEST_TZ,
-        )
+        ))
         .unwrap();
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<WorksheetResolvedPrint>()
+            .expect::<WorksheetPrint>()
             .times(1)
             .with(
                 eq(PdfTemplates::WorksheetView),

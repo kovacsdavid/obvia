@@ -89,6 +89,26 @@ impl From<(Worksheet, CustomerFull, User)> for WorksheetFull {
     }
 }
 
+pub fn test_worksheet_builder() -> WorksheetBuilder {
+    let mut builder = WorksheetBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-2026-1".to_string())
+        .description(Some("Test description".to_string()))
+        .customer_id(Uuid::now_v7())
+        .created_by_id(Uuid::now_v7())
+        .status("open".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .net_material_cost("10".parse().unwrap())
+        .gross_material_cost("20".parse().unwrap())
+        .net_work_cost("30".parse().unwrap())
+        .gross_work_cost("40".parse().unwrap());
+
+    builder
+}
+
 pub fn test_worksheet_full_builder() -> WorksheetFullBuilder {
     let mut builder = WorksheetFullBuilder::default();
     builder

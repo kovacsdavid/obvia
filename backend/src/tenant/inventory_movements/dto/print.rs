@@ -30,7 +30,7 @@ use uuid::Uuid;
 
 #[derive(Clone, Serialize, PartialEq, Debug, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct InventoryMovementsFullPrint {
+pub struct InventoryMovementPrint {
     pub id: Uuid,
     pub inventory: InventoryFullPrint,
     pub movement_type: String,
@@ -45,7 +45,7 @@ pub struct InventoryMovementsFullPrint {
     pub created_at: String,
 }
 
-impl From<(InventoryMovementFull, Tz)> for InventoryMovementsFullPrint {
+impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
     fn from(
         (
             InventoryMovementFull {
@@ -111,7 +111,7 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementsFullPrint {
     }
 }
 
-impl InventoryMovementsFullPrint {
+impl InventoryMovementPrint {
     fn map_movement_type(movement_type: &str) -> String {
         match movement_type {
             "in" => "Bevétel",
@@ -155,7 +155,7 @@ mod tests {
             created_by,
             ..
         } = inventory_movement.clone();
-        let print = InventoryMovementsFullPrint::from((inventory_movement, *TEST_TZ));
+        let print = InventoryMovementPrint::from((inventory_movement, *TEST_TZ));
 
         let quantity = format!(
             "{} {}",
@@ -177,12 +177,12 @@ mod tests {
                 thousand_separated_number_bigdecimal(&v, 2)
             )
         });
-        let print_expected = InventoryMovementsFullPrint {
+        let print_expected = InventoryMovementPrint {
             id,
             inventory: (inventory, *TEST_TZ).into(),
-            movement_type,
+            movement_type: InventoryMovementPrint::map_movement_type(&movement_type),
             quantity,
-            reference_type,
+            reference_type: reference_type.map(|v| InventoryMovementPrint::map_reference_type(&v)),
             reference_id,
             unit_price,
             total_price,

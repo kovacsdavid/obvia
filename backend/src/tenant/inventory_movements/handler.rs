@@ -355,7 +355,7 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::inventory_movements::dto::print::InventoryMovementsFullPrint;
+    use crate::tenant::inventory_movements::dto::print::InventoryMovementPrint;
     use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
@@ -2245,12 +2245,12 @@ mod tests {
             .return_const(test_config.clone());
 
         let pdf_gen_payload_expected =
-            InventoryMovementsFullPrint::from((inventory_movement_full, *TEST_TZ));
+            InventoryMovementPrint::from((inventory_movement_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<InventoryMovementsFullPrint>()
+            .expect::<InventoryMovementPrint>()
             .times(1)
             .with(
                 eq(PdfTemplates::InventoryMovementView),

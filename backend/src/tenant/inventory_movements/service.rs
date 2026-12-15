@@ -32,7 +32,7 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::manager::auth::dto::claims::ClaimsError;
 use crate::tenant::inventory::model::test_inventory_full_builder;
-use crate::tenant::inventory_movements::dto::print::InventoryMovementsFullPrint;
+use crate::tenant::inventory_movements::dto::print::InventoryMovementPrint;
 use crate::tenant::inventory_movements::dto::user_input::InventoryMovementUserInput;
 use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
 use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMovementFull};
@@ -345,7 +345,7 @@ where
     async fn print(&self, payload: Uuid) -> InventoryMovementsServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            InventoryMovementsFullPrint::from((
+            InventoryMovementPrint::from((
                 self.module()
                     .inventory_movements_repo(self.active_tenant()?)?
                     .get_full(payload)
@@ -362,7 +362,7 @@ where
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            InventoryMovementsFullPrint::from((
+            InventoryMovementPrint::from((
                 test_inventory_movement_full_builder()
                     .id(inventory_movement_id)
                     .reference_id(Some(reference_id))

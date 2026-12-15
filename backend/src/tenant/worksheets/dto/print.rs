@@ -20,9 +20,7 @@
 use crate::{
     common::{CommonBuilderError, utils::thousand_separated_number_bigdecimal},
     tenant::{
-        inventory_movements::{
-            dto::print::InventoryMovementsFullPrint, model::InventoryMovementFull,
-        },
+        inventory_movements::{dto::print::InventoryMovementPrint, model::InventoryMovementFull},
         owner_profile::{dto::print::OwnerProfilePrint, model::OwnerProfileFull},
         tasks::model::TaskFull,
         users::dto::print::UserPrint,
@@ -65,7 +63,7 @@ pub struct WorksheetPrint {
     pub net_total: String,
     pub gross_total: String,
     pub tasks: Vec<TaskPrint>,
-    pub materials: Vec<InventoryMovementsFullPrint>,
+    pub materials: Vec<InventoryMovementPrint>,
 }
 
 impl
@@ -189,7 +187,7 @@ impl
             materials: materials
                 .into_iter()
                 .map(|v| (v, tz).into())
-                .collect::<Vec<InventoryMovementsFullPrint>>(),
+                .collect::<Vec<InventoryMovementPrint>>(),
         })
     }
 }

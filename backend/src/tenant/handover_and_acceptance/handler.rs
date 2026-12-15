@@ -1831,12 +1831,6 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let owner_profile_full = test_owner_profile_full_builder()
-            .id(owner_profile_id)
-            .billing_address(Some(test_address_full_builder().build().unwrap()))
-            .build()
-            .unwrap();
-
         let pdf_gen_payload_expected =
             Print::from((handover_and_acceptance_full, owner_profile_full, *TEST_TZ));
 

@@ -43,6 +43,7 @@ use crate::{
     },
     manager::auth::dto::claims::ClaimsError,
     tenant::{
+        address::model::test_address_full_builder,
         customers::model::test_customer_full_builder,
         handover_and_acceptance::{
             self, Print, UserInput,
@@ -319,12 +320,14 @@ where
                     .customer(
                         test_customer_full_builder()
                             .id(customer_id)
+                            .billing_address(Some(test_address_full_builder().build().unwrap()))
                             .build()
                             .unwrap(),
                     )
                     .build()?,
                 test_owner_profile_full_builder()
                     .id(owner_profile_id)
+                    .billing_address(Some(test_address_full_builder().build().unwrap()))
                     .build()?,
                 *TEST_TZ,
             )),

@@ -113,7 +113,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[test]
-    fn test_from_inventory_reservation_resolved() {
+    fn test_from_inventory_reservation_full() {
         let inventory_reservation = test_inventory_reservation_full_builder().build().unwrap();
         let InventoryReservationFull {
             id,
@@ -130,7 +130,8 @@ mod tests {
             id,
             inventory: (inventory, *TEST_TZ).into(),
             quantity,
-            reference_type,
+            reference_type: reference_type
+                .map(|v| InventoryReservationPrint::map_reference_type(&v)),
             reference_id,
             reserved_until: Some(TEST_TIME_TZ.clone()),
             status: InventoryReservationPrint::map_status(&status),

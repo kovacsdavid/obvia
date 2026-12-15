@@ -1918,9 +1918,11 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
+        let reference_id = Some("fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse().unwrap());
 
         let inventory_reservation_full = test_inventory_reservation_full_builder()
             .id(inventory_reservation_id)
+            .reference_id(reference_id)
             .build()
             .unwrap();
 

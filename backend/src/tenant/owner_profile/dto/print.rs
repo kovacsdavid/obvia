@@ -113,7 +113,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[test]
-    fn test_from_owner_profile_resolved() {
+    fn test_from_owner_profile_full() {
         let owner_profile_full = test_owner_profile_full_builder().build().unwrap();
         let OwnerProfileFull {
             id,
@@ -135,7 +135,7 @@ mod tests {
             website,
             document_prefix,
             phone_number,
-            owner_profile_type,
+            owner_profile_type: OwnerProfilePrint::map_owner_profile_type(&owner_profile_type),
             billing_address: None,
             mailing_address: None,
             created_at: TEST_TIME_TZ.clone(),

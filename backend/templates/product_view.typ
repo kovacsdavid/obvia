@@ -28,12 +28,22 @@
 
 #let row(label, value) = ([*#label*], [#value])
 
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
 #let field(obj, key, default: "-") = {
   let value = obj.at(key, default: none)
   if value == none or value == "" { default } else { value }
 }
 
-#let products = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let product = json(bytes(sys.inputs.at("payload", default: "[]")))
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -41,28 +51,26 @@
   inset: 8pt,
 )
 
-#for product in products [
-  #v(0.5cm)
+#v(0.5cm)
 
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Termék adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(product, "id")),
-    ..row("Név", field(product, "name")),
-    ..row("Leírás", field(product, "description")),
-    ..row("Mértékegység", field(product, "unit_of_measure")),
-    ..row("Státusz", field(product, "status")),
-    ..row("Létrehozta", field(product, "created_by")),
-    ..row("Létrehozva", field(product, "created_at")),
-    ..row("Frissítve", field(product, "updated_at")),
-  )
-
-  #pagebreak(weak: true)
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Termék adatai]
 ]
+
+#v(0.5cm)
+
+#table(
+  columns: (1fr, 2fr),
+  table.header([*Mező*], [*Érték*]),
+
+  ..row("Azonosító", field(product, "id")),
+  ..row("Név", field(product, "name")),
+  ..row("Leírás", field(product, "description")),
+  ..row("Mértékegység", field(product, "unit_of_measure")),
+  ..row("Státusz", field(product, "status")),
+  ..row("Létrehozta", user-display(product.created_by)),
+  ..row("Létrehozva", field(product, "created_at")),
+  ..row("Frissítve", field(product, "updated_at")),
+)
+
+#pagebreak(weak: true)

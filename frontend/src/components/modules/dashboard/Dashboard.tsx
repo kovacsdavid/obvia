@@ -45,79 +45,79 @@ export default function Dashboard() {
     return (
         <Card className={"max-w-3xl mx-auto"}>
             <CardHeader>
-                <CardTitle>Vezérlőpult</CardTitle>
+                <CardTitle>Dashboard</CardTitle>
             </CardHeader>
             <CardContent className="text-center">
                 <Button
-                    onClick={() => navigate("/adatbazis/lista")}
+                    onClick={() => navigate("/database/list")}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Database /> Adatbázis
+                    <Database /> Database
                 </Button>
                 <Button
-                    onClick={() => navigate("/vevo/lista")}
+                    onClick={() => navigate("/customer/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <UsersRound /> Vevők
+                    <UsersRound /> Customers
                 </Button>
                 <Button
-                    onClick={() => navigate("/raktar/lista")}
+                    onClick={() => navigate("/warehouse/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Warehouse /> Raktárak
+                    <Warehouse /> Warehouses
                 </Button>
                 <Button
-                    onClick={() => navigate("/ado/lista")}
+                    onClick={() => navigate("/tax/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <HandCoins /> Adók
+                    <HandCoins /> Taxes
                 </Button>
                 <Button
-                    onClick={() => navigate("/termek/lista")}
+                    onClick={() => navigate("/product/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Package /> Termékek
+                    <Package /> Products
                 </Button>
                 <Button
-                    onClick={() => navigate("/raktarkeszlet/lista")}
+                    onClick={() => navigate("/inventory/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Boxes /> Raktárkészlet
+                    <Boxes /> Inventory
                 </Button>
                 <Button
-                    onClick={() => navigate("/szolgaltatas/lista")}
+                    onClick={() => navigate("/service/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <HandPlatter /> Szolgáltatások
+                    <HandPlatter /> Services
                 </Button>
                 <Button
-                    onClick={() => navigate("/feladat/lista")}
+                    onClick={() => navigate("/task/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <ListTodo /> Feladatok
+                    <ListTodo /> Tasks
                 </Button>
                 <Button
-                    onClick={() => navigate("/munkalap/lista")}
+                    onClick={() => navigate("/worksheet/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <NotebookText /> Munkalapok
+                    <NotebookText /> Worksheets
                 </Button>
             </CardContent>
         </Card>

@@ -28,22 +28,22 @@ export default function Priority({ priority }: PriorityProps) {
         case "low":
             return (
                 <Badge className="bg-gray-50 text-gray-700 dark:bg-gray-950 dark:text-gray-300">
-                    Alacsony
+                    Low
                 </Badge>
             );
         case "normal":
             return (
                 <Badge className="bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                    Normál
+                    Normal
                 </Badge>
             );
         case "high":
             return (
                 <Badge className="bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
-                    Magas
+                    High
                 </Badge>
             );
         default:
-            return <Badge variant="destructive">Ismeretlen státusz</Badge>;
+            return <Badge variant="destructive">Unknown status</Badge>;
     }
 }

@@ -53,7 +53,7 @@ export default function Register() {
 
     useEffect(() => {
         if (isLoggedIn) {
-            navigate("/adatbazis/letrehozas");
+            navigate("/database/create");
         }
     }, [isLoggedIn, navigate]);
 
@@ -75,7 +75,7 @@ export default function Register() {
             handleApiResult(result, {
                 onSuccess: () => {
                     if (result.kind === "success" && result.status === 201)
-                        navigate("/bejelentkezes");
+                        navigate("/login");
                 },
                 onFieldErrors: setErrors,
             });
@@ -95,13 +95,13 @@ export default function Register() {
                         autoComplete={"off"}
                     >
                         <FieldSet>
-                            <FieldLegend>Regisztráció</FieldLegend>
+                            <FieldLegend>Register</FieldLegend>
                             <FieldGroup>
                                 <Field
                                     data-invalid={isInvalidField("last_name")}
                                 >
                                     <FieldLabel htmlFor="last_name">
-                                        Vezetéknév
+                                        Last name
                                     </FieldLabel>
                                     <Input
                                         id="last_name"
@@ -121,7 +121,7 @@ export default function Register() {
                                     data-invalid={isInvalidField("first_name")}
                                 >
                                     <FieldLabel htmlFor="first_name">
-                                        Keresztnév
+                                        First name
                                     </FieldLabel>
                                     <Input
                                         id="first_name"
@@ -158,7 +158,7 @@ export default function Register() {
                                     data-invalid={isInvalidField("password")}
                                 >
                                     <FieldLabel htmlFor="password">
-                                        Jelszó
+                                        Password
                                     </FieldLabel>
                                     <Input
                                         id="password"
@@ -181,7 +181,7 @@ export default function Register() {
                                     )}
                                 >
                                     <FieldLabel htmlFor="password_confirm">
-                                        Jelszó megerősítése
+                                        Confirm password
                                     </FieldLabel>
                                     <Input
                                         id="password_confirm"
@@ -204,7 +204,7 @@ export default function Register() {
                         </FieldSet>
                         <Field orientation="horizontal">
                             <div className="text-right mt-8 w-full">
-                                <Button type="submit">Regisztráció</Button>
+                                <Button type="submit">Register</Button>
                             </div>
                         </Field>
                     </form>

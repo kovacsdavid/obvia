@@ -29,7 +29,7 @@ export function notifyApiError(result: ApiResult<unknown, unknown>): boolean {
         // null = aborted, stay silent
         toast.add({
             type: "error",
-            title: "Hiba történt",
+            title: "An error occurred",
             description: message,
         });
     }

@@ -78,7 +78,7 @@ export default function ForgottenPassword() {
                         ) {
                             toast.add({
                                 type: "success",
-                                title: "A jelszó megváltoztatása sikeresen megtörtént.",
+                                title: "The password was changed successfully.",
                             });
                         }
                     },
@@ -107,7 +107,7 @@ export default function ForgottenPassword() {
                     if (result.kind === "success" && result.status === 200) {
                         toast.add({
                             type: "success",
-                            title: "Ha a megadott e-mail cím helyes, a jelszó helyreállításához szükséges levél elküldésre került.",
+                            title: "If the email address you provided is correct, an email with password recovery instructions has been sent.",
                         });
                     }
                 },
@@ -124,17 +124,17 @@ export default function ForgottenPassword() {
             <>
                 <Card className={"max-w-lg mx-auto"}>
                     <CardHeader>
-                        <CardTitle>Add meg az új jelszót!</CardTitle>
+                        <CardTitle>Enter your new password!</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <GlobalNotification message="Ezt az űrlapot csak akkor töltsd ki, ha te kértél jelszóemlékeztetőt!" />
+                        <GlobalNotification message="Only fill in this form if you requested a password reminder!" />
                         <form
                             onSubmit={handleSubmitNewPassword}
                             className="space-y-4"
                             autoComplete={"off"}
                         >
                             <FieldErrorV2 error={newPasswordErrors?.token} />
-                            <Label htmlFor="password">Jelszó</Label>
+                            <Label htmlFor="password">Password</Label>
                             <Input
                                 id="password"
                                 type="password"
@@ -152,7 +152,7 @@ export default function ForgottenPassword() {
                             />
                             <FieldErrorV2 error={newPasswordErrors?.password} />
                             <Label htmlFor="password_confirm">
-                                Jelszó megerősítése
+                                Confirm password
                             </Label>
                             <Input
                                 id="password_confirm"
@@ -177,9 +177,7 @@ export default function ForgottenPassword() {
                             <FieldErrorV2
                                 error={newPasswordErrors?.password_confirm}
                             />
-                            <Button type="submit">
-                                Jelszó megváltoztatása
-                            </Button>
+                            <Button type="submit">Change password</Button>
                         </form>
                     </CardContent>
                 </Card>
@@ -190,10 +188,10 @@ export default function ForgottenPassword() {
             <>
                 <Card className={"max-w-lg mx-auto"}>
                     <CardHeader>
-                        <CardTitle>Elfelejtett jelszó</CardTitle>
+                        <CardTitle>Forgot password</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <GlobalNotification message="A megadott e-mail címre kapsz majd egy hivatkozást, aminek a segítségével megváltoztathatod a jelenlegi jelszavadat." />
+                        <GlobalNotification message="You will receive a link at the email address you provided, which you can use to change your current password." />
                         <form
                             onSubmit={handleSubmitForgottenPassword}
                             className="space-y-4"
@@ -216,7 +214,7 @@ export default function ForgottenPassword() {
                                 aria-invalid={!!forgottenErrors?.email}
                             />
                             <FieldErrorV2 error={forgottenErrors?.email} />
-                            <Button type="submit">Küldés</Button>
+                            <Button type="submit">Send</Button>
                         </form>
                     </CardContent>
                 </Card>

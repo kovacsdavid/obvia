@@ -88,7 +88,7 @@ export default function Address({
     errors = defaultAddressErrors,
     setErrors,
     disabled = false,
-    label = "Cím",
+    label = "Address",
 }: AddressProps) {
     const id_prefix = useId();
     const dispatch = useAppDispatch();
@@ -132,11 +132,11 @@ export default function Address({
             })
             .catch(() => {
                 if (controller.signal.aborted) return;
-                const message = "Nem sikerült betölteni az országok listáját.";
+                const message = "Failed to load the list of countries.";
                 setListError(message);
                 toast.add({
                     type: "error",
-                    title: "Hiba történt",
+                    title: "An error occurred",
                     description: message,
                 });
             });
@@ -192,7 +192,7 @@ export default function Address({
                     <FieldGroup>
                         <Field data-invalid={typeof errors?.type === "string"}>
                             <FieldLabel htmlFor={`${id_prefix}_type`}>
-                                Típus
+                                Type
                             </FieldLabel>
                             <Select
                                 value={value.type}
@@ -213,13 +213,13 @@ export default function Address({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="full_address">
-                                        Teljes cím
+                                        Full address
                                     </SelectItem>
                                     <SelectItem value="topographic_number">
-                                        Helyrajzi szám
+                                        Land registry number
                                     </SelectItem>
                                     <SelectItem value="mailbox">
-                                        Postafiók
+                                        PO box
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -233,7 +233,7 @@ export default function Address({
                             }
                         >
                             <FieldLabel htmlFor={`${id_prefix}_country_code`}>
-                                Ország
+                                Country
                             </FieldLabel>
                             {/*
                                 NOTE: it is necessary to render this select after the list is loaded
@@ -253,7 +253,7 @@ export default function Address({
                                 >
                                     <ComboboxInput
                                         id={`${id_prefix}_country_code`}
-                                        placeholder="Válassz országot"
+                                        placeholder="Select a country"
                                         aria-invalid={
                                             typeof (
                                                 errors?.country_code ??
@@ -263,7 +263,7 @@ export default function Address({
                                     />
                                     <ComboboxContent>
                                         <ComboboxEmpty>
-                                            Nincs találat.
+                                            No results.
                                         </ComboboxEmpty>
                                         <ComboboxList>
                                             {(code: string) => (
@@ -291,7 +291,7 @@ export default function Address({
                                     onClick={loadLists}
                                 >
                                     <RefreshCw />
-                                    Lista betöltése újra!
+                                    Reload list!
                                 </Button>
                             ) : null}
                         </Field>
@@ -302,7 +302,7 @@ export default function Address({
                             }
                         >
                             <FieldLabel htmlFor={`${id_prefix}_postal_code`}>
-                                Irányítószám
+                                Postal code
                             </FieldLabel>
                             <Input
                                 id={`${id_prefix}_postal_code`}
@@ -330,7 +330,7 @@ export default function Address({
                             }
                         >
                             <FieldLabel htmlFor={`${id_prefix}_settlement`}>
-                                Település
+                                Settlement
                             </FieldLabel>
                             <Input
                                 id={`${id_prefix}_settlement`}
@@ -356,7 +356,7 @@ export default function Address({
                                 }
                             >
                                 <FieldLabel htmlFor={`${id_prefix}_mailbox`}>
-                                    Postafiók
+                                    PO box
                                 </FieldLabel>
                                 <Input
                                     id={`${id_prefix}_mailbox`}
@@ -386,7 +386,7 @@ export default function Address({
                                 <FieldLabel
                                     htmlFor={`${id_prefix}_topographic_number`}
                                 >
-                                    Helyrajzi szám
+                                    Land registry number
                                 </FieldLabel>
                                 <Input
                                     id={`${id_prefix}_topographic_number`}
@@ -423,7 +423,7 @@ export default function Address({
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_name_of_public_space`}
                                     >
-                                        Közterület neve
+                                        Street name
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_name_of_public_space`}
@@ -460,7 +460,7 @@ export default function Address({
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_type_of_public_space`}
                                     >
-                                        Közterület neve
+                                        Street name
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_type_of_public_space`}
@@ -496,7 +496,7 @@ export default function Address({
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_house_number`}
                                     >
-                                        Házszám
+                                        House number
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_house_number`}
@@ -529,7 +529,7 @@ export default function Address({
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_building`}
                                     >
-                                        Épület
+                                        Building
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_building`}
@@ -559,7 +559,7 @@ export default function Address({
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_stairway`}
                                     >
-                                        Lépcsőház
+                                        Stairway
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_stairway`}
@@ -587,7 +587,7 @@ export default function Address({
                                     }
                                 >
                                     <FieldLabel htmlFor={`${id_prefix}_floor`}>
-                                        Emelet
+                                        Floor
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_floor`}
@@ -612,7 +612,7 @@ export default function Address({
                                     }
                                 >
                                     <FieldLabel htmlFor={`${id_prefix}_door`}>
-                                        Ajtó
+                                        Door
                                     </FieldLabel>
                                     <Input
                                         id={`${id_prefix}_door`}

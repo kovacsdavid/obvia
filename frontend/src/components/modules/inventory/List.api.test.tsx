@@ -107,15 +107,15 @@ async function chooseAction(name: string) {
         </MemoryRouter>,
     );
     await screen.findByText("Product A");
-    fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Menü megnyitása" }),
-        { button: 0, ctrlKey: false },
-    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Open menu" }), {
+        button: 0,
+        ctrlKey: false,
+    });
     fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 
 it("refreshes the list after deleting inventory", async () => {
-    await chooseAction("Törlés");
+    await chooseAction("Delete");
     await waitFor(() =>
         expect(
             mocks.dispatch.mock.calls.filter(
@@ -130,7 +130,7 @@ it("refreshes the list after deleting inventory", async () => {
 });
 
 it("displays successful PDF data in the popup", async () => {
-    await chooseAction("Nyomtatás");
+    await chooseAction("Print");
     await waitFor(() =>
         expect(mocks.display).toHaveBeenCalledWith(
             mocks.open.mock.results[0].value,
@@ -145,7 +145,7 @@ it.each([
     ["empty PDF", { kind: "success", data: null }],
 ])("closes the popup after %s", async (_label, result) => {
     printResult = result;
-    await chooseAction("Nyomtatás");
+    await chooseAction("Print");
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
     expect(mocks.display).not.toHaveBeenCalled();
 });
@@ -154,6 +154,6 @@ it("closes the popup if PDF display throws", async () => {
     mocks.display.mockImplementationOnce(() => {
         throw new Error("display failed");
     });
-    await chooseAction("Nyomtatás");
+    await chooseAction("Print");
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
 });

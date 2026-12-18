@@ -28,16 +28,16 @@ export default function Type({ type }: TypeProps) {
         case "natural":
             return (
                 <Badge className="bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
-                    Természetes személy
+                    Natural person
                 </Badge>
             );
         case "legal":
             return (
                 <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-                    Jogi személy
+                    Legal entity
                 </Badge>
             );
         default:
-            return <Badge variant="destructive">Ismeretlen típus</Badge>;
+            return <Badge variant="destructive">Unknown type</Badge>;
     }
 }

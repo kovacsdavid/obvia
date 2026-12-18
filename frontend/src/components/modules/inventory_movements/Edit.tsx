@@ -253,7 +253,7 @@ export default function Edit({
                 onOpenChange={setOpenNewInventoryDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Raktárkészlet létrehozása</DialogTitle>
+                    <DialogTitle>Create inventory</DialogTitle>
                     <InventoryEdit
                         showCard={false}
                         createOnly
@@ -270,7 +270,7 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Készletmozgás ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} inventory movement`}
                         </FieldLegend>
                         <FieldGroup>
                             {!routeInventoryId && (
@@ -283,7 +283,7 @@ export default function Edit({
                                         <div className="flex items-center w-full">
                                             <div className="flex flex-1 items-center">
                                                 <FieldLabel htmlFor="inventory_id">
-                                                    Raktárkészlet
+                                                    Inventory
                                                 </FieldLabel>
                                             </div>
                                             <div className="flex items-center">
@@ -349,7 +349,7 @@ export default function Edit({
 
                             <Field data-invalid={isInvalidField("quantity")}>
                                 <FieldLabel htmlFor="quantity">
-                                    Mennyiség
+                                    Quantity
                                 </FieldLabel>
                                 <Input
                                     id="quantity"
@@ -370,7 +370,7 @@ export default function Edit({
 
                             <Field data-invalid={isInvalidField("unit_price")}>
                                 <FieldLabel htmlFor="unit_price">
-                                    Egységár (nettó)
+                                    Unit price (net)
                                 </FieldLabel>
                                 <Input
                                     id="unit_price"
@@ -391,7 +391,7 @@ export default function Edit({
 
                             <Field data-invalid={isInvalidField("total_price")}>
                                 <FieldLabel htmlFor="total_price">
-                                    Összesen (nettó)
+                                    Total (net)
                                 </FieldLabel>
                                 <Input
                                     id="total_price"
@@ -404,7 +404,7 @@ export default function Edit({
                             </Field>
 
                             <Field data-invalid={isInvalidField("tax_id")}>
-                                <FieldLabel htmlFor="tax_id">Adó</FieldLabel>
+                                <FieldLabel htmlFor="tax_id">Tax</FieldLabel>
                                 <Select
                                     value={form.tax_id}
                                     onValueChange={(val) => {
@@ -435,7 +435,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("movement_type")}
                             >
                                 <FieldLabel htmlFor="movement_type">
-                                    Művelet
+                                    Operation
                                 </FieldLabel>
                                 <Select
                                     value={form.movement_type}
@@ -455,10 +455,10 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="in">
-                                            Bevétel
+                                            Receipt
                                         </SelectItem>
                                         <SelectItem value="out">
-                                            Kiadás
+                                            Issue
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -476,10 +476,10 @@ export default function Edit({
                                     navigate(-1);
                                 }}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

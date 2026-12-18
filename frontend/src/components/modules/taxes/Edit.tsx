@@ -128,14 +128,14 @@ export default function Edit({
             onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 if (
                     typeof onSuccess === "function" &&
                     typeof data !== "undefined"
                 )
                     onSuccess(data);
-                else navigate("/ado/lista");
+                else navigate("/tax/list");
             },
             onFieldErrors: setErrors,
         });
@@ -169,9 +169,9 @@ export default function Edit({
             onSuccess: () => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
-                navigate("/ado/lista");
+                navigate("/tax/list");
             },
             onFieldErrors: setErrors,
         });
@@ -259,7 +259,7 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Adók ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} tax`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field
@@ -268,7 +268,7 @@ export default function Edit({
                                 )}
                             >
                                 <FieldLabel htmlFor="is_rate_applicable">
-                                    Adókulcs alkalmazandó
+                                    Tax rate applicable
                                 </FieldLabel>
                                 <Select
                                     value={form.is_rate_applicable}
@@ -287,10 +287,10 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={"true"}>
-                                            igen
+                                            yes
                                         </SelectItem>
                                         <SelectItem value={"false"}>
-                                            nem
+                                            no
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -304,7 +304,7 @@ export default function Edit({
                                         data-invalid={isInvalidField("rate")}
                                     >
                                         <FieldLabel htmlFor="rate">
-                                            Adókulcs (%)
+                                            Tax rate (%)
                                         </FieldLabel>
                                         <Input
                                             id="rate"
@@ -327,12 +327,12 @@ export default function Edit({
                             ) : null}
                             <Field data-invalid={isInvalidField("description")}>
                                 <FieldLabel htmlFor="description">
-                                    Megnevezés
+                                    Name
                                 </FieldLabel>
                                 <Input
                                     id="description"
                                     type="text"
-                                    placeholder="ÁFA"
+                                    placeholder="VAT"
                                     value={form.description}
                                     onChange={(e) => {
                                         resetError("description");
@@ -349,7 +349,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("country_code")}
                             >
                                 <FieldLabel htmlFor="country_code">
-                                    Ország
+                                    Country
                                 </FieldLabel>
                                 <Combobox
                                     value={form.country_code}
@@ -362,14 +362,14 @@ export default function Edit({
                                 >
                                     <ComboboxInput
                                         id={"country_code"}
-                                        placeholder="Válassz országot"
+                                        placeholder="Select a country"
                                         aria-invalid={isInvalidField(
                                             "country_code",
                                         )}
                                     />
                                     <ComboboxContent>
                                         <ComboboxEmpty>
-                                            Nincs találat.
+                                            No results.
                                         </ComboboxEmpty>
                                         <ComboboxList>
                                             {(code: string) => (
@@ -389,7 +389,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("tax_category")}
                             >
                                 <FieldLabel htmlFor="tax_category">
-                                    Adó kategória
+                                    Tax category
                                 </FieldLabel>
                                 <Select
                                     value={form.tax_category}
@@ -405,86 +405,86 @@ export default function Edit({
                                             "tax_category",
                                         )}
                                     >
-                                        <SelectValue placeholder="Válasszon adó kategóriát" />
+                                        <SelectValue placeholder="Select tax category" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectGroup>
                                             <SelectLabel>
-                                                Adóköteles ügyletek
+                                                Taxable transactions
                                             </SelectLabel>
                                             <SelectItem value="AK">
-                                                Általános adókulcs
+                                                Standard tax rate
                                             </SelectItem>
                                         </SelectGroup>
                                         <SelectSeparator />
                                         <SelectGroup>
                                             <SelectLabel>
-                                                Adómentes ügyletek
+                                                Tax-exempt transactions
                                             </SelectLabel>
                                             <SelectItem value="AAM">
-                                                Alanyi adómentes (AAM)
+                                                Subjective tax exempt (AAM)
                                             </SelectItem>
                                             <SelectItem value="TAM">
-                                                Tárgyi adómentes (TAM)
+                                                Objective tax exempt (TAM)
                                             </SelectItem>
                                             <SelectItem value="KBAET">
-                                                Közösségen belüli adómentes
-                                                termékértékesítés (KBAET)
+                                                Tax-exempt intra-Community
+                                                supply of goods (KBAET)
                                             </SelectItem>
                                             <SelectItem value="KBAUK">
-                                                Új közlekedési eszköz Közösségen
-                                                belüli értékesítése (KBAUK)
+                                                Intra-Community sale of a new
+                                                means of transport (KBAUK)
                                             </SelectItem>
                                             <SelectItem value="EAM">
-                                                Adómentes termékexport (harmadik
-                                                országba) (EAM)
+                                                Tax-exempt export of goods (to a
+                                                third country) (EAM)
                                             </SelectItem>
                                             <SelectItem value="NAM">
-                                                Nemzetközi ügyletekhez
-                                                kapcsolódó adómentesség (NAM)
+                                                Tax exemption related to
+                                                international transactions (NAM)
                                             </SelectItem>
                                         </SelectGroup>
                                         <SelectSeparator />
                                         <SelectGroup>
                                             <SelectLabel>
-                                                Áfa tárgyi hatályán kívül
+                                                Outside the scope of VAT
                                             </SelectLabel>
                                             <SelectItem value="ATK">
-                                                Áfa tárgyi hatályán kívüli (ATK)
+                                                Outside the scope of VAT (ATK)
                                             </SelectItem>
                                             <SelectItem value="EUFAD37">
-                                                Másik tagállamban teljesített
-                                                szolgáltatás (37. § (1))
+                                                Service performed in another
+                                                member state (Section 37 (1))
                                                 (EUFAD37)
                                             </SelectItem>
                                             <SelectItem value="EUFADE">
-                                                Másik tagállamban teljesített,
-                                                egyéb fordítottan adózó ügylet
-                                                (EUFADE)
+                                                Other reverse-charge transaction
+                                                performed in another member
+                                                state (EUFADE)
                                             </SelectItem>
                                             <SelectItem value="EUE">
-                                                Másik tagállamban teljesített,
-                                                nem fordítottan adózó ügylet
-                                                (EUE)
+                                                Non-reverse-charge transaction
+                                                performed in another member
+                                                state (EUE)
                                             </SelectItem>
                                             <SelectItem value="HO">
-                                                Harmadik országban teljesített
-                                                ügylet (HO)
+                                                Transaction performed in a third
+                                                country (HO)
                                             </SelectItem>
                                         </SelectGroup>
                                         <SelectSeparator />
                                         <SelectGroup>
                                             <SelectLabel>
-                                                Ingyenes, ellenérték fejében
-                                                végzettnek minősülő ügylet
+                                                Free transaction treated as
+                                                performed for consideration
                                             </SelectLabel>
                                             <SelectItem value="REFUNDABLE_VAT">
-                                                Áfát a kedvezményezett megtéríti
-                                                (REFUNDABLE_VAT)
+                                                VAT reimbursed by the
+                                                beneficiary (REFUNDABLE_VAT)
                                             </SelectItem>
                                             <SelectItem value="NONREFUNDABLE_VAT">
-                                                Áfát a kedvezményezett nem
-                                                téríti meg (NONREFUNDABLE_VAT)
+                                                VAT not reimbursed by the
+                                                beneficiary (NONREFUNDABLE_VAT)
                                             </SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
@@ -493,12 +493,12 @@ export default function Edit({
                             </Field>
                             <Field data-invalid={isInvalidField("legal_text")}>
                                 <FieldLabel htmlFor="legal_text">
-                                    Jogi szöveg
+                                    Legal text
                                 </FieldLabel>
                                 <Input
                                     id="legal_text"
                                     type="text"
-                                    placeholder="Pl.: Alanyi adómenetes"
+                                    placeholder="E.g.: Subjective tax exempt"
                                     value={form.legal_text}
                                     onChange={(e) => {
                                         resetError("legal_text");
@@ -512,9 +512,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.legal_text} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -530,13 +528,13 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="active">
-                                            Aktív
+                                            Active
                                         </SelectItem>
                                         <SelectItem value="draft">
-                                            Vázlat
+                                            Draft
                                         </SelectItem>
                                         <SelectItem value="inactive">
-                                            Inaktív
+                                            Inactive
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -551,10 +549,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

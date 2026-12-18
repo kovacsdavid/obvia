@@ -109,7 +109,7 @@ export default function Edit({
             onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 if (
                     typeof onSuccess === "function" &&
@@ -117,7 +117,7 @@ export default function Edit({
                 ) {
                     onSuccess(data);
                 } else {
-                    navigate("/munkalap/lista");
+                    navigate("/worksheet/list");
                 }
             },
             onFieldErrors: setErrors,
@@ -150,9 +150,9 @@ export default function Edit({
             onSuccess: () => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
-                navigate("/munkalap/lista");
+                navigate("/worksheet/list");
             },
             onFieldErrors: setErrors,
         });
@@ -231,7 +231,7 @@ export default function Edit({
                 onOpenChange={setOpenNewCustomerDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Vevő létrehozása</DialogTitle>
+                    <DialogTitle>Create customer</DialogTitle>
                     <CustomersEdit
                         showCard={false}
                         createOnly
@@ -248,12 +248,12 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Munkalap ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} worksheet`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("description")}>
                                 <FieldLabel htmlFor="description">
-                                    Leírás
+                                    Description
                                 </FieldLabel>
                                 <Input
                                     id="description"
@@ -274,7 +274,7 @@ export default function Edit({
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
                                         <FieldLabel htmlFor="customer_id">
-                                            Vevő
+                                            Customer
                                         </FieldLabel>
                                     </div>
                                     <div className="flex items-center">
@@ -320,9 +320,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.customer_id} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -338,10 +336,10 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="open">
-                                            Nyitott
+                                            Open
                                         </SelectItem>
                                         <SelectItem value="closed">
-                                            Lezárt
+                                            Closed
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -356,10 +354,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

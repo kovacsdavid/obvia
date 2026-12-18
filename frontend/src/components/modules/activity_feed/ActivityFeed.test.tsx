@@ -136,9 +136,9 @@ describe("activity feed", () => {
             <ActivityFeed resourceId="resource-id" resourceType="worksheets" />,
         );
         await screen.findByText("Existing comment");
-        const input = screen.getByLabelText("Megjegyzés");
+        const input = screen.getByLabelText("Comment");
         fireEvent.change(input, { target: { value: "draft" } });
-        fireEvent.click(screen.getByRole("button", { name: "Küldés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
         expect(await screen.findByText("Required")).toBeInTheDocument();
         expect(screen.getByText("Bad resource")).toBeInTheDocument();
         expect(input).toHaveValue("draft");
@@ -151,9 +151,9 @@ describe("activity feed", () => {
             <ActivityFeed resourceId="resource-id" resourceType="worksheets" />,
         );
         await screen.findByText("Existing comment");
-        const input = screen.getByLabelText("Megjegyzés");
+        const input = screen.getByLabelText("Comment");
         fireEvent.change(input, { target: { value: "New comment" } });
-        fireEvent.click(screen.getByRole("button", { name: "Küldés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.post).toHaveBeenCalledWith({
             resourceId: "resource-id",
@@ -179,11 +179,11 @@ describe("activity feed", () => {
             );
             await screen.findByText("Existing comment");
             fireEvent.pointerDown(
-                screen.getByRole("button", { name: "Menü megnyitása" }),
+                screen.getByRole("button", { name: "Open menu" }),
                 { button: 0, ctrlKey: false },
             );
             fireEvent.click(
-                await screen.findByRole("menuitem", { name: "Törlés" }),
+                await screen.findByRole("menuitem", { name: "Delete" }),
             );
             await waitFor(() =>
                 expect(mocks.remove).toHaveBeenCalledWith({

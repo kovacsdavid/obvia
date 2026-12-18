@@ -114,7 +114,7 @@ describe("movement editor", () => {
                 referenceType="worksheets"
             />,
         );
-        fireEvent.change(screen.getByLabelText("Mennyiség"), {
+        fireEvent.change(screen.getByLabelText("Quantity"), {
             target: { value: "42" },
         });
         fireEvent.click(
@@ -129,7 +129,7 @@ describe("movement editor", () => {
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        expect(screen.getByLabelText("Mennyiség")).toHaveValue("42,00");
+        expect(screen.getByLabelText("Quantity")).toHaveValue("42,00");
         expect(
             mocks.dispatch.mock.calls.filter(
                 ([action]) =>
@@ -137,7 +137,7 @@ describe("movement editor", () => {
                     action.payload.list === "inventory",
             ),
         ).toHaveLength(2);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(movement));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
@@ -159,15 +159,15 @@ describe("movement editor", () => {
             body: { error: { message: "Invalid", fields } },
         };
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(
             await screen.findByText("Quantity required"),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText("Mennyiség")).toHaveAttribute(
+        expect(screen.getByLabelText("Quantity")).toHaveAttribute(
             "aria-invalid",
             "true",
         );
-        fireEvent.change(screen.getByLabelText("Mennyiség"), {
+        fireEvent.change(screen.getByLabelText("Quantity"), {
             target: { value: "2" },
         });
         expect(screen.queryByText("Quantity required")).not.toBeInTheDocument();

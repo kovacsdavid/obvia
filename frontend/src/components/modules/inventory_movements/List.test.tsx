@@ -75,10 +75,10 @@ async function openList() {
     await screen.findByText("Anna");
 }
 async function chooseAction(name: string) {
-    fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Menü megnyitása" }),
-        { button: 0, ctrlKey: false },
-    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Open menu" }), {
+        button: 0,
+        ctrlKey: false,
+    });
     fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 describe("movement list", () => {
@@ -105,7 +105,7 @@ describe("movement list", () => {
             inventoryId: "inventory-1",
             query: null,
         });
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "movement-1" });
     });
@@ -113,7 +113,7 @@ describe("movement list", () => {
         const pdf = new Uint8Array([37, 80, 68, 70]);
         mocks.print.mockResolvedValue({ kind: "success", data: pdf });
         await openList();
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() =>
             expect(mocks.update).toHaveBeenCalledWith(
                 mocks.openPopup.mock.results[0].value,
@@ -132,7 +132,7 @@ describe("movement list", () => {
     ])("closes the print window on %s", async (_label, result) => {
         mocks.print.mockImplementation(result);
         await openList();
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
         expect(mocks.update).not.toHaveBeenCalled();
     });

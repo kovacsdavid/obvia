@@ -73,29 +73,27 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Vevő</CardTitle>
+                            <CardTitle>Customer</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Típus</TableCell>
+                                        <TableCell>Type</TableCell>
                                         <TableCell>
                                             <Type type={data.customer_type} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Név</TableCell>
+                                        <TableCell>Name</TableCell>
                                         <TableCell>{data.name}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>
-                                            Kapcsolattartó neve
-                                        </TableCell>
+                                        <TableCell>Contact name</TableCell>
                                         <TableCell>
                                             {data.contact_name
                                                 ? data.contact_name
@@ -103,13 +101,13 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>E-mail cím</TableCell>
+                                        <TableCell>Email address</TableCell>
                                         <TableCell>
                                             {data.email ?? "N/A"}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Telefonszám</TableCell>
+                                        <TableCell>Phone number</TableCell>
                                         <TableCell>
                                             {data.phone_number
                                                 ? data.phone_number
@@ -117,13 +115,13 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Státusz</TableCell>
+                                        <TableCell>Status</TableCell>
                                         <TableCell>
                                             <Status status={data.status} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Számlázási cím</TableCell>
+                                        <TableCell>Billing address</TableCell>
                                         <TableCell>
                                             <AddressView
                                                 value={data.billing_address}
@@ -131,7 +129,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Levelezési cím</TableCell>
+                                        <TableCell>Mailing address</TableCell>
                                         <TableCell>
                                             <AddressView
                                                 value={data.mailing_address}
@@ -139,11 +137,11 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>{data.created_by}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -153,7 +151,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Frissítve</TableCell>
+                                        <TableCell>Updated</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -171,7 +169,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

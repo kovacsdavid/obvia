@@ -45,42 +45,42 @@ export default function Create() {
                 onSubmit={handleSubmit}
                 className="max-w-sm mx-auto space-y-4"
             >
-                <Label htmlFor="email">E-mail cím</Label>
+                <Label htmlFor="email">Email address</Label>
                 <Input
                     id="email"
                     type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                 />
-                <Label htmlFor="last_name">Vezetéknév</Label>
+                <Label htmlFor="last_name">Last name</Label>
                 <Input
                     id="last_name"
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                 />
-                <Label htmlFor="fist_name">Keresztnév</Label>
+                <Label htmlFor="fist_name">First name</Label>
                 <Input
                     id="fist_name"
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                 />
-                <Label htmlFor="phone">Telefonszám</Label>
+                <Label htmlFor="phone">Phone number</Label>
                 <Input
                     id="phone"
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                 />
-                <Label htmlFor="status">Státusz</Label>
+                <Label htmlFor="status">Status</Label>
                 <Input
                     id="status"
                     type="text"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                 />
-                <Button type="submit">Létrehozás</Button>
+                <Button type="submit">Create</Button>
             </form>
         </>
     );

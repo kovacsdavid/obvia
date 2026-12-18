@@ -51,7 +51,7 @@ function renderAuth(path: string) {
             <MemoryRouter initialEntries={[path]}>
                 <AuthProvider>
                     <Routes>
-                        <Route path="/login" element={<Login />} />
+                        <Route path="/login-form" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/forgot" element={<ForgottenPassword />} />
                         <Route
@@ -63,11 +63,11 @@ function renderAuth(path: string) {
                             element={<EmailVerification />}
                         />
                         <Route
-                            path="/bejelentkezes"
+                            path="/login"
                             element={<div>Login destination</div>}
                         />
                         <Route
-                            path="/vezerlopult"
+                            path="/dashboard"
                             element={<div>Dashboard destination</div>}
                         />
                     </Routes>
@@ -95,16 +95,16 @@ describe("auth screens", () => {
                     json({ error: { message: "totp-required" } }, 401),
                 ),
         );
-        renderAuth("/login");
+        renderAuth("/login-form");
         fireEvent.change(screen.getByLabelText("Email"), {
             target: { value: "user@example.com" },
         });
-        fireEvent.change(screen.getByLabelText("Jelszó"), {
+        fireEvent.change(screen.getByLabelText("Password"), {
             target: { value: "password" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Bejelentkezés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Login" }));
         expect(
-            await screen.findByText("Kétlépcsős azonosító kód"),
+            await screen.findByText("Two-factor authentication code"),
         ).toBeInTheDocument();
         expect(toast.add).not.toHaveBeenCalled();
     });
@@ -142,9 +142,11 @@ describe("auth screens", () => {
             )
             .mockResolvedValueOnce(json({ data }));
         vi.stubGlobal("fetch", fetchMock);
-        const store = renderAuth("/login");
-        fireEvent.click(screen.getByRole("button", { name: "Bejelentkezés" }));
-        const otp = await screen.findByLabelText("Kétlépcsős azonosító kód");
+        const store = renderAuth("/login-form");
+        fireEvent.click(screen.getByRole("button", { name: "Login" }));
+        const otp = await screen.findByLabelText(
+            "Two-factor authentication code",
+        );
         fireEvent.change(otp, { target: { value: "123456" } });
         await waitFor(() =>
             expect(store.getState().auth.login.token).toBe("fresh"),
@@ -172,13 +174,13 @@ describe("auth screens", () => {
             .mockResolvedValueOnce(json({ data: { message: "ok" } }, 201));
         vi.stubGlobal("fetch", fetchMock);
         renderAuth("/register");
-        fireEvent.click(screen.getByRole("button", { name: "Regisztráció" }));
+        fireEvent.click(screen.getByRole("button", { name: "Register" }));
         expect(await screen.findByText("Invalid email")).toBeInTheDocument();
         expect(toast.add).toHaveBeenCalledTimes(1);
         expect(toast.add).toHaveBeenCalledWith(
             expect.objectContaining({ type: "error", description: "Invalid" }),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Regisztráció" }));
+        fireEvent.click(screen.getByRole("button", { name: "Register" }));
         expect(
             await screen.findByText("Login destination"),
         ).toBeInTheDocument();
@@ -201,17 +203,17 @@ describe("auth screens", () => {
         );
         renderAuth("/forgot/12345678-1234-1234-1234-123456789012");
         fireEvent.click(
-            screen.getByRole("button", { name: "Jelszó megváltoztatása" }),
+            screen.getByRole("button", { name: "Change password" }),
         );
         expect(await screen.findByText("Invalid password")).toBeInTheDocument();
         expect(toast.add).toHaveBeenCalledTimes(1);
         fireEvent.click(
-            screen.getByRole("button", { name: "Jelszó megváltoztatása" }),
+            screen.getByRole("button", { name: "Change password" }),
         );
         await waitFor(() =>
             expect(toast.add).toHaveBeenCalledWith({
                 type: "success",
-                title: "A jelszó megváltoztatása sikeresen megtörtént.",
+                title: "The password was changed successfully.",
             }),
         );
     });
@@ -225,11 +227,11 @@ describe("auth screens", () => {
         fireEvent.change(screen.getByLabelText("E-mail"), {
             target: { value: "user@example.com" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Küldés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
         await waitFor(() =>
             expect(toast.add).toHaveBeenCalledWith({
                 type: "success",
-                title: "Ha a megadott e-mail cím helyes, a jelszó helyreállításához szükséges levél elküldésre került.",
+                title: "If the email address you provided is correct, an email with password recovery instructions has been sent.",
             }),
         );
     });
@@ -239,7 +241,7 @@ describe("auth screens", () => {
         renderAuth("/verify/token");
         await waitFor(() =>
             expect(
-                screen.getByText("Az e-mail cím megerősítése sikertelen."),
+                screen.getByText("Email address confirmation failed."),
             ).toBeInTheDocument(),
         );
         expect(toast.add).toHaveBeenCalledTimes(1);
@@ -252,9 +254,7 @@ describe("auth screens", () => {
         );
         renderAuth("/verify/token");
         expect(
-            await screen.findByText(
-                "Az e-mail cím megerősítése sikeresen megtörtént.",
-            ),
+            await screen.findByText("Email address confirmed successfully."),
         ).toBeInTheDocument();
         expect(toast.add).not.toHaveBeenCalled();
     });
@@ -274,8 +274,8 @@ describe("auth screens", () => {
                 ),
             ),
         );
-        renderAuth("/login");
-        fireEvent.click(screen.getByRole("button", { name: "Bejelentkezés" }));
+        renderAuth("/login-form");
+        fireEvent.click(screen.getByRole("button", { name: "Login" }));
         expect(await screen.findByText("Invalid email")).toBeInTheDocument();
         expect(screen.getByLabelText("Email")).toHaveAttribute(
             "aria-invalid",
@@ -308,15 +308,18 @@ describe("auth screens", () => {
                     ),
                 ),
         );
-        renderAuth("/login");
-        fireEvent.click(screen.getByRole("button", { name: "Bejelentkezés" }));
-        await screen.findByText("Kétlépcsős azonosító kód");
-        fireEvent.change(screen.getByLabelText("Kétlépcsős azonosító kód"), {
-            target: { value: "123456" },
-        });
+        renderAuth("/login-form");
+        fireEvent.click(screen.getByRole("button", { name: "Login" }));
+        await screen.findByText("Two-factor authentication code");
+        fireEvent.change(
+            screen.getByLabelText("Two-factor authentication code"),
+            {
+                target: { value: "123456" },
+            },
+        );
         expect(await screen.findByText("Invalid code")).toBeInTheDocument();
         expect(
-            screen.getByLabelText("Kétlépcsős azonosító kód"),
+            screen.getByLabelText("Two-factor authentication code"),
         ).toBeInTheDocument();
         expect(toast.add).toHaveBeenCalledTimes(1);
     });
@@ -337,7 +340,7 @@ describe("auth screens", () => {
             ),
         );
         renderAuth("/forgot");
-        fireEvent.click(screen.getByRole("button", { name: "Küldés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
         expect(await screen.findByText("Invalid address")).toBeInTheDocument();
         expect(toast.add).toHaveBeenCalledTimes(1);
     });
@@ -363,20 +366,17 @@ describe("auth screens", () => {
         );
         renderAuth("/forgot/12345678-1234-1234-1234-123456789012");
         fireEvent.click(
-            screen.getByRole("button", { name: "Jelszó megváltoztatása" }),
+            screen.getByRole("button", { name: "Change password" }),
         );
         expect(await screen.findByText("Invalid token")).toBeInTheDocument();
         expect(toast.add).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-        ["/login", "Bejelentkezés"],
-        ["/register", "Regisztráció"],
-        ["/forgot", "Küldés"],
-        [
-            "/forgot/12345678-1234-1234-1234-123456789012",
-            "Jelszó megváltoztatása",
-        ],
+        ["/login-form", "Login"],
+        ["/register", "Register"],
+        ["/forgot", "Send"],
+        ["/forgot/12345678-1234-1234-1234-123456789012", "Change password"],
     ])("notifies generic failures once on %s", async (path, button) => {
         vi.stubGlobal(
             "fetch",
@@ -430,7 +430,7 @@ describe("auth screens", () => {
             vi.fn().mockResolvedValue(json({ data: { message: "ok" } }, 200)),
         );
         renderAuth("/register");
-        fireEvent.click(screen.getByRole("button", { name: "Regisztráció" }));
+        fireEvent.click(screen.getByRole("button", { name: "Register" }));
         await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
         expect(screen.queryByText("Login destination")).not.toBeInTheDocument();
     });

@@ -140,29 +140,27 @@ export default function List() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Átadás-átvételi dokumentumok</CardTitle>
+                <CardTitle>Handover and acceptance documents</CardTitle>
             </CardHeader>
             <CardContent>
                 <ButtonGroup orientation="responsive" className="ml-auto mb-5">
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button variant="outline">
-                                Szűrő <Funnel />
+                                Filter <Funnel />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-80">
                             <div className="grid gap-4">
                                 <div className="space-y-2">
-                                    <h4 className="font-medium">Szűrő</h4>
+                                    <h4 className="font-medium">Filter</h4>
                                     <p className="text-muted-foreground text-sm">
-                                        Szűkítsd a találatok listáját
-                                        szűrőfeltételekkel!
+                                        Narrow the list of results with filter
+                                        conditions!
                                     </p>
                                 </div>
                                 <div className="grid grid-cols-3 items-center gap-4">
-                                    <Label htmlFor="display_id">
-                                        Azonosító
-                                    </Label>
+                                    <Label htmlFor="display_id">ID</Label>
                                     <Input
                                         id="display_id"
                                         value={filterValue}
@@ -186,8 +184,8 @@ export default function List() {
                         variant="outline"
                         asChild
                     >
-                        <Link to="/atadas-atvetel/letrehozas">
-                            Új <Plus color="green" />
+                        <Link to="/handover-acceptance/create">
+                            New <Plus color="green" />
                         </Link>
                     </Button>
                 </ButtonGroup>
@@ -196,19 +194,19 @@ export default function List() {
                     <TableHeader>
                         <TableRow>
                             <TableHead />
-                            <TableHead>Azonosító</TableHead>
-                            <TableHead>Vevő</TableHead>
-                            <TableHead>Gyártó</TableHead>
-                            <TableHead>Típus</TableHead>
-                            <TableHead>Azonosító</TableHead>
-                            <TableHead>Átvétel</TableHead>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Customer</TableHead>
+                            <TableHead>Manufacturer</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Acceptance</TableHead>
                             <SortableTableHead
                                 field="created_at"
                                 orderBy={orderBy}
                                 order={order}
                                 onOrderSelect={orderSelect}
                             >
-                                Létrehozva
+                                Created
                             </SortableTableHead>
                             <SortableTableHead
                                 field="updated_at"
@@ -216,7 +214,7 @@ export default function List() {
                                 order={order}
                                 onOrderSelect={orderSelect}
                             >
-                                Frissítve
+                                Updated
                             </SortableTableHead>
                         </TableRow>
                     </TableHeader>
@@ -231,7 +229,7 @@ export default function List() {
                                                 className="h-8 w-8 p-0"
                                             >
                                                 <span className="sr-only">
-                                                    Menü megnyitása
+                                                    Open menu
                                                 </span>
                                                 <MoreHorizontal />
                                             </Button>
@@ -241,20 +239,20 @@ export default function List() {
                                             align="start"
                                         >
                                             <DropdownMenuLabel>
-                                                Műveletek
+                                                Actions
                                             </DropdownMenuLabel>
                                             <Link
-                                                to={`/atadas-atvetel/reszletek/${item.id}`}
+                                                to={`/handover-acceptance/details/${item.id}`}
                                             >
                                                 <DropdownMenuItem>
-                                                    <Eye /> Részletek
+                                                    <Eye /> Details
                                                 </DropdownMenuItem>
                                             </Link>
                                             <Link
-                                                to={`/atadas-atvetel/modositas/${item.id}`}
+                                                to={`/handover-acceptance/edit/${item.id}`}
                                             >
                                                 <DropdownMenuItem>
-                                                    <Pencil /> Szerkesztés
+                                                    <Pencil /> Edit
                                                 </DropdownMenuItem>
                                             </Link>
                                             <DropdownMenuItem
@@ -263,7 +261,7 @@ export default function List() {
                                                     handlePrint(item.id)
                                                 }
                                             >
-                                                <Printer /> Nyomtatás
+                                                <Printer /> Print
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem
@@ -272,7 +270,7 @@ export default function List() {
                                                     handleDelete(item.id)
                                                 }
                                             >
-                                                <Trash /> Törlés
+                                                <Trash /> Delete
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

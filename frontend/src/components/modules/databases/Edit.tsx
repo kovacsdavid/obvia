@@ -78,7 +78,7 @@ export default function Edit({
         if (database) {
             if (await activateDatabase(database.id)) {
                 if (typeof onSuccess === "function") onSuccess(database);
-                else navigate("/adatbazis/lista");
+                else navigate("/database/list");
             }
         }
     };
@@ -93,19 +93,19 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Adatbázis ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} database`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field
                                 data-invalid={typeof errors?.name === "string"}
                             >
                                 <FieldLabel htmlFor="name">
-                                    Adatbázis neve
+                                    Database name
                                 </FieldLabel>
                                 <Input
                                     id="name"
                                     type="text"
-                                    placeholder="Példa Kft."
+                                    placeholder="Example Ltd."
                                     value={form.name}
                                     onChange={(e) => {
                                         setErrors((previous) =>
@@ -136,10 +136,10 @@ export default function Edit({
                                     navigate(-1);
                                 }}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

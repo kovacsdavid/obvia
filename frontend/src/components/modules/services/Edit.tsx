@@ -130,7 +130,7 @@ export default function Edit({
             onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 if (
                     typeof onSuccess === "function" &&
@@ -174,7 +174,7 @@ export default function Edit({
             onSuccess: () => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 navigate("/szolgaltatas/lista");
             },
@@ -260,7 +260,7 @@ export default function Edit({
         <>
             <Dialog open={openNewTaxDialog} onOpenChange={setOpenNewTaxDialog}>
                 <DialogContent>
-                    <DialogTitle>Adó létrehozása</DialogTitle>
+                    <DialogTitle>Create tax</DialogTitle>
                     <TaxesEdit
                         showCard={false}
                         createOnly
@@ -277,13 +277,11 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Szolgáltatás ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} service`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("name")}>
-                                <FieldLabel htmlFor="name">
-                                    Megnevezés
-                                </FieldLabel>
+                                <FieldLabel htmlFor="name">Name</FieldLabel>
                                 <Input
                                     id="name"
                                     type="text"
@@ -299,7 +297,7 @@ export default function Edit({
 
                             <Field data-invalid={isInvalidField("description")}>
                                 <FieldLabel htmlFor="description">
-                                    Leírás
+                                    Description
                                 </FieldLabel>
                                 <Input
                                     id="description"
@@ -321,7 +319,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("default_price")}
                             >
                                 <FieldLabel htmlFor="default_price">
-                                    Alapértelmezett ár
+                                    Default price
                                 </FieldLabel>
                                 <Input
                                     id="default_price"
@@ -347,7 +345,7 @@ export default function Edit({
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
                                         <FieldLabel htmlFor="default_tax_id">
-                                            Alapértelmezett adózás
+                                            Default taxation
                                         </FieldLabel>
                                     </div>
                                     <div className="flex items-center">
@@ -397,7 +395,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("currency_code")}
                             >
                                 <FieldLabel htmlFor="currency_code">
-                                    Alapértelmezett pénznem
+                                    Default currency
                                 </FieldLabel>
                                 <Select
                                     value={form.currency_code}
@@ -436,7 +434,7 @@ export default function Edit({
                                 )}
                             >
                                 <FieldLabel htmlFor="unit_of_measure_id">
-                                    Mértékegység
+                                    Unit of measure
                                 </FieldLabel>
                                 <Select
                                     value={form.unit_of_measure_id}
@@ -472,7 +470,7 @@ export default function Edit({
                                             },
                                         )}
                                         <SelectItem value="other">
-                                            Egyéb
+                                            Other
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -489,7 +487,7 @@ export default function Edit({
                                         )}
                                     >
                                         <FieldLabel htmlFor="new_unit_of_measure">
-                                            Egyéb mértékegység
+                                            Other unit of measure
                                         </FieldLabel>
                                         <Input
                                             id="new_unit_of_measure"
@@ -516,9 +514,7 @@ export default function Edit({
                             ) : null}
 
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -534,10 +530,10 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="active">
-                                            Aktív
+                                            Active
                                         </SelectItem>
                                         <SelectItem value="inactive">
-                                            Inaktív
+                                            Inactive
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -552,10 +548,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

@@ -20,19 +20,19 @@
 import type { ApiResult } from "@/lib/api/types";
 
 const statusMessages: Record<number, string> = {
-    400: "Hibás kérés. Kérlek, ellenőrizd a megadott adatokat!",
-    401: "A munkameneted lejárt. Kérlek, jelentkezz be újra!",
-    403: "Nincs jogosultságod ehhez a művelethez.",
-    404: "A keresett erőforrás nem található.",
-    408: "A szerver nem kapott időben választ. Kérlek, próbáld újra!",
-    409: "Ütközés történt: az adatot időközben valaki módosította.",
-    413: "A küldött adat túl nagy.",
-    415: "Nem támogatott adatformátum.",
-    422: "Kérlek, javítsd a hibásan kitöltött mezőket!",
-    500: "Belső szerverhiba. Kérlek, próbáld újra később!",
-    502: "A szerver jelenleg nem érhető el (502). Próbáld újra később!",
-    503: "A szolgáltatás átmenetileg nem elérhető. Próbáld újra később!",
-    504: "A szerver nem válaszolt időben (504). Próbáld újra később!",
+    400: "Bad request. Please check the data you entered!",
+    401: "Your session has expired. Please log in again!",
+    403: "You do not have permission to perform this action.",
+    404: "The requested resource was not found.",
+    408: "The server did not receive a response in time. Please try again!",
+    409: "Conflict: the data was modified by someone else in the meantime.",
+    413: "The submitted data is too large.",
+    415: "Unsupported data format.",
+    422: "Please correct the fields that were filled in incorrectly!",
+    500: "Internal server error. Please try again later!",
+    502: "The server is currently unavailable (502). Try again later!",
+    503: "The service is temporarily unavailable. Try again later!",
+    504: "The server did not respond in time (504). Try again later!",
 };
 
 export function getErrorMessage(
@@ -42,24 +42,24 @@ export function getErrorMessage(
         case "aborted":
             return null;
         case "timeout":
-            return "A kérés túllépte az időkorlátot. Ellenőrizd a kapcsolatot, majd próbáld újra!";
+            return "The request timed out. Check your connection and try again!";
         case "network_error":
             return result.offline
-                ? "Nincs internetkapcsolat. Csatlakozz a hálózathoz, majd próbáld újra!"
-                : "Nem sikerült kapcsolódni a szerverhez. Kérlek, próbáld újra!";
+                ? "No internet connection. Connect to a network and try again!"
+                : "Could not connect to the server. Please try again!";
         case "rate_limited":
             return result.retryAfterSeconds !== undefined
-                ? `Túl sok kérés. Kérlek, várj ${result.retryAfterSeconds} másodpercet!`
-                : "Túl sok kérés. Kérlek, várj egy kicsit, majd próbáld újra!";
+                ? `Too many requests. Please wait ${result.retryAfterSeconds} seconds!`
+                : "Too many requests. Please wait a moment and try again!";
         case "invalid_response":
-            return "A szerver váratlan formátumú választ küldött.";
+            return "The server sent a response in an unexpected format.";
         case "http_error":
             return (
                 result.body?.error.message ??
                 statusMessages[result.status] ??
                 (result.status >= 500
-                    ? `Szerverhiba (${result.status}). Próbáld újra később!`
-                    : `A kérés sikertelen (${result.status}).`)
+                    ? `Server error (${result.status}). Try again later!`
+                    : `The request failed (${result.status}).`)
             );
     }
 }

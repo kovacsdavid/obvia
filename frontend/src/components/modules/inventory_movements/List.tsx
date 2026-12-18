@@ -152,7 +152,7 @@ export default function InventoryMovementsList() {
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle>Készletmozgások</CardTitle>
+                    <CardTitle>Inventory movements</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <ButtonGroup
@@ -167,7 +167,7 @@ export default function InventoryMovementsList() {
                             <Link
                                 to={`/raktarkeszlet-mozgas/letrehozas/${routeInventoryId}`}
                             >
-                                Új <Plus color="green" />
+                                New <Plus color="green" />
                             </Link>
                         </Button>
                     </ButtonGroup>
@@ -181,7 +181,7 @@ export default function InventoryMovementsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Típus
+                                    Type
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="quantity"
@@ -189,7 +189,7 @@ export default function InventoryMovementsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Mennyiség
+                                    Quantity
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="unit_price"
@@ -197,7 +197,7 @@ export default function InventoryMovementsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Egységár
+                                    Unit price
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="total_price"
@@ -205,25 +205,25 @@ export default function InventoryMovementsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Összeg
+                                    Amount
                                 </SortableTableHead>
-                                <TableHead>Adó</TableHead>
+                                <TableHead>Tax</TableHead>
                                 <SortableTableHead
                                     field="movement_date"
                                     orderBy={orderBy}
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Mozgás dátuma
+                                    Movement date
                                 </SortableTableHead>
-                                <TableHead>Létrehozta</TableHead>
+                                <TableHead>Created by</TableHead>
                                 <SortableTableHead
                                     field="created_at"
                                     orderBy={orderBy}
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Létrehozva
+                                    Created
                                 </SortableTableHead>
                             </TableRow>
                         </TableHeader>
@@ -238,7 +238,7 @@ export default function InventoryMovementsList() {
                                                     className="h-8 w-8 p-0"
                                                 >
                                                     <span className="sr-only">
-                                                        Menü megnyitása
+                                                        Open menu
                                                     </span>
                                                     <MoreHorizontal />
                                                 </Button>
@@ -248,13 +248,13 @@ export default function InventoryMovementsList() {
                                                 align="start"
                                             >
                                                 <DropdownMenuLabel>
-                                                    Műveletek
+                                                    Actions
                                                 </DropdownMenuLabel>
                                                 <Link
                                                     to={`/raktarkeszlet-mozgas/reszletek/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
-                                                        <Eye /> Részletek
+                                                        <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <DropdownMenuItem
@@ -263,7 +263,7 @@ export default function InventoryMovementsList() {
                                                         handlePrint(item.id)
                                                     }
                                                 >
-                                                    <Printer /> Nyomtatás
+                                                    <Printer /> Print
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
@@ -272,7 +272,7 @@ export default function InventoryMovementsList() {
                                                         handleDelete(item.id)
                                                     }
                                                 >
-                                                    <Trash /> Törlés
+                                                    <Trash /> Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>

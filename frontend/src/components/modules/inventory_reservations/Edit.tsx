@@ -202,7 +202,7 @@ export default function Edit() {
                         onSuccess: () => {
                             toast.add({
                                 type: "success",
-                                title: "A mentés sikeresen megtörtént!",
+                                title: "Saved successfully!",
                             });
                             navigate(-1);
                         },
@@ -221,7 +221,7 @@ export default function Edit() {
                 onOpenChange={setOpenNewInventoryDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Raktárkészlet létrehozása</DialogTitle>
+                    <DialogTitle>Create inventory</DialogTitle>
                     <InventoryEdit
                         showCard={false}
                         createOnly
@@ -238,7 +238,7 @@ export default function Edit() {
                         autoComplete={"off"}
                     >
                         <FieldSet>
-                            <FieldLegend>Készlet foglalás</FieldLegend>
+                            <FieldLegend>Inventory reservation</FieldLegend>
                             <FieldGroup>
                                 {!routeInventoryId && (
                                     <>
@@ -250,7 +250,7 @@ export default function Edit() {
                                             <div className="flex items-center w-full">
                                                 <div className="flex flex-1 items-center">
                                                     <FieldLabel htmlFor="inventory_id">
-                                                        Raktárkészlet
+                                                        Inventory
                                                     </FieldLabel>
                                                 </div>
                                                 <div className="flex items-center">
@@ -320,7 +320,7 @@ export default function Edit() {
                                     data-invalid={isInvalidField("quantity")}
                                 >
                                     <FieldLabel htmlFor="quantity">
-                                        Mennyiség
+                                        Quantity
                                     </FieldLabel>
                                     <Input
                                         id="quantity"
@@ -347,7 +347,7 @@ export default function Edit() {
                                     )}
                                 >
                                     <FieldLabel htmlFor="reference_type">
-                                        Hivatkozás típusa
+                                        Reference type
                                     </FieldLabel>
                                     <Select
                                         value={form.reference_type ?? ""}
@@ -368,7 +368,7 @@ export default function Edit() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="worksheets">
-                                                Munkalap
+                                                Worksheet
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -383,7 +383,7 @@ export default function Edit() {
                                     )}
                                 >
                                     <FieldLabel htmlFor="reference_id">
-                                        Hivatkozás azonosító
+                                        Reference ID
                                     </FieldLabel>
                                     <Select
                                         disabled={referenceIdList.length === 0}
@@ -431,7 +431,7 @@ export default function Edit() {
                                     )}
                                 >
                                     <FieldLabel htmlFor="reserved_until">
-                                        Foglalás lejárata
+                                        Reservation expiry
                                     </FieldLabel>
                                     <Input
                                         id="reserved_until"
@@ -455,7 +455,7 @@ export default function Edit() {
 
                                 <Field data-invalid={isInvalidField("status")}>
                                     <FieldLabel htmlFor="status">
-                                        Státusz
+                                        Status
                                     </FieldLabel>
                                     <Select
                                         value={form.status}
@@ -474,16 +474,16 @@ export default function Edit() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="active">
-                                                Aktív
+                                                Active
                                             </SelectItem>
                                             <SelectItem value="fulfilled">
-                                                Teljesített
+                                                Fulfilled
                                             </SelectItem>
                                             <SelectItem value="cancelled">
-                                                Lemondott
+                                                Cancelled
                                             </SelectItem>
                                             <SelectItem value="expired">
-                                                Lejárt
+                                                Expired
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -501,10 +501,10 @@ export default function Edit() {
                                         navigate(-1);
                                     }}
                                 >
-                                    Mégse
+                                    Cancel
                                 </Button>
                                 <Button type="submit">
-                                    {id ? "Módosítás" : "Létrehozás"}
+                                    {id ? "Edit" : "Create"}
                                 </Button>
                             </div>
                         </Field>

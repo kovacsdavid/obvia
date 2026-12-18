@@ -37,19 +37,19 @@ export default function Settings() {
         <>
             <Card className={"max-w-lg mx-auto"}>
                 <CardHeader>
-                    <CardTitle>Beállítások</CardTitle>
+                    <CardTitle>Settings</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Accordion type="single" collapsible>
                         <AccordionItem value="item-1">
-                            <AccordionTrigger>Saját adatok</AccordionTrigger>
+                            <AccordionTrigger>My details</AccordionTrigger>
                             <AccordionContent>
                                 <OwnerProfile />
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="item-2">
                             <AccordionTrigger>
-                                Kétlépcsős azonosítás
+                                Two-factor authentication
                             </AccordionTrigger>
                             <AccordionContent>
                                 <MfaSettings />

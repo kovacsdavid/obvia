@@ -73,7 +73,7 @@ describe("useSelectList", () => {
 
         expect(setList).not.toHaveBeenCalled();
         expect(setError).toHaveBeenCalledWith({
-            message: "Váratlan hiba történt a feldolgozás során!",
+            message: "An unexpected error occurred during processing!",
             fields: {},
         });
     });

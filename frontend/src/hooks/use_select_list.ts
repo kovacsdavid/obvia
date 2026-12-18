@@ -52,7 +52,7 @@ export function useSelectList() {
             setError({
                 message:
                     error?.message ??
-                    "Váratlan hiba történt a feldolgozás során!",
+                    "An unexpected error occurred during processing!",
                 fields: {},
             });
         },

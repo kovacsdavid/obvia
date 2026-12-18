@@ -118,7 +118,7 @@ describe("AddressView", () => {
         );
 
         expect(
-            screen.getByText("HU1011 Budapest, Váci út 1111. A épület"),
+            screen.getByText("HU1011 Budapest, Váci út 1111. Building A"),
         ).toBeInTheDocument();
     });
 
@@ -138,7 +138,7 @@ describe("AddressView", () => {
 
         expect(
             screen.getByText(
-                "HU1011 Budapest, Váci út 1111. A épület, B lépcsőház",
+                "HU1011 Budapest, Váci út 1111. Building A, Stairway B",
             ),
         ).toBeInTheDocument();
     });
@@ -159,7 +159,7 @@ describe("AddressView", () => {
 
         expect(
             screen.getByText(
-                "HU1011 Budapest, Váci út 1111. A épület, C lépcsőház",
+                "HU1011 Budapest, Váci út 1111. Building A, Stairway C",
             ),
         ).toBeInTheDocument();
     });
@@ -180,7 +180,7 @@ describe("AddressView", () => {
 
         expect(
             screen.getByText(
-                "HU1011 Budapest, Váci út 1111. C lépcsőház, 12 ajtó",
+                "HU1011 Budapest, Váci út 1111. Stairway C, Door 12",
             ),
         ).toBeInTheDocument();
     });
@@ -199,7 +199,7 @@ describe("AddressView", () => {
         );
 
         expect(
-            screen.getByText("HU1011 Budapest, Váci út 1111. 7 ajtó"),
+            screen.getByText("HU1011 Budapest, Váci út 1111. Door 7"),
         ).toBeInTheDocument();
     });
 
@@ -221,7 +221,7 @@ describe("AddressView", () => {
 
         expect(
             screen.getByText(
-                "HU1011 Budapest, Váci út 1111. A épület, B lépcsőház, 1 emelet, 2 ajtó",
+                "HU1011 Budapest, Váci út 1111. Building A, Stairway B, Floor 1, Door 2",
             ),
         ).toBeInTheDocument();
     });

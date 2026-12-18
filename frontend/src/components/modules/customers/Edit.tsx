@@ -120,7 +120,7 @@ export default function Edit({
             onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 if (
                     typeof onSuccess === "function" &&
@@ -161,7 +161,7 @@ export default function Edit({
             onSuccess: () => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 navigate("/vevo/lista");
             },
@@ -264,14 +264,14 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Vevő ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} customer`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field
                                 data-invalid={isInvalidField("customer_type")}
                             >
                                 <FieldLabel htmlFor="customer_type">
-                                    Típus
+                                    Type
                                 </FieldLabel>
                                 <Select
                                     value={form.customer_type}
@@ -290,10 +290,10 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="natural">
-                                            Természetes személy
+                                            Natural person
                                         </SelectItem>
                                         <SelectItem value="legal">
-                                            Jogi személy
+                                            Legal entity
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -302,16 +302,16 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("name")}>
                                 <FieldLabel htmlFor="name">
                                     {form.customer_type === "legal"
-                                        ? "Jogi személy neve"
-                                        : "Név"}
+                                        ? "Legal entity name"
+                                        : "Name"}
                                 </FieldLabel>
                                 <Input
                                     id="name"
                                     type="text"
                                     placeholder={
                                         form.customer_type === "legal"
-                                            ? "Példa Kft."
-                                            : "Példa Béla"
+                                            ? "Example Ltd."
+                                            : "John Example"
                                     }
                                     value={form.name}
                                     onChange={(e) => {
@@ -330,12 +330,12 @@ export default function Edit({
                                         )}
                                     >
                                         <FieldLabel htmlFor="contact_name">
-                                            Kapcsolattartó neve
+                                            Contact name
                                         </FieldLabel>
                                         <Input
                                             id="contact_name"
                                             type="text"
-                                            placeholder="Példa Béla"
+                                            placeholder="John Example"
                                             value={form.contact_name}
                                             onChange={(e) => {
                                                 clearError("contact_name");
@@ -358,8 +358,8 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("email")}>
                                 <FieldLabel htmlFor="email">
                                     {form.customer_type === "legal"
-                                        ? "Kapcsolattartó e-mail címe"
-                                        : "E-mail cím"}
+                                        ? "Contact email address"
+                                        : "Email address"}
                                 </FieldLabel>
                                 <Input
                                     id="email"
@@ -379,8 +379,8 @@ export default function Edit({
                             >
                                 <FieldLabel htmlFor="phone_number">
                                     {form.customer_type === "legal"
-                                        ? "Kapcsolattartó telefonszáma"
-                                        : "Telefonszám"}
+                                        ? "Contact phone number"
+                                        : "Phone number"}
                                 </FieldLabel>
                                 <Input
                                     id="phone_number"
@@ -401,9 +401,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.phone_number} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -419,16 +417,16 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="active">
-                                            Aktív
+                                            Active
                                         </SelectItem>
                                         <SelectItem value="lead">
-                                            Érdeklődő
+                                            Prospect
                                         </SelectItem>
                                         <SelectItem value="prospect">
-                                            Lehetséges vevő
+                                            Lead
                                         </SelectItem>
                                         <SelectItem value="inactive">
-                                            Inaktív
+                                            Inactive
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -438,7 +436,7 @@ export default function Edit({
                     </FieldSet>
                     <div className="mt-8">
                         <Address
-                            label="Számlázási cím"
+                            label="Billing address"
                             value={form.billing_address}
                             onChange={(value) =>
                                 setFormField("billing_address", value)
@@ -464,13 +462,13 @@ export default function Edit({
                                 }
                             />
                             <FieldLabel htmlFor="need_mailing_address">
-                                Levelezési cím eltér
+                                Mailing address differs
                             </FieldLabel>
                         </Field>
                     </FieldGroup>
 
                     <Address
-                        label="Levelezési cím"
+                        label="Mailing address"
                         value={form.mailing_address}
                         onChange={(value) =>
                             setFormField("mailing_address", value)
@@ -485,10 +483,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

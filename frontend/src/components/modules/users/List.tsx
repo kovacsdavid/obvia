@@ -53,7 +53,7 @@ export default function List() {
                 <div className="flex gap-2">
                     <Link to={"/felhasznalo/letrehozas"}>
                         <Button style={{ color: "green" }} variant="outline">
-                            <Plus color="green" /> Új
+                            <Plus color="green" /> New
                         </Button>
                     </Link>
                 </div>
@@ -65,23 +65,23 @@ export default function List() {
                                 variant="outline"
                                 style={{ marginBottom: "25px" }}
                             >
-                                Szűrő <Funnel />
+                                Filter <Funnel />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-80">
                             <div className="grid gap-4">
                                 <div className="space-y-2">
                                     <h4 className="leading-none font-medium">
-                                        Szűrő
+                                        Filter
                                     </h4>
                                     <p className="text-muted-foreground text-sm">
-                                        Szűkítsd a találatok listáját
-                                        szűrőfeltételekkel!
+                                        Narrow the list of results with filter
+                                        conditions!
                                     </p>
                                 </div>
                                 <div className="grid gap-2">
                                     <div className="grid grid-cols-3 items-center gap-4">
-                                        <Label htmlFor="name">Szűrő</Label>
+                                        <Label htmlFor="name">Filter</Label>
                                         <Input
                                             id="name"
                                             defaultValue=""
@@ -99,9 +99,9 @@ export default function List() {
                 <TableHeader>
                     <TableRow>
                         <TableHead />
-                        <TableHead>Név</TableHead>
-                        <TableHead>Létrehozva</TableHead>
-                        <TableHead>Frissítve</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead>Updated</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody />

@@ -71,31 +71,31 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Adó</CardTitle>
+                            <CardTitle>Tax</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adókulcs (%)</TableCell>
+                                        <TableCell>Tax rate (%)</TableCell>
                                         <TableCell>{data.rate}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Leírás</TableCell>
+                                        <TableCell>Description</TableCell>
                                         <TableCell>
                                             {data.description}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Ország</TableCell>
+                                        <TableCell>Country</TableCell>
                                         <TableCell>{data.country}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adó kategória</TableCell>
+                                        <TableCell>Tax category</TableCell>
                                         <TableCell>
                                             <TaxCategory
                                                 taxCategory={data.tax_category}
@@ -103,21 +103,21 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Jogi szöveg</TableCell>
+                                        <TableCell>Legal text</TableCell>
                                         <TableCell>{data.legal_text}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Státusz</TableCell>
+                                        <TableCell>Status</TableCell>
                                         <TableCell>
                                             <Status status={data.status} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>{data.created_by}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -127,7 +127,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Frissítve</TableCell>
+                                        <TableCell>Updated</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -145,7 +145,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

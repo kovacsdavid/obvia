@@ -109,10 +109,10 @@ describe("database UI flows", () => {
                 <Edit onSuccess={onSuccess} />
             </MemoryRouter>,
         );
-        fireEvent.change(screen.getByLabelText("Adatbázis neve"), {
+        fireEvent.change(screen.getByLabelText("Database name"), {
             target: { value: "Company" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(database));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
@@ -141,18 +141,18 @@ describe("database UI flows", () => {
                 <Edit />
             </MemoryRouter>,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Required")).toBeInTheDocument();
-        expect(screen.getByLabelText("Adatbázis neve")).toHaveAttribute(
+        expect(screen.getByLabelText("Database name")).toHaveAttribute(
             "aria-invalid",
             "true",
         );
         expect(screen.queryByText("Invalid")).not.toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText("Adatbázis neve"), {
+        fireEvent.change(screen.getByLabelText("Database name"), {
             target: { value: "Company" },
         });
         expect(screen.queryByText("Required")).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Adatbázis neve")).toHaveAttribute(
+        expect(screen.getByLabelText("Database name")).toHaveAttribute(
             "aria-invalid",
             "false",
         );
@@ -169,7 +169,7 @@ describe("database UI flows", () => {
                 <Edit onSuccess={onSuccess} />
             </MemoryRouter>,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
                 kind: "activate",
@@ -190,13 +190,13 @@ describe("database UI flows", () => {
         );
         await screen.findByText("Company");
         fireEvent.pointerDown(
-            screen.getByRole("button", { name: "Menü megnyitása" }),
+            screen.getByRole("button", { name: "Open menu" }),
             { button: 0, ctrlKey: false },
         );
         fireEvent.click(
-            await screen.findByRole("menuitem", { name: "Törlés" }),
+            await screen.findByRole("menuitem", { name: "Delete" }),
         );
-        fireEvent.click(await screen.findByRole("button", { name: "Törlés" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
                 kind: "updateToken",

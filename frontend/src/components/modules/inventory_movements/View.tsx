@@ -73,17 +73,17 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Készletmozgás részletei</CardTitle>
+                            <CardTitle>Inventory movement details</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Raktárkészlet</TableCell>
+                                        <TableCell>Inventory</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
@@ -97,7 +97,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Típus</TableCell>
+                                        <TableCell>Type</TableCell>
                                         <TableCell>
                                             <MovementType
                                                 movementType={
@@ -107,7 +107,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Mennyiség</TableCell>
+                                        <TableCell>Quantity</TableCell>
                                         <TableCell>
                                             {parseFloat(data.quantity)
                                                 ? Math.abs(
@@ -117,19 +117,19 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Egységár</TableCell>
+                                        <TableCell>Unit price</TableCell>
                                         <TableCell>
                                             {data.unit_price ?? "N/A"}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Összeg</TableCell>
+                                        <TableCell>Amount</TableCell>
                                         <TableCell>
                                             {data.total_price ?? "N/A"}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adó</TableCell>
+                                        <TableCell>Tax</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/ado/reszletek/${data.tax_id}`}
@@ -143,7 +143,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Mozgás dátuma</TableCell>
+                                        <TableCell>Movement date</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.movement_date,
@@ -153,11 +153,11 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>{data.created_by}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -169,7 +169,7 @@ export default function View() {
                                     {data.reference_type && (
                                         <TableRow>
                                             <TableCell>
-                                                Hivatkozás típusa
+                                                Reference type
                                             </TableCell>
                                             <TableCell>
                                                 {data.reference_type}
@@ -178,9 +178,7 @@ export default function View() {
                                     )}
                                     {data.reference_id && (
                                         <TableRow>
-                                            <TableCell>
-                                                Hivatkozás azonosító
-                                            </TableCell>
+                                            <TableCell>Reference ID</TableCell>
                                             <TableCell>
                                                 {data.reference_id}
                                             </TableCell>
@@ -195,7 +193,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

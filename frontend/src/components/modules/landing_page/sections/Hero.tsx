@@ -35,21 +35,21 @@ export default function Hero() {
                 Obvia ERP
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-                Modern, nyílt forráskódú vállalatirányítási rendszer: vevők,
-                termékek, raktárak és munkalapok egy helyen, biztonságosan.
+                A modern, open-source enterprise management system: customers,
+                products, warehouses and worksheets in one place, securely.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 {isLoggedIn ? (
                     <Button asChild size="lg">
-                        <Link to="/vezerlopult">Vezérlőpult</Link>
+                        <Link to="/vezerlopult">Dashboard</Link>
                     </Button>
                 ) : (
                     <>
                         <Button asChild size="lg">
-                            <Link to="/regisztracio">Regisztráció</Link>
+                            <Link to="/regisztracio">Register</Link>
                         </Button>
                         <Button asChild size="lg" variant="outline">
-                            <Link to="/bejelentkezes">Bejelentkezés</Link>
+                            <Link to="/bejelentkezes">Login</Link>
                         </Button>
                     </>
                 )}

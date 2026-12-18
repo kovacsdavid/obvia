@@ -150,7 +150,7 @@ describe("inventory editor mode", () => {
                 payload: { uuid: parentId },
             }),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
         );
@@ -162,7 +162,7 @@ describe("inventory editor mode", () => {
 
     it("continues to create on the standalone creation route", async () => {
         render(<InventoryEdit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
         );
@@ -206,7 +206,7 @@ describe("inventory editor mode", () => {
         );
         const onSuccess = vi.fn();
         render(<InventoryEdit createOnly onSuccess={onSuccess} />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Choose a product")).toBeInTheDocument();
         expect(onSuccess).not.toHaveBeenCalled();
         expect(mocks.navigate).not.toHaveBeenCalled();
@@ -221,24 +221,22 @@ describe.each([
         mocks.id = parentId;
         const { container } = render(<Component />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Mennyiség")).toHaveValue("3,00"),
+            expect(screen.getByLabelText("Quantity")).toHaveValue("3,00"),
         );
-        fireEvent.change(screen.getByLabelText("Mennyiség"), {
+        fireEvent.change(screen.getByLabelText("Quantity"), {
             target: { value: "42" },
         });
         fireEvent.click(
             container.querySelector("button:has(svg.lucide-plus)")!,
         );
         const modal = screen.getByRole("dialog", {
-            name: "Raktárkészlet létrehozása",
+            name: "Create inventory",
         });
-        fireEvent.click(
-            within(modal).getByRole("button", { name: "Létrehozás" }),
-        );
+        fireEvent.click(within(modal).getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(
                 screen.queryByRole("dialog", {
-                    name: "Raktárkészlet létrehozása",
+                    name: "Create inventory",
                 }),
             ).not.toBeInTheDocument(),
         );
@@ -259,12 +257,12 @@ describe.each([
                     action.payload.list === "inventory",
             ),
         ).toHaveLength(2);
-        expect(screen.getByLabelText("Mennyiség")).toHaveValue("42,00");
+        expect(screen.getByLabelText("Quantity")).toHaveValue("42,00");
         expect(mocks.navigate).not.toHaveBeenCalled();
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
                 kind: `${label}/create`,
@@ -281,26 +279,26 @@ describe.each([
         mocks.id = parentId;
         const { container } = render(<Component />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Mennyiség")).toHaveValue("3,00"),
+            expect(screen.getByLabelText("Quantity")).toHaveValue("3,00"),
         );
-        fireEvent.change(screen.getByLabelText("Mennyiség"), {
+        fireEvent.change(screen.getByLabelText("Quantity"), {
             target: { value: "42" },
         });
         fireEvent.click(
             container.querySelector("button:has(svg.lucide-plus)")!,
         );
         const modal = screen.getByRole("dialog", {
-            name: "Raktárkészlet létrehozása",
+            name: "Create inventory",
         });
-        fireEvent.click(within(modal).getByRole("button", { name: "Mégse" }));
+        fireEvent.click(within(modal).getByRole("button", { name: "Cancel" }));
         await waitFor(() =>
             expect(
                 screen.queryByRole("dialog", {
-                    name: "Raktárkészlet létrehozása",
+                    name: "Create inventory",
                 }),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByLabelText("Mennyiség")).toHaveValue("42,00");
+        expect(screen.getByLabelText("Quantity")).toHaveValue("42,00");
         expect(mocks.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: "inventory/create" }),
         );

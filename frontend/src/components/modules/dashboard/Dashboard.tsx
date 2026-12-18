@@ -45,7 +45,7 @@ export default function Dashboard() {
     return (
         <Card className={"max-w-3xl mx-auto"}>
             <CardHeader>
-                <CardTitle>Vezérlőpult</CardTitle>
+                <CardTitle>Dashboard</CardTitle>
             </CardHeader>
             <CardContent className="text-center">
                 <Button
@@ -53,7 +53,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Database /> Adatbázis
+                    <Database /> Database
                 </Button>
                 <Button
                     onClick={() => navigate("/vevo/lista")}
@@ -61,7 +61,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <UsersRound /> Vevők
+                    <UsersRound /> Customers
                 </Button>
                 <Button
                     onClick={() => navigate("/raktar/lista")}
@@ -69,7 +69,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Warehouse /> Raktárak
+                    <Warehouse /> Warehouses
                 </Button>
                 <Button
                     onClick={() => navigate("/ado/lista")}
@@ -77,7 +77,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <HandCoins /> Adók
+                    <HandCoins /> Taxes
                 </Button>
                 <Button
                     onClick={() => navigate("/termek/lista")}
@@ -85,7 +85,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Package /> Termékek
+                    <Package /> Products
                 </Button>
                 <Button
                     onClick={() => navigate("/raktarkeszlet/lista")}
@@ -93,7 +93,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <Boxes /> Raktárkészlet
+                    <Boxes /> Inventory
                 </Button>
                 <Button
                     onClick={() => navigate("/szolgaltatas/lista")}
@@ -101,7 +101,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <HandPlatter /> Szolgáltatások
+                    <HandPlatter /> Services
                 </Button>
                 <Button
                     onClick={() => navigate("/feladat/lista")}
@@ -109,7 +109,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <ListTodo /> Feladatok
+                    <ListTodo /> Tasks
                 </Button>
                 <Button
                     onClick={() => navigate("/munkalap/lista")}
@@ -117,7 +117,7 @@ export default function Dashboard() {
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
-                    <NotebookText /> Munkalapok
+                    <NotebookText /> Worksheets
                 </Button>
             </CardContent>
         </Card>

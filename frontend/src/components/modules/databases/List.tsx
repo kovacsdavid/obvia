@@ -168,32 +168,32 @@ export default function List() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Teljesen biztos vagy ebben?
+                            Are you absolutely sure?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            Ezt a műveletet nem lehet visszavonni. Ez a művelet
-                            véglegesen törli a(z){" "}
+                            This action cannot be undone. This action
+                            permanently deletes the{" "}
                             <span className="font-bold">{deleteName}</span>{" "}
-                            adatbázist a szerverről.
+                            database from the server.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel
                             onClick={() => handleDeletePopupClose()}
                         >
-                            Mégsem
+                            Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => handleDelete(deleteId)}
                         >
-                            Törlés
+                            Delete
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
             <Card>
                 <CardHeader>
-                    <CardTitle>Adatbázisok</CardTitle>
+                    <CardTitle>Databases</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <ButtonGroup
@@ -203,23 +203,23 @@ export default function List() {
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button variant="outline">
-                                    Szűrő <Funnel />
+                                    Filter <Funnel />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-80" align="end">
                                 <div className="grid gap-4">
                                     <div className="space-y-2">
                                         <h4 className="leading-none font-medium">
-                                            Szűrő
+                                            Filter
                                         </h4>
                                         <p className="text-muted-foreground text-sm">
-                                            Szűkítsd a találatok listáját
-                                            szűrőfeltételekkel!
+                                            Narrow the list of results with
+                                            filter conditions!
                                         </p>
                                     </div>
                                     <div className="grid gap-2">
                                         <div className="grid grid-cols-3 items-center gap-4">
-                                            <Label htmlFor="name">Név</Label>
+                                            <Label htmlFor="name">Name</Label>
                                             <Input
                                                 id="name"
                                                 value={filterValue}
@@ -247,7 +247,7 @@ export default function List() {
                             asChild
                         >
                             <Link to={"/adatbazis/letrehozas"}>
-                                Új <Plus color="green" />
+                                New <Plus color="green" />
                             </Link>
                         </Button>
                     </ButtonGroup>
@@ -255,14 +255,14 @@ export default function List() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead />
-                                <TableHead>Aktív</TableHead>
+                                <TableHead>Active</TableHead>
                                 <SortableTableHead
                                     field="name"
                                     orderBy={orderBy}
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Név
+                                    Name
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="created_at"
@@ -270,7 +270,7 @@ export default function List() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Létrehozva
+                                    Created
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="updated_at"
@@ -278,7 +278,7 @@ export default function List() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Frissítve
+                                    Updated
                                 </SortableTableHead>
                             </TableRow>
                         </TableHeader>
@@ -293,7 +293,7 @@ export default function List() {
                                                     className="h-8 w-8 p-0"
                                                 >
                                                     <span className="sr-only">
-                                                        Menü megnyitása
+                                                        Open menu
                                                     </span>
                                                     <MoreHorizontal />
                                                 </Button>
@@ -303,14 +303,14 @@ export default function List() {
                                                 align="start"
                                             >
                                                 <DropdownMenuLabel>
-                                                    Műveletek
+                                                    Actions
                                                 </DropdownMenuLabel>
                                                 <DropdownMenuItem
                                                     onClick={() =>
                                                         handleActivate(item.id)
                                                     }
                                                 >
-                                                    <PlugZap /> Aktiválás
+                                                    <PlugZap /> Activate
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
@@ -321,7 +321,7 @@ export default function List() {
                                                         )
                                                     }
                                                 >
-                                                    <Trash /> Törlés
+                                                    <Trash /> Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>

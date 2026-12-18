@@ -145,7 +145,7 @@ describe("MFA settings", () => {
         render(<MfaSettings />);
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás bekapcsolása",
+                name: "Enable two-factor authentication",
             }),
         );
         await waitFor(() =>
@@ -166,7 +166,7 @@ describe("MFA settings", () => {
         );
         render(<MfaSettings />);
         const button = screen.getByRole("button", {
-            name: "Kétlépcsős azonosítás bekapcsolása",
+            name: "Enable two-factor authentication",
         });
         fireEvent.click(button);
         expect(button).toBeDisabled();
@@ -212,18 +212,18 @@ describe("MFA settings", () => {
         render(<MfaSettings />);
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás bekapcsolása",
+                name: "Enable two-factor authentication",
             }),
         );
         expect(await screen.findByTestId("qr")).toHaveTextContent(
             "secret=SECRET",
         );
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "123456" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(await screen.findByText("Wrong code")).toBeInTheDocument();
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+        expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
             "aria-invalid",
             "true",
         );
@@ -235,15 +235,15 @@ describe("MFA settings", () => {
             argument: { otp: "123456" },
         });
         expect(mocks.dispatch).not.toHaveBeenCalledWith(mocks.status(true));
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "654321" },
         });
         expect(screen.queryByText("Wrong code")).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+        expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
             "aria-invalid",
             "false",
         );
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(mocks.status(true)),
         );
@@ -264,13 +264,13 @@ describe("MFA settings", () => {
         render(<MfaSettings />);
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás kikapcsolása",
+                name: "Disable two-factor authentication",
             }),
         );
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "123456" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() =>
             expect(mocks.notify).toHaveBeenCalledWith({ kind: "timeout" }),
         );
@@ -280,7 +280,7 @@ describe("MFA settings", () => {
             argument: { otp: "123456" },
         });
         expect(mocks.dispatch).not.toHaveBeenCalledWith(mocks.status(false));
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(mocks.status(false)),
         );
@@ -303,39 +303,39 @@ describe("MFA settings", () => {
         render(<MfaSettings />);
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás kikapcsolása",
+                name: "Disable two-factor authentication",
             }),
         );
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "123456" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(await screen.findByText("Wrong code")).toBeInTheDocument();
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+        expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
             "aria-invalid",
             "true",
         );
         expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(failure);
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "654321" },
         });
         expect(screen.queryByText("Wrong code")).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+        expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
             "aria-invalid",
             "false",
         );
         respond("disable", failure);
-        fireEvent.click(screen.getByRole("button", { name: "Megerősítés" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(await screen.findByText("Wrong code")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "Mégse" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás kikapcsolása",
+                name: "Disable two-factor authentication",
             }),
         );
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveValue("");
+        expect(screen.getByLabelText("Confirmation code")).toHaveValue("");
         expect(screen.queryByText("Wrong code")).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+        expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
             "aria-invalid",
             "false",
         );
@@ -347,7 +347,7 @@ describe("MFA settings", () => {
         render(<MfaSettings />);
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás bekapcsolása",
+                name: "Enable two-factor authentication",
             }),
         );
         await waitFor(() =>
@@ -381,19 +381,17 @@ describe("MFA settings", () => {
             fireEvent.click(
                 screen.getByRole("button", {
                     name: enabled
-                        ? "Kétlépcsős azonosítás kikapcsolása"
-                        : "Kétlépcsős azonosítás bekapcsolása",
+                        ? "Disable two-factor authentication"
+                        : "Enable two-factor authentication",
                 }),
             );
-            await screen.findByLabelText("Megerősítő kód");
-            fireEvent.click(
-                screen.getByRole("button", { name: "Megerősítés" }),
-            );
+            await screen.findByLabelText("Confirmation code");
+            fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
             await waitFor(() =>
                 expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(failure),
             );
             expect(screen.queryByText("Invalid code")).not.toBeInTheDocument();
-            expect(screen.getByLabelText("Megerősítő kód")).toHaveAttribute(
+            expect(screen.getByLabelText("Confirmation code")).toHaveAttribute(
                 "aria-invalid",
                 "false",
             );
@@ -417,28 +415,28 @@ describe("MFA settings", () => {
         });
         render(<MfaSettings />);
         const enable = screen.getByRole("button", {
-            name: "Kétlépcsős azonosítás bekapcsolása",
+            name: "Enable two-factor authentication",
         });
         fireEvent.click(enable);
         expect(await screen.findByTestId("qr")).toHaveTextContent(
             "secret=FIRST",
         );
         fireEvent.click(
-            screen.getByRole("button", { name: "Titkos kulcs megjelenítése" }),
+            screen.getByRole("button", { name: "Show secret key" }),
         );
         expect(screen.getByText("FIRST")).toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText("Megerősítő kód"), {
+        fireEvent.change(screen.getByLabelText("Confirmation code"), {
             target: { value: "123456" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Mégse" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         fireEvent.click(enable);
         expect(await screen.findByTestId("qr")).toHaveTextContent(
             "secret=SECOND",
         );
-        expect(screen.getByLabelText("Megerősítő kód")).toHaveValue("");
+        expect(screen.getByLabelText("Confirmation code")).toHaveValue("");
         expect(screen.queryByText("FIRST")).not.toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Titkos kulcs megjelenítése" }),
+            screen.getByRole("button", { name: "Show secret key" }),
         ).toBeInTheDocument();
     });
 
@@ -451,7 +449,7 @@ describe("MFA settings", () => {
             });
             render(<MfaSettings />);
             const button = screen.getByRole("button", {
-                name: "Kétlépcsős azonosítás bekapcsolása",
+                name: "Enable two-factor authentication",
             });
             fireEvent.click(button);
             await waitFor(() => expect(button).toBeEnabled());
@@ -488,21 +486,21 @@ describe("MFA settings", () => {
             fireEvent.click(
                 screen.getByRole("button", {
                     name: enabled
-                        ? "Kétlépcsős azonosítás kikapcsolása"
-                        : "Kétlépcsős azonosítás bekapcsolása",
+                        ? "Disable two-factor authentication"
+                        : "Enable two-factor authentication",
                 }),
             );
-            const input = await screen.findByLabelText("Megerősítő kód");
+            const input = await screen.findByLabelText("Confirmation code");
             fireEvent.change(input, { target: { value: "123456" } });
             const form = input.closest("form")!;
             fireEvent.submit(form);
             fireEvent.submit(form);
             expect(mocks.dispatch).toHaveBeenCalledTimes(enabled ? 1 : 2);
             expect(
-                screen.getByRole("button", { name: "Megerősítés" }),
+                screen.getByRole("button", { name: "Confirm" }),
             ).toBeDisabled();
             expect(
-                screen.getByRole("button", { name: "Mégse" }),
+                screen.getByRole("button", { name: "Cancel" }),
             ).toBeDisabled();
             await act(async () =>
                 resolveRequest({ type: "rejected", meta: { aborted: false } }),
@@ -516,7 +514,7 @@ describe("MFA settings", () => {
             );
             expect(screen.getByRole("dialog")).toBeInTheDocument();
             expect(
-                screen.getByRole("button", { name: "Megerősítés" }),
+                screen.getByRole("button", { name: "Confirm" }),
             ).toBeEnabled();
         },
     );

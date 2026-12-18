@@ -118,8 +118,8 @@ describe.each([
     {
         label: "worksheet",
         Component: WorksheetsEdit,
-        dialog: "Munkalap létrehozása",
-        nameField: "Leírás",
+        dialog: "Create worksheet",
+        nameField: "Description",
         initial: "Existing worksheet",
         path: "/munkalap/lista",
         field: "worksheet_id",
@@ -129,8 +129,8 @@ describe.each([
     {
         label: "service",
         Component: ServicesEdit,
-        dialog: "Szolgáltatás létrehozása",
-        nameField: "Megnevezés",
+        dialog: "Create service",
+        nameField: "Name",
         initial: "Existing service",
         path: "/szolgaltatas/lista",
         field: "service_id",
@@ -154,11 +154,11 @@ describe.each([
             mocks.id = "task-id";
             const { container } = render(<TasksEdit />);
             await waitFor(() =>
-                expect(screen.getByLabelText("Leírás")).toHaveValue(
+                expect(screen.getByLabelText("Description")).toHaveValue(
                     "Original task",
                 ),
             );
-            fireEvent.change(screen.getByLabelText("Leírás"), {
+            fireEvent.change(screen.getByLabelText("Description"), {
                 target: { value: "Kept" },
             });
             fireEvent.click(
@@ -171,7 +171,7 @@ describe.each([
                 target: { value: "New" },
             });
             fireEvent.click(
-                within(modal).getByRole("button", { name: "Létrehozás" }),
+                within(modal).getByRole("button", { name: "Create" }),
             );
             await waitFor(() =>
                 expect(
@@ -196,12 +196,12 @@ describe.each([
                         action.payload.list === `${label}s`,
                 ),
             ).toHaveLength(2);
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+            expect(screen.getByLabelText("Description")).toHaveValue("Kept");
             expect(mocks.navigate).not.toHaveBeenCalled();
             await act(async () => {
                 await new Promise((resolve) => setTimeout(resolve, 0));
             });
-            fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+            fireEvent.click(screen.getByRole("button", { name: "Edit" }));
             await waitFor(() =>
                 expect(mocks.dispatch).toHaveBeenCalledWith({
                     kind: "task/update",
@@ -216,11 +216,11 @@ describe.each([
             mocks.id = "task-id";
             const { container } = render(<TasksEdit />);
             await waitFor(() =>
-                expect(screen.getByLabelText("Leírás")).toHaveValue(
+                expect(screen.getByLabelText("Description")).toHaveValue(
                     "Original task",
                 ),
             );
-            fireEvent.change(screen.getByLabelText("Leírás"), {
+            fireEvent.change(screen.getByLabelText("Description"), {
                 target: { value: "Kept" },
             });
             fireEvent.click(
@@ -230,14 +230,14 @@ describe.each([
             );
             const modal = screen.getByRole("dialog", { name: dialog });
             fireEvent.click(
-                within(modal).getByRole("button", { name: "Mégse" }),
+                within(modal).getByRole("button", { name: "Cancel" }),
             );
             await waitFor(() =>
                 expect(
                     screen.queryByRole("dialog", { name: dialog }),
                 ).not.toBeInTheDocument(),
             );
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+            expect(screen.getByLabelText("Description")).toHaveValue("Kept");
             expect(mocks.dispatch).not.toHaveBeenCalledWith(
                 expect.objectContaining({ kind: `${label}/create` }),
             );
@@ -254,7 +254,7 @@ describe.each([
                 kind: `${label}/get`,
                 payload: { uuid: "existing-id" },
             });
-            fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+            fireEvent.click(screen.getByRole("button", { name: "Edit" }));
             await waitFor(() =>
                 expect(mocks.navigate).toHaveBeenCalledWith(path),
             );
@@ -267,7 +267,7 @@ describe.each([
 
         it("preserves standalone creation", async () => {
             render(<Component />);
-            fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+            fireEvent.click(screen.getByRole("button", { name: "Create" }));
             await waitFor(() =>
                 expect(mocks.navigate).toHaveBeenCalledWith(path),
             );

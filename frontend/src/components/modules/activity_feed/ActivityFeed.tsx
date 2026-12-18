@@ -136,7 +136,7 @@ export default function ActivityFeed({
         <>
             <Card className={"max-w-5xl mx-auto mt-5"}>
                 <CardHeader>
-                    <CardTitle>Tevékenység</CardTitle>
+                    <CardTitle>Activity</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {activityFeed.length > 0 &&
@@ -177,7 +177,7 @@ export default function ActivityFeed({
                                                             className="h-8 w-8 p-0"
                                                         >
                                                             <span className="sr-only">
-                                                                Menü megnyitása
+                                                                Open menu
                                                             </span>
                                                             <MoreHorizontal />
                                                         </Button>
@@ -187,7 +187,7 @@ export default function ActivityFeed({
                                                         align="start"
                                                     >
                                                         <DropdownMenuLabel>
-                                                            Műveletek
+                                                            Actions
                                                         </DropdownMenuLabel>
                                                         <DropdownMenuItem
                                                             className={
@@ -199,7 +199,7 @@ export default function ActivityFeed({
                                                                 )
                                                             }
                                                         >
-                                                            <Trash /> Törlés
+                                                            <Trash /> Delete
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
@@ -241,7 +241,7 @@ export default function ActivityFeed({
                         className="space-y-4"
                         autoComplete={"off"}
                     >
-                        <Label htmlFor="comment">Megjegyzés</Label>
+                        <Label htmlFor="comment">Comment</Label>
                         <Textarea
                             id="comment"
                             value={newComment}
@@ -257,7 +257,7 @@ export default function ActivityFeed({
                         <FieldErrorV2 error={errors?.id} />
                         <FieldErrorV2 error={errors?.commentable_id} />
                         <FieldErrorV2 error={errors?.commentable_type} />
-                        <Button type="submit">Küldés</Button>
+                        <Button type="submit">Send</Button>
                     </form>
                 </CardContent>
             </Card>

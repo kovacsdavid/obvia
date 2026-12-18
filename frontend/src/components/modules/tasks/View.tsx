@@ -74,17 +74,17 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Feladat</CardTitle>
+                            <CardTitle>Task</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Munkalap</TableCell>
+                                        <TableCell>Worksheet</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/munkalap/reszletek/${data.worksheet_id}`}
@@ -98,7 +98,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Szolgáltatás</TableCell>
+                                        <TableCell>Service</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/szolgaltatas/reszletek/${data.service_id}`}
@@ -112,13 +112,13 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Leírás</TableCell>
+                                        <TableCell>Description</TableCell>
                                         <TableCell>
                                             {data.description ?? ""}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Pénznem</TableCell>
+                                        <TableCell>Currency</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
                                                 {data.currency_code}
@@ -126,19 +126,19 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Munkaóra</TableCell>
+                                        <TableCell>Work hours</TableCell>
                                         <TableCell>
                                             {data.quantity ?? ""}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Ár</TableCell>
+                                        <TableCell>Price</TableCell>
                                         <TableCell>
                                             {data.price ?? ""}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adó</TableCell>
+                                        <TableCell>Tax</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/ado/reszletek/${data.tax_id}`}
@@ -152,13 +152,13 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Státusz</TableCell>
+                                        <TableCell>Status</TableCell>
                                         <TableCell>
                                             <Status status={data.status} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Prioritás</TableCell>
+                                        <TableCell>Priority</TableCell>
                                         <TableCell>
                                             {data.priority ? (
                                                 <Priority
@@ -170,7 +170,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Határidő</TableCell>
+                                        <TableCell>Deadline</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.due_date ?? "",
@@ -180,14 +180,14 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>
                                             {data.created_by} (
                                             {data.created_by_id})
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -197,7 +197,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Frissítve</TableCell>
+                                        <TableCell>Updated</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -215,7 +215,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

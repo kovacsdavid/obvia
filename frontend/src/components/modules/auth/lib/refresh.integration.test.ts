@@ -122,7 +122,7 @@ describe("protected requests after refresh", () => {
         expect(authApi.get_claims).not.toHaveBeenCalled();
         expect(notifyApiError).toHaveBeenCalledExactlyOnceWith(expired);
         expect(getErrorMessage(expired)).toBe(
-            "A munkameneted lejárt. Kérlek, jelentkezz be újra!",
+            "Your session has expired. Please log in again!",
         );
     });
 

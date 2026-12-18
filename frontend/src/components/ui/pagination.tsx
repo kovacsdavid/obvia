@@ -97,7 +97,7 @@ function PaginationPrevious({
             {...props}
         >
             <ChevronLeftIcon />
-            <span className="hidden sm:block">Előző</span>
+            <span className="hidden sm:block">Previous</span>
         </PaginationLink>
     );
 }
@@ -115,7 +115,7 @@ function PaginationFirst({
         >
             <ChevronLeftIcon style={{ marginRight: "-12px" }} />
             <ChevronLeftIcon />
-            <span className="hidden sm:block">Első</span>
+            <span className="hidden sm:block">First</span>
         </PaginationLink>
     );
 }
@@ -131,7 +131,7 @@ function PaginationNext({
             className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
             {...props}
         >
-            <span className="hidden sm:block">Következő</span>
+            <span className="hidden sm:block">Next</span>
             <ChevronRightIcon />
         </PaginationLink>
     );
@@ -148,7 +148,7 @@ function PaginationLast({
             className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
             {...props}
         >
-            <span className="hidden sm:block">Utolsó</span>
+            <span className="hidden sm:block">Last</span>
             <ChevronRightIcon style={{ marginRight: "-12px" }} />
             <ChevronRightIcon />
         </PaginationLink>

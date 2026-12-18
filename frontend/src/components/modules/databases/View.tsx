@@ -67,35 +67,33 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Adatbázis</CardTitle>
+                            <CardTitle>Database</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Név</TableCell>
+                                        <TableCell>Name</TableCell>
                                         <TableCell>{data.name}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>
-                                            Adatbázis kiszolgáló
-                                        </TableCell>
+                                        <TableCell>Database server</TableCell>
                                         <TableCell>{data.db_host}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adatbázis port</TableCell>
+                                        <TableCell>Database port</TableCell>
                                         <TableCell>{data.db_port}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Adatbázis név</TableCell>
+                                        <TableCell>Database name</TableCell>
                                         <TableCell>{data.db_name}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -105,7 +103,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Frissítve</TableCell>
+                                        <TableCell>Updated</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -123,7 +121,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

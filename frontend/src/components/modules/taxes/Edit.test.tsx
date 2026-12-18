@@ -152,10 +152,10 @@ describe("tax editor mode", () => {
                     : { kind: "success", data: { data: [] } },
         }));
         render(<TaxesEdit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Required")).toBeInTheDocument();
         expect(mocks.navigate).not.toHaveBeenCalled();
-        fireEvent.change(screen.getByLabelText("Megnevezés"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "VAT" },
         });
         expect(screen.queryByText("Required")).not.toBeInTheDocument();
@@ -165,10 +165,10 @@ describe("tax editor mode", () => {
         mocks.id = "service-id";
         const onSuccess = vi.fn();
         render(<TaxesEdit createOnly onSuccess={onSuccess} />);
-        fireEvent.change(screen.getByLabelText("Megnevezés"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New tax" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(tax));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/create",
@@ -192,15 +192,13 @@ describe("tax editor mode", () => {
         mocks.id = "tax-id";
         render(<TaxesEdit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Megnevezés")).toHaveValue(
-                "Existing tax",
-            ),
+            expect(screen.getByLabelText("Name")).toHaveValue("Existing tax"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/get",
             payload: { uuid: "tax-id" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
         );
@@ -212,7 +210,7 @@ describe("tax editor mode", () => {
 
     it("continues to create on the standalone creation route", async () => {
         render(<TaxesEdit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
         );
@@ -236,9 +234,11 @@ describe.each([
         mocks.id = `${label}-id`;
         const { container } = render(<Component />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Original"),
+            expect(screen.getByLabelText("Description")).toHaveValue(
+                "Original",
+            ),
         );
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Kept" },
         });
         fireEvent.click(
@@ -246,16 +246,14 @@ describe.each([
                 buttonIndex
             ],
         );
-        const modal = screen.getByRole("dialog", { name: "Adó létrehozása" });
-        fireEvent.change(within(modal).getByLabelText("Megnevezés"), {
+        const modal = screen.getByRole("dialog", { name: "Create tax" });
+        fireEvent.change(within(modal).getByLabelText("Name"), {
             target: { value: "Created tax" },
         });
-        fireEvent.click(
-            within(modal).getByRole("button", { name: "Létrehozás" }),
-        );
+        fireEvent.click(within(modal).getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(
-                screen.queryByRole("dialog", { name: "Adó létrehozása" }),
+                screen.queryByRole("dialog", { name: "Create tax" }),
             ).not.toBeInTheDocument(),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
@@ -269,7 +267,7 @@ describe.each([
             expect.objectContaining({ kind: "tax/update" }),
         );
         expect(mocks.navigate).not.toHaveBeenCalled();
-        expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+        expect(screen.getByLabelText("Description")).toHaveValue("Kept");
         expect(
             mocks.dispatch.mock.calls.filter(
                 ([action]) =>
@@ -281,7 +279,7 @@ describe.each([
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         const input = expect.objectContaining({ [field]: "new-tax" });
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
@@ -295,9 +293,11 @@ describe.each([
         mocks.id = `${label}-id`;
         const { container } = render(<Component />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Original"),
+            expect(screen.getByLabelText("Description")).toHaveValue(
+                "Original",
+            ),
         );
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Kept" },
         });
         fireEvent.click(
@@ -305,14 +305,14 @@ describe.each([
                 buttonIndex
             ],
         );
-        const modal = screen.getByRole("dialog", { name: "Adó létrehozása" });
-        fireEvent.click(within(modal).getByRole("button", { name: "Mégse" }));
+        const modal = screen.getByRole("dialog", { name: "Create tax" });
+        fireEvent.click(within(modal).getByRole("button", { name: "Cancel" }));
         await waitFor(() =>
             expect(
-                screen.queryByRole("dialog", { name: "Adó létrehozása" }),
+                screen.queryByRole("dialog", { name: "Create tax" }),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+        expect(screen.getByLabelText("Description")).toHaveValue("Kept");
         expect(mocks.navigate).not.toHaveBeenCalled();
         expect(mocks.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: "tax/create" }),

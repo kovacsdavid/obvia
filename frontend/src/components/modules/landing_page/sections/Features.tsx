@@ -68,7 +68,7 @@ export default function Features() {
                 id="landing-features-title"
                 className="text-center text-3xl font-bold tracking-tight"
             >
-                Funkciók
+                Features
             </h2>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {LANDING_FEATURES.map((feature) => (

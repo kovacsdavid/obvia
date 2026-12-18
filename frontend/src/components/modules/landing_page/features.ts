@@ -42,77 +42,78 @@ export interface LandingFeature {
 }
 
 export const FEATURE_STATUS_LABELS: Record<LandingFeatureStatus, string> = {
-    available: "Elérhető",
-    beta: "Béta",
-    coming_soon: "Hamarosan",
+    available: "Available",
+    beta: "Beta",
+    coming_soon: "Coming soon",
 };
 
 export const LANDING_FEATURES: readonly LandingFeature[] = [
     {
         id: "multi-tenant",
-        title: "Több szervezet, külön adatbázis",
+        title: "Multiple organizations, separate databases",
         description:
-            "Minden szervezet saját, elkülönített adatbázist kap. Az adatok így biztonságosan elválnak egymástól.",
+            "Each organization gets its own isolated database, so data stays securely separated.",
         icon: Database,
     },
     {
         id: "auth",
-        title: "Biztonságos hitelesítés",
+        title: "Secure authentication",
         description:
-            "Regisztráció e-mail megerősítéssel, elfelejtett jelszó visszaállítása és kétlépcsős azonosítás (OTP).",
+            "Registration with email confirmation, forgotten password recovery and two-factor authentication (OTP).",
         icon: ShieldCheck,
     },
     {
         id: "customers",
-        title: "Vevők",
-        description: "Vevők és elérhetőségeik egy helyen, gyorsan kereshetően.",
+        title: "Customers",
+        description:
+            "Customers and their contact details in one place, quickly searchable.",
         icon: UsersRound,
     },
     {
         id: "products-services",
-        title: "Termékek és szolgáltatások",
-        description: "Kezeld termékeidet és szolgáltatásaidat egy helyen.",
+        title: "Products and services",
+        description: "Manage your products and services in one place.",
         icon: Package,
     },
     {
         id: "inventory",
-        title: "Raktárak és készletkezelés",
+        title: "Warehouses and inventory management",
         description:
-            "Több raktár, készletszintek, készletmozgások és foglalások nyomon követése.",
+            "Track multiple warehouses, stock levels, inventory movements and reservations.",
         icon: Warehouse,
     },
     {
         id: "taxes",
-        title: "Adók",
+        title: "Taxes",
         description:
-            "Országonkénti adókulcsok és adókategóriák kezelése, alapértelmezett adó beállításával.",
+            "Manage tax rates and tax categories per country, with a default tax setting.",
         icon: HandCoins,
     },
     {
         id: "tasks-worksheets",
-        title: "Feladatok és munkalapok",
+        title: "Tasks and worksheets",
         description:
-            "Munkalapok feladatokkal és a hozzájuk tartozó anyagmozgásokkal.",
+            "Worksheets with tasks and their related material movements.",
         icon: ClipboardList,
     },
     {
         id: "comments-activity",
-        title: "Megjegyzések és tevékenységnapló",
+        title: "Comments and activity log",
         description:
-            "Megjegyzések fűzése a rekordokhoz, a változások pedig visszakereshetők a tevékenységnaplóban.",
+            "Add comments to records, and look up changes in the activity log.",
         icon: MessageSquareText,
     },
     {
         id: "pdf-print",
-        title: "PDF nyomtatás",
+        title: "PDF printing",
         description:
-            "A rekordok egy kattintással nyomtatható PDF-be exportálhatók.",
+            "Records can be exported to a printable PDF with one click.",
         icon: Printer,
     },
     {
         id: "modular",
-        title: "Folyamatosan bővülő modulok",
-        description: "Új modulok folyamatosan érkeznek a rendszerbe.",
+        title: "Continuously growing modules",
+        description: "New modules keep arriving in the system.",
         icon: Boxes,
         status: "coming_soon",
     },

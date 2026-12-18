@@ -254,7 +254,7 @@ function PrivateRoute({ children }: { children: React.JSX.Element }) {
 }
 
 function RouteLoader() {
-    return <div>Betöltés...</div>;
+    return <div>Loading...</div>;
 }
 
 function createRouteElement(

@@ -231,17 +231,18 @@ impl WorksheetsRepository for PgPool {
         worksheet_user_input: &WorksheetUserInput,
         sub: Uuid,
     ) -> Result<Worksheet, RepositoryError> {
+        let mut conn = self.acquire().await?;
         let prefix: Option<String> = sqlx::query_scalar(
             "SELECT document_prefix FROM owner_profile
                 WHERE document_prefix ~ '^[A-Z0-9]{1,10}$'
                 LIMIT 1",
         )
-        .fetch_optional(self)
+        .fetch_optional(&mut *conn)
         .await?;
 
         let prefix = prefix.ok_or(RepositoryError::DocumentPrefixNotSet)?;
 
-        Ok(sqlx::query_as::<_, Worksheet>(
+        let new_worksheet_id: Uuid = sqlx::query_scalar(
             "WITH counter AS (
                  INSERT INTO document_counters (document_type, year, last_value)
                  VALUES ('worksheet', EXTRACT(YEAR FROM now())::int, 1)
@@ -251,51 +252,52 @@ impl WorksheetsRepository for PgPool {
              )
              INSERT INTO worksheets
                  (display_id, display_year, display_seq, description, customer_id,
-                  project_id, created_by_id, status)
+                  created_by_id, status)
              SELECT $1 || '-ML-' || counter.year || '-' || counter.last_value,
                     counter.year,
                     counter.last_value,
-                    $2, $3, $4, $5, $6
+                    $2, $3, $4, $5
              FROM counter
-             RETURNING *",
+             RETURNING id",
         )
         .bind(prefix)
         .bind(worksheet_user_input.description.as_str())
         .bind(worksheet_user_input.customer_id.as_uuid()?)
-        .bind(worksheet_user_input.project_id.as_uuid())
         .bind(sub)
         .bind(worksheet_user_input.status.as_str()?)
-        .fetch_one(self)
-        .await?)
+        .fetch_one(&mut *conn)
+        .await?;
+
+        get(&mut conn, new_worksheet_id).await
     }
 
     async fn update(
         &self,
         worksheet_user_input: &WorksheetUserInput,
     ) -> RepositoryResult<Worksheet> {
+        let mut conn = self.acquire().await?;
         let id = worksheet_user_input
             .id
             .as_uuid()
             .ok_or_else(|| RepositoryError::InvalidInput("id".to_string()))?;
-        Ok(sqlx::query_as::<_, Worksheet>(
+        sqlx::query(
             r#"
                 UPDATE worksheets
                 SET description = $1,
                     customer_id = $2,
-                    project_id = $3,
-                    status = $4
-                WHERE id = $5
+                    status = $3
+                WHERE id = $4
                     AND deleted_at IS NULL
-                RETURNING *
             "#,
         )
         .bind(worksheet_user_input.description.as_str())
         .bind(worksheet_user_input.customer_id.as_uuid()?)
-        .bind(worksheet_user_input.project_id.as_uuid())
         .bind(worksheet_user_input.status.as_str()?)
         .bind(id)
-        .fetch_one(self)
-        .await?)
+        .execute(&mut *conn)
+        .await?;
+
+        get(&mut conn, id).await
     }
 
     async fn delete_by_id(&self, id: Uuid) -> RepositoryResult<()> {

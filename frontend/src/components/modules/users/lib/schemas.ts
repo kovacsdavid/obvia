@@ -20,6 +20,24 @@
 import { z } from "zod";
 import { successResponseSchema } from "@/lib/api/schemas";
 
+const nullableString = z.string().nullable();
+
+export const userSchema = z.looseObject({
+    id: z.string(),
+    email: z.string(),
+    first_name: nullableString.optional(),
+    last_name: nullableString.optional(),
+    phone: nullableString.optional(),
+    status: z.string(),
+    profile_picture_url: nullableString.optional(),
+    locale: z.string(),
+    invited_by: nullableString.optional(),
+    email_verified_at: nullableString.optional(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
+});
+
 export const createUserSchema = z.looseObject({
     email: z.string(),
     lastName: z.string(),

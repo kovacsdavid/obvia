@@ -21,12 +21,12 @@ import type { z } from "zod";
 import type {
     createWorksheetResponseSchema,
     deleteWorksheetResponseSchema,
-    paginatedWorksheetResolvedListResponseSchema,
+    paginatedWorksheetFullListResponseSchema,
     updateWorksheetResponseSchema,
     worksheetErrorSchema,
-    worksheetResolvedListSchema,
-    worksheetResolvedResponseSchema,
-    worksheetResolvedSchema,
+    worksheetFullListSchema,
+    worksheetFullResponseSchema,
+    worksheetFullSchema,
     worksheetResponseSchema,
     worksheetSchema,
     worksheetUserInputSchema,
@@ -35,8 +35,8 @@ import type {
 export type WorksheetUserInput = z.infer<typeof worksheetUserInputSchema>;
 export type Worksheet = z.infer<typeof worksheetSchema>;
 export type WorksheetError = z.infer<typeof worksheetErrorSchema>;
-export type WorksheetResolved = z.infer<typeof worksheetResolvedSchema>;
-export type WorksheetResolvedList = z.infer<typeof worksheetResolvedListSchema>;
+export type WorksheetFull = z.infer<typeof worksheetFullSchema>;
+export type WorksheetFullList = z.infer<typeof worksheetFullListSchema>;
 export type CreateWorksheetResponse = z.infer<
     typeof createWorksheetResponseSchema
 >;
@@ -47,9 +47,7 @@ export type DeleteWorksheetResponse = z.infer<
     typeof deleteWorksheetResponseSchema
 >;
 export type WorksheetResponse = z.infer<typeof worksheetResponseSchema>;
-export type WorksheetResolvedResponse = z.infer<
-    typeof worksheetResolvedResponseSchema
->;
-export type PaginatedWorksheetResolvedListResponse = z.infer<
-    typeof paginatedWorksheetResolvedListResponseSchema
+export type WorksheetFullResponse = z.infer<typeof worksheetFullResponseSchema>;
+export type PaginatedWorksheetFullListResponse = z.infer<
+    typeof paginatedWorksheetFullListResponseSchema
 >;

@@ -95,9 +95,9 @@ describe("inventory movement API", () => {
             "GET",
         ],
         [
-            "get resolved",
-            () => api.get_resolved("movement-1", "token", controller.signal),
-            "/api/inventory_movements/get_resolved?uuid=movement-1",
+            "get full",
+            () => api.get_full("movement-1", "token", controller.signal),
+            "/api/inventory_movements/get_full?uuid=movement-1",
             "GET",
         ],
         [

@@ -20,7 +20,7 @@
 import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/inventory/lib/slice.ts";
+import { get_full } from "@/components/modules/inventory/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -39,7 +39,7 @@ import {
     openPopup,
     updateWindowWithPdfData,
 } from "@/lib/utils.ts";
-import type { InventoryResolved } from "@/components/modules/inventory/lib/interface.ts";
+import type { InventoryFull } from "@/components/modules/inventory/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import {
@@ -53,11 +53,12 @@ import {
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { deleteItem, print } from "@/components/modules/inventory/lib/slice.ts";
 
 export default function View() {
-    const [data, setData] = React.useState<InventoryResolved | null>(null);
+    const [data, setData] = React.useState<InventoryFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -65,8 +66,8 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] })).then((response) => {
-                if (get_resolved.fulfilled.match(response)) {
+            dispatch(get_full({ uuid: params["id"] })).then((response) => {
+                if (get_full.fulfilled.match(response)) {
                     handleApiResult(response.payload, {
                         onSuccess: ({ data }) => {
                             if (data) setData(data);
@@ -158,9 +159,9 @@ export default function View() {
                                         <TableCell>Termék</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/termek/reszletek/${data.product_id}`}
+                                                to={`/termek/reszletek/${data.product.id}`}
                                             >
-                                                {data.product}{" "}
+                                                {data.product.name}{" "}
                                                 <LinkIcon
                                                     size={15}
                                                     className="inline"
@@ -172,9 +173,9 @@ export default function View() {
                                         <TableCell>Raktár</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktar/reszletek/${data.warehouse_id}`}
+                                                to={`/raktar/reszletek/${data.warehouse.id}`}
                                             >
-                                                {data.warehouse}{" "}
+                                                {data.warehouse.name}{" "}
                                                 <LinkIcon
                                                     size={15}
                                                     className="inline"
@@ -224,11 +225,17 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Pénznem</TableCell>
-                                        <TableCell>{data.currency}</TableCell>
+                                        <TableCell>
+                                            {data.currency.code}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

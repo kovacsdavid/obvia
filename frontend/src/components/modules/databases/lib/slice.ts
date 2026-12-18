@@ -118,15 +118,14 @@ export const get = createAsyncThunk<
     { state: RootState }
 >(
     "databases/get",
-    async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
+    async ({ silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
             return { kind: "aborted" };
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await databasesApi.get_resolved(
-            uuid,
+        const result = await databasesApi.get_full(
             getState().auth.login.token,
             signal,
         );

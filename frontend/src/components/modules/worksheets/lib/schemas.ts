@@ -22,6 +22,8 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { customerFullSchema } from "@/components/modules/customers/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -50,14 +52,20 @@ export const worksheetSchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const worksheetResolvedSchema = worksheetSchema.extend({
-    customer: z.string(),
-    project: nullableString,
-    created_by: z.string(),
+export const worksheetFullSchema = z.looseObject({
+    id: z.string(),
+    display_id: z.string(),
+    customer: customerFullSchema,
+    created_by: userSchema,
+    status: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
     net_material_cost: z.string(),
     gross_material_cost: z.string(),
     net_work_cost: z.string(),
     gross_work_cost: z.string(),
+    description: nullableString.optional(),
+    deleted_at: nullableString.optional(),
 });
 
 export const worksheetErrorSchema = z.looseObject({
@@ -68,19 +76,19 @@ export const worksheetErrorSchema = z.looseObject({
     status: nullableString,
 });
 
-export const worksheetResolvedListSchema = z.array(worksheetResolvedSchema);
+export const worksheetFullListSchema = z.array(worksheetFullSchema);
 export const worksheetResponseSchema = successResponseSchema(
     worksheetSchema,
 ).refine((value) => !("error" in value));
-export const worksheetResolvedResponseSchema = successResponseSchema(
-    worksheetResolvedSchema,
+export const worksheetFullResponseSchema = successResponseSchema(
+    worksheetFullSchema,
 ).refine((value) => !("error" in value));
 export const createWorksheetResponseSchema = worksheetResponseSchema;
 export const updateWorksheetResponseSchema = worksheetResponseSchema;
 export const deleteWorksheetResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 ).refine((value) => !("error" in value));
-export const paginatedWorksheetResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(worksheetResolvedListSchema).refine(
+export const paginatedWorksheetFullListResponseSchema =
+    paginatedSuccessResponseSchema(worksheetFullListSchema).refine(
         (value) => !("error" in value),
     );

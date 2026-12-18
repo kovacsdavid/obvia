@@ -19,7 +19,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as servicesApi from "./service";
-import { isService, isServiceResolved } from "./guards";
+import { isService, isServiceFull } from "./guards";
+import { apiServiceFull } from "@/test/fixtures/api";
 
 const service = {
     id: "service-1",
@@ -36,11 +37,10 @@ const service = {
     unit_of_measure_id: "unit-1",
     extra: "preserved",
 };
-const resolved = {
-    ...service,
+const full = {
+    ...apiServiceFull,
     default_tax: null,
-    created_by: "User",
-    unit_of_measure: "hour",
+    currency: null,
 };
 const input = {
     id: null,
@@ -83,14 +83,12 @@ describe("service schemas in the API", () => {
     it("validates payloads and preserves unknown fields", async () => {
         expect(isService(service)).toBe(true);
         expect(isService({ ...service, default_price: 4 })).toBe(false);
-        expect(isServiceResolved(resolved)).toBe(true);
+        expect(isServiceFull(full)).toBe(true);
         for (const unit_of_measure of [null, undefined, 1, true, {}, []]) {
-            expect(isServiceResolved({ ...resolved, unit_of_measure })).toBe(
-                false,
-            );
+            expect(isServiceFull({ ...full, unit_of_measure })).toBe(false);
         }
-        const { unit_of_measure: _unitOfMeasure, ...missingUnit } = resolved;
-        expect(isServiceResolved(missingUnit)).toBe(false);
+        const { unit_of_measure: _unitOfMeasure, ...missingUnit } = full;
+        expect(isServiceFull(missingUnit)).toBe(false);
         const body = { meta: null, data: service, extra: true };
         respond(body);
         expect(await servicesApi.get(service.id, null)).toEqual({
@@ -123,7 +121,7 @@ describe("service schemas in the API", () => {
         });
     });
 
-    it("accepts successful create, update and resolved responses", async () => {
+    it("accepts successful create, update and full responses", async () => {
         for (const operation of ["create", "update"] as const) {
             respond({ data: service });
             expect(await servicesApi[operation](input, null)).toMatchObject({
@@ -131,14 +129,14 @@ describe("service schemas in the API", () => {
                 data: { data: service },
             });
         }
-        respond({ data: resolved });
-        expect(await servicesApi.get_resolved(service.id, null)).toMatchObject({
+        respond({ data: full });
+        expect(await servicesApi.get_full(service.id, null)).toMatchObject({
             kind: "success",
-            data: { data: resolved },
+            data: { data: full },
         });
         for (const unit_of_measure of [null, 1, true, {}, []]) {
-            respond({ data: { ...resolved, unit_of_measure } });
-            expect(await servicesApi.get_resolved(service.id, null)).toEqual({
+            respond({ data: { ...full, unit_of_measure } });
+            expect(await servicesApi.get_full(service.id, null)).toEqual({
                 kind: "invalid_response",
                 status: 200,
             });
@@ -153,9 +151,9 @@ describe("service schemas in the API", () => {
         });
     });
 
-    it("requires valid pagination metadata and resolved records", async () => {
+    it("requires valid pagination metadata and full records", async () => {
         const meta = { page: 1, limit: 25, total: 1, extra: true };
-        const body = { meta, data: [resolved], extra: true };
+        const body = { meta, data: [full], extra: true };
         respond(body);
         expect(await servicesApi.list(null, null)).toEqual({
             kind: "success",
@@ -166,8 +164,8 @@ describe("service schemas in the API", () => {
             { data: [] },
             { meta: null, data: [] },
             { meta: { ...meta, total: "1" }, data: [] },
-            { meta, data: [{ ...resolved, default_tax: 1 }] },
-            { meta, data: [{ ...resolved, unit_of_measure: 1 }] },
+            { meta, data: [{ ...full, default_tax: 1 }] },
+            { meta, data: [{ ...full, unit_of_measure: 1 }] },
         ]) {
             respond(invalid);
             expect(await servicesApi.list(null, null)).toMatchObject({

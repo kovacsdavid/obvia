@@ -29,7 +29,7 @@ vi.mock("./service", () => ({
     update: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     select_list: vi.fn(),
     print: vi.fn(),
@@ -100,10 +100,10 @@ const cases = [
             dispatch(products.get({ uuid: "id", silent })),
     },
     {
-        api: productsApi.get_resolved,
+        api: productsApi.get_full,
         argument: "id",
         run: (dispatch: Dispatch, silent: boolean) =>
-            dispatch(products.get_resolved({ uuid: "id", silent })),
+            dispatch(products.get_full({ uuid: "id", silent })),
     },
     {
         api: productsApi.deleteItem,
@@ -129,7 +129,12 @@ const cases = [
 describe("product thunks", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        cases.forEach(({ api }) => vi.mocked(api).mockResolvedValue(result));
+        cases.forEach(({ api }) => {
+            const apiMock = api as unknown as {
+                mockResolvedValue(value: unknown): unknown;
+            };
+            apiMock.mockResolvedValue(result);
+        });
     });
     it.each(cases)(
         "refreshes and forwards token and signal for $argument",

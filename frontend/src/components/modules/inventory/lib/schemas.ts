@@ -22,6 +22,10 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { currencySchema } from "@/components/modules/currencies/lib/schemas";
+import { productFullSchema } from "@/components/modules/products/lib/schemas";
+import { warehouseFullSchema } from "@/components/modules/warehouses/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -66,21 +70,30 @@ export const inventorySchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const inventoryResolvedSchema = inventorySchema.extend({
-    product: z.string(),
-    warehouse: z.string(),
-    currency: z.string(),
-    created_by: z.string(),
+export const inventoryFullSchema = z.looseObject({
+    id: z.string(),
+    product: productFullSchema,
+    warehouse: warehouseFullSchema,
+    quantity_on_hand: z.string(),
+    quantity_reserved: z.string(),
+    quantity_available: z.string(),
+    currency: currencySchema,
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    minimum_stock: nullableString.optional(),
+    maximum_stock: nullableString.optional(),
+    deleted_at: nullableString.optional(),
 });
-export const inventoryResolvedListSchema = z.array(inventoryResolvedSchema);
+export const inventoryFullListSchema = z.array(inventoryFullSchema);
 export const inventoryResponseSchema = successResponseSchema(inventorySchema);
-export const inventoryResolvedResponseSchema = successResponseSchema(
-    inventoryResolvedSchema,
-);
+export const inventoryFullResponseSchema =
+    successResponseSchema(inventoryFullSchema);
 export const createInventoryResponseSchema = inventoryResponseSchema;
 export const updateInventoryResponseSchema = inventoryResponseSchema;
 export const deleteInventoryResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const paginatedInventoryResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(inventoryResolvedListSchema);
+export const paginatedInventoryFullListResponseSchema =
+    paginatedSuccessResponseSchema(inventoryFullListSchema);

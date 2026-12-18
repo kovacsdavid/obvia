@@ -21,12 +21,12 @@ import type { z } from "zod";
 import type {
     createWarehouseResponseSchema,
     deleteWarehouseResponseSchema,
-    paginatedWarehouseResolvedListResponseSchema,
+    paginatedWarehouseFullListResponseSchema,
     updateWarehouseResponseSchema,
     warehouseErrorSchema,
-    warehouseResolvedListSchema,
-    warehouseResolvedResponseSchema,
-    warehouseResolvedSchema,
+    warehouseFullListSchema,
+    warehouseFullResponseSchema,
+    warehouseFullSchema,
     warehouseResponseSchema,
     warehouseSchema,
     warehouseUserInputSchema,
@@ -35,7 +35,7 @@ import type {
 export type WarehouseUserInput = z.infer<typeof warehouseUserInputSchema>;
 export type WarehouseError = z.infer<typeof warehouseErrorSchema>;
 export type Warehouse = z.infer<typeof warehouseSchema>;
-export type WarehouseResolved = z.infer<typeof warehouseResolvedSchema>;
+export type WarehouseFull = z.infer<typeof warehouseFullSchema>;
 export type CreateWarehouseResponse = z.infer<
     typeof createWarehouseResponseSchema
 >;
@@ -46,10 +46,8 @@ export type DeleteWarehouseResponse = z.infer<
     typeof deleteWarehouseResponseSchema
 >;
 export type WarehouseResponse = z.infer<typeof warehouseResponseSchema>;
-export type WarehouseResolvedResponse = z.infer<
-    typeof warehouseResolvedResponseSchema
->;
-export type WarehouseResolvedList = z.infer<typeof warehouseResolvedListSchema>;
-export type PaginatedWarehouseResolvedListResponse = z.infer<
-    typeof paginatedWarehouseResolvedListResponseSchema
+export type WarehouseFullResponse = z.infer<typeof warehouseFullResponseSchema>;
+export type WarehouseFullList = z.infer<typeof warehouseFullListSchema>;
+export type PaginatedWarehouseFullListResponse = z.infer<
+    typeof paginatedWarehouseFullListResponseSchema
 >;

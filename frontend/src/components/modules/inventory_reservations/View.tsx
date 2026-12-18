@@ -20,7 +20,7 @@
 import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/inventory_reservations/lib/slice.ts";
+import { get_full } from "@/components/modules/inventory_reservations/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
 import { formatDateLocal } from "@/lib/utils.ts";
-import type { InventoryReservationResolved } from "@/components/modules/inventory_reservations/lib/interface.ts";
+import type { InventoryReservationFull } from "@/components/modules/inventory_reservations/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { Link } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
@@ -43,10 +43,11 @@ import Status from "./Status";
 import ReferenceType from "./ReferenceType";
 import ReferenceId from "./ReferenceId";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function View() {
-    const [data, setData] = React.useState<InventoryReservationResolved | null>(
+    const [data, setData] = React.useState<InventoryReservationFull | null>(
         null,
     );
     const dispatch = useAppDispatch();
@@ -56,7 +57,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) =>
                     handleApiResult(result, {
@@ -88,9 +89,9 @@ export default function View() {
                                         <TableCell>Raktárkészlet</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
+                                                to={`/raktarkeszlet/reszletek/${data.inventory.id}`}
                                             >
-                                                {data.inventory_id}{" "}
+                                                {data.inventory.id}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -110,7 +111,8 @@ export default function View() {
                                             <TableCell>
                                                 <ReferenceType
                                                     reference_type={
-                                                        data.reference_type
+                                                        data.reference_type ??
+                                                        null
                                                     }
                                                 />
                                             </TableCell>
@@ -127,7 +129,8 @@ export default function View() {
                                                         data.reference_id
                                                     }
                                                     reference_type={
-                                                        data.reference_type
+                                                        data.reference_type ??
+                                                        null
                                                     }
                                                 />
                                             </TableCell>
@@ -155,7 +158,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

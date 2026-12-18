@@ -86,8 +86,8 @@ describe("database API", () => {
         ],
         [
             "get",
-            () => api.get_resolved("tenant", "token", controller.signal),
-            "/api/tenants/get_resolved?uuid=tenant",
+            () => api.get_full("token", controller.signal),
+            "/api/tenants/get_full",
             "GET",
             undefined,
         ],
@@ -151,13 +151,13 @@ describe("database API", () => {
         fetchMock.mockResolvedValueOnce(
             Response.json({ data: { ...database, extra: true } }),
         );
-        expect(await api.get_resolved("tenant", null)).toMatchObject({
+        expect(await api.get_full(null)).toMatchObject({
             kind: "success",
         });
         fetchMock.mockResolvedValueOnce(
             Response.json({ data: { ...database, deleted_at: 4 } }),
         );
-        expect(await api.get_resolved("tenant", null)).toEqual({
+        expect(await api.get_full(null)).toEqual({
             kind: "invalid_response",
             status: 200,
         });
@@ -211,7 +211,7 @@ describe("database API", () => {
         fetchMock.mockResolvedValueOnce(
             Response.json({ data: database, error: { message: "error" } }),
         );
-        expect(await api.get_resolved("tenant", null)).toEqual({
+        expect(await api.get_full(null)).toEqual({
             kind: "invalid_response",
             status: 200,
         });

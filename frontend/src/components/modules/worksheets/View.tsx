@@ -20,7 +20,7 @@
 import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/worksheets/lib/slice.ts";
+import { get_full } from "@/components/modules/worksheets/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -40,12 +40,13 @@ import {
     openPopup,
     updateWindowWithPdfData,
 } from "@/lib/utils.ts";
-import type { WorksheetResolved } from "@/components/modules/worksheets/lib/interface.ts";
+import type { WorksheetFull } from "@/components/modules/worksheets/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { Pencil, Plus, Printer, Trash } from "lucide-react";
 import { Link as LinkIcon } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "@/components/modules/worksheets/Status";
@@ -55,7 +56,7 @@ import {
 } from "@/components/modules/worksheets/lib/slice.ts";
 
 export default function View() {
-    const [data, setData] = React.useState<WorksheetResolved | null>(null);
+    const [data, setData] = React.useState<WorksheetFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -168,9 +169,9 @@ export default function View() {
                                         <TableCell>Vevő</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/vevo/reszletek/${data.customer_id}`}
+                                                to={`/vevo/reszletek/${data.customer.id}`}
                                             >
-                                                {data.customer}{" "}
+                                                {data.customer.name}{" "}
                                                 <LinkIcon
                                                     size={15}
                                                     className="inline"
@@ -218,7 +219,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

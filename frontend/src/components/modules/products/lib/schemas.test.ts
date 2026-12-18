@@ -19,7 +19,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as productsApi from "./service";
-import { isProduct, isProductResolved } from "./guards";
+import { isProduct, isProductFull } from "./guards";
+import { apiProductFull } from "@/test/fixtures/api";
 
 const product = {
     id: "product-1",
@@ -33,7 +34,7 @@ const product = {
     deleted_at: null,
     extra: "preserved",
 };
-const resolved = { ...product, unit_of_measure: "box", created_by: "User" };
+const full = apiProductFull;
 const input = {
     id: null,
     name: "Product",
@@ -69,10 +70,8 @@ describe("product schemas in the API", () => {
     it("validates payloads and preserves unknown fields", async () => {
         expect(isProduct(product)).toBe(true);
         expect(isProduct({ ...product, description: 4 })).toBe(false);
-        expect(isProductResolved(resolved)).toBe(true);
-        expect(isProductResolved({ ...resolved, unit_of_measure: null })).toBe(
-            false,
-        );
+        expect(isProductFull(full)).toBe(true);
+        expect(isProductFull({ ...full, unit_of_measure: null })).toBe(false);
         const body = { meta: null, data: product, extra: true };
         respond(body);
         expect(await productsApi.get(product.id, null)).toEqual({
@@ -105,7 +104,7 @@ describe("product schemas in the API", () => {
         });
     });
 
-    it("accepts successful create, update and resolved responses", async () => {
+    it("accepts successful create, update and full responses", async () => {
         for (const operation of ["create", "update"] as const) {
             respond({ data: product });
             expect(await productsApi[operation](input, null)).toMatchObject({
@@ -113,10 +112,10 @@ describe("product schemas in the API", () => {
                 data: { data: product },
             });
         }
-        respond({ data: resolved });
-        expect(await productsApi.get_resolved(product.id, null)).toMatchObject({
+        respond({ data: full });
+        expect(await productsApi.get_full(product.id, null)).toMatchObject({
             kind: "success",
-            data: { data: resolved },
+            data: { data: full },
         });
         vi.stubGlobal(
             "fetch",
@@ -128,9 +127,9 @@ describe("product schemas in the API", () => {
         });
     });
 
-    it("requires valid pagination metadata and resolved records", async () => {
+    it("requires valid pagination metadata and full records", async () => {
         const meta = { page: 1, limit: 25, total: 1, extra: true };
-        const body = { meta, data: [resolved], extra: true };
+        const body = { meta, data: [full], extra: true };
         respond(body);
         expect(await productsApi.list(null, null)).toEqual({
             kind: "success",
@@ -141,7 +140,7 @@ describe("product schemas in the API", () => {
             { data: [] },
             { meta: null, data: [] },
             { meta: { ...meta, total: "1" }, data: [] },
-            { meta, data: [{ ...resolved, created_by: null }] },
+            { meta, data: [{ ...full, created_by: null }] },
         ]) {
             respond(invalid);
             expect(await productsApi.list(null, null)).toMatchObject({

@@ -21,10 +21,10 @@ import type {
     CreateInventoryMovementResponse,
     DeleteInventoryMovementResponse,
     InventoryMovementError,
-    InventoryMovementResolvedResponse,
+    InventoryMovementFullResponse,
     InventoryMovementResponse,
     InventoryMovementUserInput,
-    PaginatedInventoryMovementResolvedListResponse,
+    PaginatedInventoryMovementFullListResponse,
 } from "@/components/modules/inventory_movements/lib/interface.ts";
 import {
     isSelectOptionListResponse,
@@ -34,9 +34,9 @@ import {
     isCreateInventoryMovementResponse,
     isDeleteInventoryMovementResponse,
     isInventoryMovementError,
-    isInventoryMovementResolvedResponse,
+    isInventoryMovementFullResponse,
     isInventoryMovementResponse,
-    isPaginatedInventoryMovementResolvedListResponse,
+    isPaginatedInventoryMovementFullListResponse,
 } from "@/components/modules/inventory_movements/lib/guards.ts";
 import { apiRequest } from "@/lib/api/request";
 import type { ApiResult } from "@/lib/api/types";
@@ -60,7 +60,7 @@ export async function list(
     params: { inventoryId: string; query: string | null },
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedInventoryMovementResolvedListResponse>> {
+): Promise<ApiResult<PaginatedInventoryMovementFullListResponse>> {
     const uri =
         params.query === null
             ? `/api/inventory_movements/list?inventory_id=${params.inventoryId}`
@@ -69,7 +69,7 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedInventoryMovementResolvedListResponse,
+        guard: isPaginatedInventoryMovementFullListResponse,
     });
 }
 
@@ -86,16 +86,16 @@ export async function get(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<InventoryMovementResolvedResponse>> {
-    return apiRequest(`/api/inventory_movements/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<InventoryMovementFullResponse>> {
+    return apiRequest(`/api/inventory_movements/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isInventoryMovementResolvedResponse,
+        guard: isInventoryMovementFullResponse,
     });
 }
 

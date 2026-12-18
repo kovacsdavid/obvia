@@ -22,14 +22,15 @@ import * as api from "./service";
 import {
     isCreateTaskResponse,
     isDeleteTaskResponse,
-    isPaginatedTaskResolvedListResponse,
+    isPaginatedTaskFullListResponse,
     isTaskErrors,
-    isTaskResolved,
-    isTaskResolvedResponse,
+    isTaskFull,
+    isTaskFullResponse,
     isTaskResponse,
     isUpdateTaskResponse,
 } from "./guards";
 import type { TaskUserInput } from "./interface";
+import { apiTaskFull } from "@/test/fixtures/api";
 
 const task = {
     id: "task",
@@ -48,13 +49,7 @@ const task = {
     deleted_at: null,
     description: null,
 };
-const resolved = {
-    ...task,
-    worksheet: "Worksheet",
-    service: "Service",
-    tax: "Tax",
-    created_by: "User",
-};
+const full = apiTaskFull;
 const fields = {
     id: null,
     worksheet_id: null,
@@ -89,9 +84,9 @@ const json = (data: unknown, status = 200) =>
     });
 
 describe("task guards", () => {
-    it("checks resolved fields, error fields, and success envelopes", () => {
-        expect(isTaskResolved({ ...resolved, extra: true })).toBe(true);
-        expect(isTaskResolved({ ...resolved, tax: null })).toBe(false);
+    it("checks full fields, error fields, and success envelopes", () => {
+        expect(isTaskFull({ ...full, extra: true })).toBe(true);
+        expect(isTaskFull({ ...full, tax: null })).toBe(false);
         expect(isTaskErrors(fields)).toBe(true);
         expect(isTaskErrors({ ...fields, price: undefined })).toBe(false);
         expect(isTaskResponse({ data: task, meta: { arbitrary: true } })).toBe(
@@ -102,23 +97,21 @@ describe("task guards", () => {
             true,
         );
         expect(isDeleteTaskResponse({ data: {} })).toBe(false);
-        expect(
-            isPaginatedTaskResolvedListResponse({ meta, data: [resolved] }),
-        ).toBe(true);
-        expect(isPaginatedTaskResolvedListResponse({ meta, data: [] })).toBe(
+        expect(isPaginatedTaskFullListResponse({ meta, data: [full] })).toBe(
             true,
         );
-        expect(isPaginatedTaskResolvedListResponse({ data: [] })).toBe(false);
-        expect(
-            isPaginatedTaskResolvedListResponse({ meta, data: [task] }),
-        ).toBe(false);
+        expect(isPaginatedTaskFullListResponse({ meta, data: [] })).toBe(true);
+        expect(isPaginatedTaskFullListResponse({ data: [] })).toBe(false);
+        expect(isPaginatedTaskFullListResponse({ meta, data: [task] })).toBe(
+            false,
+        );
     });
 
     it.each([
         ["create", isCreateTaskResponse, task],
         ["update", isUpdateTaskResponse, task],
         ["get", isTaskResponse, task],
-        ["get resolved", isTaskResolvedResponse, resolved],
+        ["get full", isTaskFullResponse, full],
         ["delete", isDeleteTaskResponse, { message: "Deleted" }],
     ])("validates %s metadata", (_name, guard, data) => {
         expect(guard({ data })).toBe(true);
@@ -131,7 +124,7 @@ describe("task guards", () => {
     it("requires valid pagination metadata", () => {
         for (const invalidMeta of [null, {}, { ...meta, page: "1" }]) {
             expect(
-                isPaginatedTaskResolvedListResponse({
+                isPaginatedTaskFullListResponse({
                     data: [],
                     meta: invalidMeta,
                 }),
@@ -152,7 +145,7 @@ describe("task service", () => {
         ["create", () => api.create(input, null), task],
         ["update", () => api.update(input, null), task],
         ["get", () => api.get("task", null), task],
-        ["get resolved", () => api.get_resolved("task", null), resolved],
+        ["get full", () => api.get_full("task", null), full],
         ["delete", () => api.deleteItem("task", null), { message: "Deleted" }],
     ])(
         "%s accepts null metadata and rejects invalid metadata",
@@ -173,10 +166,10 @@ describe("task service", () => {
     );
 
     it("accepts paginated list responses and rejects invalid metadata", async () => {
-        fetchMock.mockResolvedValueOnce(json({ data: [resolved], meta }));
+        fetchMock.mockResolvedValueOnce(json({ data: [full], meta }));
         expect(await api.list(null, null)).toMatchObject({
             kind: "success",
-            data: { data: [resolved], meta },
+            data: { data: [full], meta },
         });
         fetchMock.mockResolvedValueOnce(json({ data: [], meta: null }));
         expect(await api.list(null, null)).toEqual({

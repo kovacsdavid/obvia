@@ -20,8 +20,8 @@
 import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/services/lib/slice.ts";
-import { type ServiceResolved } from "@/components/modules/services/lib/interface.ts";
+import { get_full } from "@/components/modules/services/lib/slice.ts";
+import { type ServiceFull } from "@/components/modules/services/lib/interface.ts";
 import {
     Table,
     TableBody,
@@ -42,10 +42,11 @@ import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "lucide-react";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function View() {
-    const [data, setData] = React.useState<ServiceResolved | null>(null);
+    const [data, setData] = React.useState<ServiceFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -53,7 +54,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -112,9 +113,12 @@ export default function View() {
                                         <TableCell>
                                             {data.default_tax ? (
                                                 <NavLink
-                                                    to={`/ado/reszletek/${data.default_tax_id}`}
+                                                    to={`/ado/reszletek/${data.default_tax.id}`}
                                                 >
-                                                    {data.default_tax}{" "}
+                                                    {
+                                                        data.default_tax
+                                                            .description
+                                                    }{" "}
                                                     <Link
                                                         size={15}
                                                         className="inline"
@@ -130,9 +134,9 @@ export default function View() {
                                             Alapértelmezett pénznem
                                         </TableCell>
                                         <TableCell>
-                                            {data.currency_code ? (
+                                            {data.currency ? (
                                                 <Badge variant="secondary">
-                                                    {data.currency_code}
+                                                    {data.currency.code}
                                                 </Badge>
                                             ) : (
                                                 "N/A"
@@ -143,7 +147,10 @@ export default function View() {
                                         <TableCell>Mértékegység</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
-                                                {data.unit_of_measure}
+                                                {
+                                                    data.unit_of_measure
+                                                        .unit_of_measure
+                                                }
                                             </Badge>
                                         </TableCell>
                                     </TableRow>
@@ -155,7 +162,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

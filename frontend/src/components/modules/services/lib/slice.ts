@@ -23,9 +23,9 @@ import type { RootState } from "@/store";
 import type {
     CreateServiceResponse,
     DeleteServiceResponse,
-    PaginatedServiceResolvedListResponse,
+    PaginatedServiceFullListResponse,
     ServiceError,
-    ServiceResolvedResponse,
+    ServiceFullResponse,
     ServiceResponse,
     ServiceUserInput,
     UpdateServiceResponse,
@@ -107,7 +107,7 @@ export const update = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedServiceResolvedListResponse>,
+    ApiResult<PaginatedServiceFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(
@@ -146,12 +146,12 @@ export const get = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<ServiceResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<ServiceFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "services/get_resolved",
+    "services/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -160,7 +160,7 @@ export const get_resolved = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await servicesApi.get_resolved(uuid, token, signal);
+        const result = await servicesApi.get_full(uuid, token, signal);
         if (!silent) notifyApiError(result);
         return result;
     },

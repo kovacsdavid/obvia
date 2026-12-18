@@ -20,11 +20,12 @@
 import { describe, expect, it } from "vitest";
 import {
     isInventoryMovement,
-    isInventoryMovementResolved,
+    isInventoryMovementFull,
     isInventoryMovementResponse,
-    isPaginatedInventoryMovementResolvedListResponse,
+    isPaginatedInventoryMovementFullListResponse,
     isDeleteInventoryMovementResponse,
 } from "./guards";
+import { apiInventoryMovementFull } from "@/test/fixtures/api";
 
 const movement = {
     id: "movement",
@@ -40,17 +41,17 @@ const movement = {
     created_by_id: "user",
     created_at: "date",
 };
-const resolved = { ...movement, tax: null, created_by: "User" };
+const full = apiInventoryMovementFull;
 
 describe("inventory movement schema guards", () => {
-    it("validates nullable prices and resolved fields", () => {
+    it("validates nullable prices and full fields", () => {
         expect(isInventoryMovement({ ...movement, extra: true })).toBe(true);
         expect(isInventoryMovement({ ...movement, unit_price: 10 })).toBe(
             false,
         );
-        expect(isInventoryMovementResolved(resolved)).toBe(true);
-        const { tax: _tax, ...missing } = resolved;
-        expect(isInventoryMovementResolved(missing)).toBe(false);
+        expect(isInventoryMovementFull(full)).toBe(true);
+        const { tax: _tax, ...missing } = full;
+        expect(isInventoryMovementFull(missing)).toBe(false);
     });
 
     it("validates success and pagination envelopes", () => {
@@ -69,18 +70,18 @@ describe("inventory movement schema guards", () => {
             isDeleteInventoryMovementResponse({ data: { message: "Deleted" } }),
         ).toBe(true);
         expect(
-            isPaginatedInventoryMovementResolvedListResponse({
+            isPaginatedInventoryMovementFullListResponse({
                 meta: { page: 1, limit: 25, total: 1 },
-                data: [resolved],
+                data: [full],
             }),
         ).toBe(true);
         expect(
-            isPaginatedInventoryMovementResolvedListResponse({
-                data: [resolved],
+            isPaginatedInventoryMovementFullListResponse({
+                data: [full],
             }),
         ).toBe(false);
         expect(
-            isPaginatedInventoryMovementResolvedListResponse({
+            isPaginatedInventoryMovementFullListResponse({
                 meta: { page: 1, limit: 25, total: 1 },
                 data: [movement],
             }),

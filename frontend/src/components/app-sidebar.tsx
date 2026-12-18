@@ -44,7 +44,6 @@ import {
     HandCoins,
     HandPlatter,
     KeyRound,
-    ListTodo,
     LogOut,
     MapPinHouse,
     NotebookPen,

@@ -28,6 +28,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
+import { apiInventoryMovementFull, apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -51,17 +52,11 @@ vi.mock("@/lib/utils.ts", async (original) => ({
     updateWindowWithPdfData: mocks.update,
 }));
 const movement = {
-    id: "movement-1",
-    inventory_id: "inventory-1",
-    movement_type: "in",
+    ...apiInventoryMovementFull,
     quantity: "2",
     unit_price: "10",
     total_price: "20",
-    tax_id: "tax",
-    tax: "Tax",
-    movement_date: "2026-01-01",
-    created_by: "Anna",
-    created_at: "2026-01-01",
+    created_by: apiUser,
 };
 
 async function openList() {

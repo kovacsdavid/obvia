@@ -18,7 +18,12 @@
  */
 
 import type { z } from "zod";
-import type { addressErrorsSchema, addressSchema } from "./schemas";
+import type {
+    addressErrorsSchema,
+    addressFullSchema,
+    addressSchema,
+} from "./schemas";
 
 export type Address = z.infer<typeof addressSchema>;
+export type AddressFull = z.infer<typeof addressFullSchema>;
 export type AddressErrors = z.infer<typeof addressErrorsSchema>;

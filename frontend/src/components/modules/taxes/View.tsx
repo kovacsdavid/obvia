@@ -20,8 +20,8 @@
 import { useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/taxes/lib/slice.ts";
-import { type TaxResolved } from "@/components/modules/taxes/lib/interface.ts";
+import { get_full } from "@/components/modules/taxes/lib/slice.ts";
+import { type TaxFull } from "@/components/modules/taxes/lib/interface.ts";
 import {
     Table,
     TableBody,
@@ -41,10 +41,11 @@ import { handleApiResult } from "@/lib/api/handleApiResult";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import TaxCategory from "@/components/modules/taxes/Category";
 
 export default function View() {
-    const [data, setData] = React.useState<TaxResolved | null>(null);
+    const [data, setData] = React.useState<TaxFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -52,7 +53,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -92,7 +93,9 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Ország</TableCell>
-                                        <TableCell>{data.country}</TableCell>
+                                        <TableCell>
+                                            {data.country.name}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Adó kategória</TableCell>
@@ -114,7 +117,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

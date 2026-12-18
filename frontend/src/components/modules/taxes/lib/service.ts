@@ -26,9 +26,9 @@ import {
 import type {
     CreateTaxResponse,
     DeleteTaxResponse,
-    PaginatedTaxResolvedListResponse,
+    PaginatedTaxFullListResponse,
     TaxError,
-    TaxResolvedResponse,
+    TaxFullResponse,
     TaxResponse,
     TaxUserInput,
     UpdateTaxResponse,
@@ -36,9 +36,9 @@ import type {
 import {
     isCreateTaxResponse,
     isDeleteTaxResponse,
-    isPaginatedTaxResolvedListResponse,
+    isPaginatedTaxFullListResponse,
     isTaxError,
-    isTaxResolvedResponse,
+    isTaxFullResponse,
     isTaxResponse,
     isUpdateTaxResponse,
 } from "./guards";
@@ -77,27 +77,27 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedTaxResolvedListResponse>> {
+): Promise<ApiResult<PaginatedTaxFullListResponse>> {
     const uri =
         query === null ? `/api/taxes/list` : `/api/taxes/list?q=${query}`;
     return apiRequest(uri, {
         method: "GET",
         token,
         signal,
-        guard: isPaginatedTaxResolvedListResponse,
+        guard: isPaginatedTaxFullListResponse,
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<TaxResolvedResponse>> {
-    return apiRequest(`/api/taxes/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<TaxFullResponse>> {
+    return apiRequest(`/api/taxes/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isTaxResolvedResponse,
+        guard: isTaxFullResponse,
     });
 }
 

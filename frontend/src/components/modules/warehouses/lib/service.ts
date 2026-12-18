@@ -20,20 +20,20 @@
 import {
     type CreateWarehouseResponse,
     type DeleteWarehouseResponse,
-    type PaginatedWarehouseResolvedListResponse,
+    type PaginatedWarehouseFullListResponse,
     type UpdateWarehouseResponse,
     type WarehouseError,
-    type WarehouseResolvedResponse,
+    type WarehouseFullResponse,
     type WarehouseResponse,
     type WarehouseUserInput,
 } from "@/components/modules/warehouses/lib/interface.ts";
 import {
     isCreateWarehouseResponse,
     isDeleteWarehouseResponse,
-    isPaginatedWarehouseResolvedListResponse,
+    isPaginatedWarehouseFullListResponse,
     isUpdateWarehouseResponse,
     isWarehouseError,
-    isWarehouseResolvedResponse,
+    isWarehouseFullResponse,
     isWarehouseResponse,
 } from "@/components/modules/warehouses/lib/guards.ts";
 import { apiRequest } from "@/lib/api/request";
@@ -58,7 +58,7 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedWarehouseResolvedListResponse>> {
+): Promise<ApiResult<PaginatedWarehouseFullListResponse>> {
     const uri =
         query === null
             ? `/api/warehouses/list`
@@ -67,20 +67,20 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedWarehouseResolvedListResponse,
+        guard: isPaginatedWarehouseFullListResponse,
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<WarehouseResolvedResponse>> {
-    return apiRequest(`/api/warehouses/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<WarehouseFullResponse>> {
+    return apiRequest(`/api/warehouses/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isWarehouseResolvedResponse,
+        guard: isWarehouseFullResponse,
     });
 }
 

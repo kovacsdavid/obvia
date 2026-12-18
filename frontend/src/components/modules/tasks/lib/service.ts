@@ -20,9 +20,9 @@
 import {
     type CreateTaskResponse,
     type DeleteTaskResponse,
-    type PaginatedTaskResolvedListResponse,
+    type PaginatedTaskFullListResponse,
     type TaskErrors,
-    type TaskResolvedResponse,
+    type TaskFullResponse,
     type TaskResponse,
     type TaskUserInput,
     type UpdateTaskResponse,
@@ -34,9 +34,9 @@ import {
 import {
     isCreateTaskResponse,
     isDeleteTaskResponse,
-    isPaginatedTaskResolvedListResponse,
+    isPaginatedTaskFullListResponse,
     isTaskErrors,
-    isTaskResolvedResponse,
+    isTaskFullResponse,
     isTaskResponse,
     isUpdateTaskResponse,
 } from "@/components/modules/tasks/lib/guards.ts";
@@ -62,7 +62,7 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedTaskResolvedListResponse>> {
+): Promise<ApiResult<PaginatedTaskFullListResponse>> {
     const uri =
         query === null ? `/api/tasks/list` : `/api/tasks/list?q=${query}`;
 
@@ -70,7 +70,7 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedTaskResolvedListResponse,
+        guard: isPaginatedTaskFullListResponse,
     });
 }
 
@@ -87,16 +87,16 @@ export async function select_list(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<TaskResolvedResponse>> {
-    return apiRequest(`/api/tasks/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<TaskFullResponse>> {
+    return apiRequest(`/api/tasks/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isTaskResolvedResponse,
+        guard: isTaskFullResponse,
     });
 }
 

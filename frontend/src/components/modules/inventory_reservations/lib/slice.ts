@@ -24,10 +24,10 @@ import type {
     CreateInventoryReservationResponse,
     DeleteInventoryReservationResponse,
     InventoryReservationError,
-    InventoryReservationResolvedResponse,
+    InventoryReservationFullResponse,
     InventoryReservationResponse,
     InventoryReservationUserInput,
-    PaginatedInventoryReservationResolvedListResponse,
+    PaginatedInventoryReservationFullListResponse,
 } from "@/components/modules/inventory_reservations/lib/interface.ts";
 import {
     isLogoutInProgress,
@@ -45,12 +45,12 @@ const initialState: InventoryReservationsState = {
     status: "idle",
 };
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<InventoryReservationResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<InventoryReservationFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "inventory_reservations/get_resolved",
+    "inventory_reservations/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -58,7 +58,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await InventoryReservationsApi.get_resolved(
+        const result = await InventoryReservationsApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,
@@ -161,7 +161,7 @@ export const select_list = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedInventoryReservationResolvedListResponse>,
+    ApiResult<PaginatedInventoryReservationFullListResponse>,
     { inventoryId: string; query: string | null; silent?: boolean },
     { state: RootState }
 >(

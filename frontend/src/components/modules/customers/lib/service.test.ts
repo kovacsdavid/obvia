@@ -23,10 +23,11 @@ import {
     isCustomerErrors,
     isCustomerFull,
     isCustomerResponse,
-    isPaginatedCustomerResolvedListResponse,
+    isPaginatedCustomerFullListResponse,
 } from "./guards";
 import { customerUserInputSchema } from "./schemas";
 import type { CustomerUserInput } from "./interface";
+import { apiAddressFull, apiCustomerFull } from "@/test/fixtures/api";
 
 const address = {
     id: "address-1",
@@ -62,9 +63,8 @@ const customer = {
 };
 
 const fullCustomer = {
-    ...customer,
-    created_by: "User",
-    billing_address: address,
+    ...apiCustomerFull,
+    billing_address: apiAddressFull,
     mailing_address: null,
 };
 
@@ -132,7 +132,7 @@ describe("customer schemas", () => {
         ).toBe(false);
         expect(
             isCustomerFull({ ...fullCustomer, mailing_address: undefined }),
-        ).toBe(false);
+        ).toBe(true);
     });
 
     it("requires all nested validation error fields", () => {
@@ -156,22 +156,20 @@ describe("customer schemas", () => {
         expect(isCustomerResponse({ error: { message: "error" } })).toBe(false);
         expect(isCustomerResponse({ data: null })).toBe(false);
         expect(
-            isPaginatedCustomerResolvedListResponse({
+            isPaginatedCustomerFullListResponse({
                 meta,
                 data: [fullCustomer],
             }),
         ).toBe(true);
-        expect(
-            isPaginatedCustomerResolvedListResponse({ meta, data: [] }),
-        ).toBe(true);
-        expect(isPaginatedCustomerResolvedListResponse({ data: [] })).toBe(
-            false,
+        expect(isPaginatedCustomerFullListResponse({ meta, data: [] })).toBe(
+            true,
         );
+        expect(isPaginatedCustomerFullListResponse({ data: [] })).toBe(false);
         expect(
-            isPaginatedCustomerResolvedListResponse({ meta: null, data: [] }),
+            isPaginatedCustomerFullListResponse({ meta: null, data: [] }),
         ).toBe(false);
         expect(
-            isPaginatedCustomerResolvedListResponse({ meta, data: [customer] }),
+            isPaginatedCustomerFullListResponse({ meta, data: [customer] }),
         ).toBe(false);
     });
 });

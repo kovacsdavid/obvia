@@ -214,15 +214,15 @@ export default function View() {
                             <TableRow>
                                 <TableCell>Javítási keret</TableCell>
                                 <TableCell>
-                                    {data.repair_limit !== null
-                                        ? `${formatNumber(data.repair_limit)} ${data.currency_code?.code ?? ""}`
+                                    {data.repair_limit != null
+                                        ? `${formatNumber(data.repair_limit)} ${data.currency?.code ?? ""}`
                                         : ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
                                 <TableCell>Pénznem</TableCell>
                                 <TableCell>
-                                    {data.currency_code?.code ?? ""}
+                                    {data.currency?.code ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>

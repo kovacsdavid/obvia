@@ -231,7 +231,7 @@ export default function Edit({
                                 data.included_accessories ?? [],
                             authorized_work: data.authorized_work ?? "",
                             repair_limit: data.repair_limit ?? "",
-                            currency_code: data.currency_code?.code ?? "",
+                            currency_code: data.currency?.code ?? "",
                             terms_version: data.terms_version ?? "",
                             received_at: "",
                         });

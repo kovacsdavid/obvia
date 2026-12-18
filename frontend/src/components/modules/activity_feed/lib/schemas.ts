@@ -22,20 +22,20 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
-export const activityFeedResolvedEntrySchema = z.looseObject({
+export const activityFeedFullEntrySchema = z.looseObject({
     id: z.string(),
     resource_id: z.string(),
     resource_type: z.string(),
     activity_type: z.string(),
     content: z.string(),
-    created_by_id: z.string(),
-    created_by: z.string(),
+    created_by: userSchema,
     created_at: z.string(),
     updated_at: z.string(),
-    deleted_at: nullableString,
+    deleted_at: nullableString.optional(),
 });
 
 export const commentSchema = z.looseObject({
@@ -58,7 +58,7 @@ export const commentErrorSchema = z
     })
     .catchall(nullableString);
 
-export const activityFeedArraySchema = z.array(activityFeedResolvedEntrySchema);
+export const activityFeedArraySchema = z.array(activityFeedFullEntrySchema);
 export const postCommentResponseSchema = successResponseSchema(commentSchema);
 export const deleteCommentResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),

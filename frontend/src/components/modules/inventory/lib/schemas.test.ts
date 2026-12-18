@@ -20,11 +20,12 @@
 import { describe, expect, it } from "vitest";
 import {
     isInventory,
-    isInventoryResolved,
+    isInventoryFull,
     isInventoryResponse,
-    isPaginatedInventoryResolvedListResponse,
+    isPaginatedInventoryFullListResponse,
     isDeleteInventoryResponse,
 } from "./guards";
+import { apiInventoryFull } from "@/test/fixtures/api";
 
 const inventory = {
     id: "inventory",
@@ -42,21 +43,15 @@ const inventory = {
     updated_at: "date",
     deleted_at: null,
 };
-const resolved = {
-    ...inventory,
-    product: "Product",
-    warehouse: "Warehouse",
-    currency: "Euro",
-    created_by: "User",
-};
+const full = apiInventoryFull;
 
 describe("inventory schema guards", () => {
-    it("validates base and resolved payloads without rejecting extra fields", () => {
+    it("validates base and full payloads without rejecting extra fields", () => {
         expect(isInventory({ ...inventory, extra: true })).toBe(true);
         expect(isInventory({ ...inventory, minimum_stock: 3 })).toBe(false);
-        expect(isInventoryResolved(resolved)).toBe(true);
-        const { currency: _currency, ...missing } = resolved;
-        expect(isInventoryResolved(missing)).toBe(false);
+        expect(isInventoryFull(full)).toBe(true);
+        const { currency: _currency, ...missing } = full;
+        expect(isInventoryFull(missing)).toBe(false);
     });
 
     it("validates success and pagination envelopes", () => {
@@ -75,16 +70,16 @@ describe("inventory schema guards", () => {
             isDeleteInventoryResponse({ data: { message: "Deleted" } }),
         ).toBe(true);
         expect(
-            isPaginatedInventoryResolvedListResponse({
+            isPaginatedInventoryFullListResponse({
                 meta: { page: 1, limit: 25, total: 1 },
-                data: [resolved],
+                data: [full],
             }),
         ).toBe(true);
+        expect(isPaginatedInventoryFullListResponse({ data: [full] })).toBe(
+            false,
+        );
         expect(
-            isPaginatedInventoryResolvedListResponse({ data: [resolved] }),
-        ).toBe(false);
-        expect(
-            isPaginatedInventoryResolvedListResponse({
+            isPaginatedInventoryFullListResponse({
                 meta: { page: 1, limit: 25, total: 1 },
                 data: [inventory],
             }),

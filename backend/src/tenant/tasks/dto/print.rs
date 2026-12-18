@@ -221,7 +221,7 @@ mod tests {
             tax: (tax, *TEST_TZ).into(),
             created_by: (created_by, *TEST_TZ).into(),
             status: TaskPrint::map_status(&status),
-            priority,
+            priority: priority.map(|v| TaskPrint::map_priority(&v)),
             due_date: Some(TEST_TIME_TZ.clone()),
             created_at: TEST_TIME_TZ.clone(),
             updated_at: TEST_TIME_TZ.clone(),

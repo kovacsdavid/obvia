@@ -28,12 +28,12 @@ export default function Status({ status }: StatusProps) {
         case "open":
             return (
                 <Badge className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
-                    Nyitott
+                    Open
                 </Badge>
             );
         case "closed":
-            return <Badge variant="secondary">Lezárt</Badge>;
+            return <Badge variant="secondary">Closed</Badge>;
         default:
-            return <Badge variant="destructive">Ismeretlen státusz</Badge>;
+            return <Badge variant="destructive">Unknown status</Badge>;
     }
 }

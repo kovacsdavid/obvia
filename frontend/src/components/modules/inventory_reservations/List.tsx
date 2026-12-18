@@ -142,7 +142,7 @@ export default function InventoryReservationsList() {
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle>Készletfoglalások</CardTitle>
+                    <CardTitle>Inventory reservations</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <ButtonGroup
@@ -157,7 +157,7 @@ export default function InventoryReservationsList() {
                             <Link
                                 to={`/raktarkeszlet-foglalas/letrehozas/${routeInventoryId}`}
                             >
-                                Új <Plus color="green" />
+                                New <Plus color="green" />
                             </Link>
                         </Button>
                     </ButtonGroup>
@@ -171,7 +171,7 @@ export default function InventoryReservationsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Mennyiség
+                                    Quantity
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="reference_type"
@@ -179,16 +179,16 @@ export default function InventoryReservationsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Hivatkozás típusa
+                                    Reference type
                                 </SortableTableHead>
-                                <TableHead>Hivatkozás azonosító</TableHead>
+                                <TableHead>Reference ID</TableHead>
                                 <SortableTableHead
                                     field="reserved_until"
                                     orderBy={orderBy}
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Lefoglalva eddig
+                                    Reserved so far
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="status"
@@ -196,16 +196,16 @@ export default function InventoryReservationsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Státusz
+                                    Status
                                 </SortableTableHead>
-                                <TableHead>Létrehozta</TableHead>
+                                <TableHead>Created by</TableHead>
                                 <SortableTableHead
                                     field="created_at"
                                     orderBy={orderBy}
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Létrehozva
+                                    Created
                                 </SortableTableHead>
                                 <SortableTableHead
                                     field="updated_at"
@@ -213,7 +213,7 @@ export default function InventoryReservationsList() {
                                     order={order}
                                     onOrderSelect={orderSelect}
                                 >
-                                    Módosítva
+                                    Modified
                                 </SortableTableHead>
                             </TableRow>
                         </TableHeader>
@@ -228,7 +228,7 @@ export default function InventoryReservationsList() {
                                                     className="h-8 w-8 p-0"
                                                 >
                                                     <span className="sr-only">
-                                                        Menü megnyitása
+                                                        Open menu
                                                     </span>
                                                     <MoreHorizontal />
                                                 </Button>
@@ -238,13 +238,13 @@ export default function InventoryReservationsList() {
                                                 align="start"
                                             >
                                                 <DropdownMenuLabel>
-                                                    Műveletek
+                                                    Actions
                                                 </DropdownMenuLabel>
                                                 <Link
                                                     to={`/raktarkeszlet-foglalas/reszletek/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
-                                                        <Eye /> Részletek
+                                                        <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <DropdownMenuItem
@@ -253,7 +253,7 @@ export default function InventoryReservationsList() {
                                                         handlePrint(item.id)
                                                     }
                                                 >
-                                                    <Printer /> Nyomtatás
+                                                    <Printer /> Print
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
@@ -262,7 +262,7 @@ export default function InventoryReservationsList() {
                                                         handleDelete(item.id)
                                                     }
                                                 >
-                                                    <Trash /> Törlés
+                                                    <Trash /> Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>

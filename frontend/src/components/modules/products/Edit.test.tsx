@@ -91,10 +91,10 @@ describe("product editor", () => {
         mocks.id = "parent-id";
         const onSuccess = vi.fn();
         render(<Edit createOnly showCard={false} onSuccess={onSuccess} />);
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New product" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(product));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
@@ -115,7 +115,7 @@ describe("product editor", () => {
         mocks.id = "product-id";
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Név")).toHaveValue(
+            expect(screen.getByLabelText("Name")).toHaveValue(
                 "Existing product",
             ),
         );
@@ -123,7 +123,7 @@ describe("product editor", () => {
             kind: "get",
             payload: { uuid: "product-id" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/termek/lista"),
         );
@@ -153,9 +153,9 @@ describe("product editor", () => {
                 : originalDispatch(action),
         );
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Required")).toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "Valid" },
         });
         expect(screen.queryByText("Required")).not.toBeInTheDocument();

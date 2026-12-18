@@ -81,17 +81,17 @@ export default function View() {
         <>
             <Card className="max-w-3xl mx-auto">
                 <CardHeader>
-                    <CardTitle>Átadás-átvételi dokumentum</CardTitle>
+                    <CardTitle>Handover and acceptance document</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableBody>
                             <TableRow>
-                                <TableCell>Azonosító</TableCell>
+                                <TableCell>ID</TableCell>
                                 <TableCell>{data.display_id}</TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Vevő</TableCell>
+                                <TableCell>Customer</TableCell>
                                 <TableCell>
                                     <NavLink
                                         to={`/vevo/reszletek/${data.customer.id}`}
@@ -105,43 +105,43 @@ export default function View() {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Gyártó</TableCell>
+                                <TableCell>Manufacturer</TableCell>
                                 <TableCell>
                                     {data.item_make?.name ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Típus</TableCell>
+                                <TableCell>Type</TableCell>
                                 <TableCell>
                                     {data.item_model?.name ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Azonosító típusa</TableCell>
+                                <TableCell>ID type</TableCell>
                                 <TableCell>
                                     {data.item_identifier_type.name}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Azonosító értéke</TableCell>
+                                <TableCell>ID value</TableCell>
                                 <TableCell>
                                     {data.item_identifier_value}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Bejelentett probléma</TableCell>
+                                <TableCell>Reported problem</TableCell>
                                 <TableCell>
                                     {data.reported_issue ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Állapot átvételkor</TableCell>
+                                <TableCell>Condition at acceptance</TableCell>
                                 <TableCell>
                                     {data.condition_at_receipt ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Mellékelt tartozékok</TableCell>
+                                <TableCell>Included accessories</TableCell>
                                 <TableCell>
                                     {data.included_accessories?.length
                                         ? data.included_accessories.join(", ")
@@ -149,13 +149,13 @@ export default function View() {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Engedélyezett munka</TableCell>
+                                <TableCell>Authorized work</TableCell>
                                 <TableCell>
                                     {data.authorized_work ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Javítási keret</TableCell>
+                                <TableCell>Repair limit</TableCell>
                                 <TableCell>
                                     {data.repair_limit !== null
                                         ? `${formatNumber(data.repair_limit)} ${data.currency_code?.code ?? ""}`
@@ -163,23 +163,23 @@ export default function View() {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Pénznem</TableCell>
+                                <TableCell>Currency</TableCell>
                                 <TableCell>
                                     {data.currency_code?.code ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Feltétel verzió</TableCell>
+                                <TableCell>Terms version</TableCell>
                                 <TableCell>
                                     {data.terms_version ?? ""}
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Átvette</TableCell>
+                                <TableCell>Accepted by</TableCell>
                                 <TableCell>{acceptedByName()}</TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Átvétel dátuma</TableCell>
+                                <TableCell>Acceptance date</TableCell>
                                 <TableCell>
                                     {formatDateLocal(
                                         data.received_at,
@@ -189,7 +189,7 @@ export default function View() {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Létrehozva</TableCell>
+                                <TableCell>Created</TableCell>
                                 <TableCell>
                                     {formatDateLocal(
                                         data.created_at,
@@ -199,7 +199,7 @@ export default function View() {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell>Frissítve</TableCell>
+                                <TableCell>Updated</TableCell>
                                 <TableCell>
                                     {formatDateLocal(
                                         data.updated_at,
@@ -213,13 +213,13 @@ export default function View() {
                     <ButtonGroup orientation="responsive" className="mt-5">
                         <Button variant="outline" asChild>
                             <Link to={`/atadas-atvetel/modositas/${data.id}`}>
-                                <Plus /> Szerkesztés
+                                <Plus /> Edit
                             </Link>
                         </Button>
                     </ButtonGroup>
                     <div className="mt-8">
                         <Button variant="outline" onClick={() => navigate(-1)}>
-                            Vissza
+                            Back
                         </Button>
                     </div>
                 </CardContent>

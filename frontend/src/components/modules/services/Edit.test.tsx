@@ -129,16 +129,16 @@ describe("service editor", () => {
         const onSuccess = vi.fn();
         render(<Edit createOnly onSuccess={onSuccess} />);
 
-        fireEvent.change(screen.getByLabelText("Megnevezés"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New service" },
         });
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Details" },
         });
-        fireEvent.change(screen.getByLabelText("Alapértelmezett ár"), {
+        fireEvent.change(screen.getByLabelText("Default price"), {
             target: { value: "1250.5" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(service));
         expect(mocks.dispatch).toHaveBeenCalledWith({
@@ -171,7 +171,7 @@ describe("service editor", () => {
 
     it("navigates after a standalone create", async () => {
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
         );
@@ -202,9 +202,7 @@ describe("service editor", () => {
                 payload: { uuid: "service-id" },
             }),
         );
-        expect(screen.getByLabelText("Megnevezés")).toHaveValue(
-            "Existing service",
-        );
+        expect(screen.getByLabelText("Name")).toHaveValue("Existing service");
     });
 
     it("loads lists and the existing service, then updates with populated values", async () => {
@@ -212,7 +210,7 @@ describe("service editor", () => {
         render(<Edit />);
 
         await waitFor(() =>
-            expect(screen.getByLabelText("Megnevezés")).toHaveValue(
+            expect(screen.getByLabelText("Name")).toHaveValue(
                 "Existing service",
             ),
         );
@@ -242,14 +240,14 @@ describe("service editor", () => {
             }),
         ).toBeVisible();
         expect(
-            screen.getByText("Inaktív", {
+            screen.getByText("Inactive", {
                 selector: "span[data-slot='select-value']",
             }),
         ).toBeVisible();
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Changed" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
         await waitFor(() =>
             expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
@@ -301,13 +299,13 @@ describe("service editor", () => {
             render(<Edit />);
             if (kind === "update")
                 await waitFor(() =>
-                    expect(screen.getByLabelText("Megnevezés")).toHaveValue(
+                    expect(screen.getByLabelText("Name")).toHaveValue(
                         "Existing service",
                     ),
                 );
             fireEvent.click(
                 screen.getByRole("button", {
-                    name: kind === "create" ? "Létrehozás" : "Módosítás",
+                    name: kind === "create" ? "Create" : "Edit",
                 }),
             );
 
@@ -317,24 +315,24 @@ describe("service editor", () => {
             expect(
                 screen.getByText("Description is invalid"),
             ).toBeInTheDocument();
-            expect(screen.getByLabelText("Megnevezés")).toHaveAttribute(
+            expect(screen.getByLabelText("Name")).toHaveAttribute(
                 "aria-invalid",
                 "true",
             );
-            fireEvent.change(screen.getByLabelText("Megnevezés"), {
+            fireEvent.change(screen.getByLabelText("Name"), {
                 target: { value: "Fixed" },
             });
             expect(
                 screen.queryByText("Name is required"),
             ).not.toBeInTheDocument();
-            expect(screen.getByLabelText("Megnevezés")).toHaveAttribute(
+            expect(screen.getByLabelText("Name")).toHaveAttribute(
                 "aria-invalid",
                 "false",
             );
             expect(
                 screen.getByText("Description is invalid"),
             ).toBeInTheDocument();
-            fireEvent.change(screen.getByLabelText("Leírás"), {
+            fireEvent.change(screen.getByLabelText("Description"), {
                 target: { value: "Fixed" },
             });
             expect(
@@ -368,24 +366,24 @@ describe("service editor", () => {
         });
         const { container } = render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Leírás")).toHaveValue(
+            expect(screen.getByLabelText("Description")).toHaveValue(
                 "Original description",
             ),
         );
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Kept" },
         });
         fireEvent.click(
             container.querySelector("button:has(svg.lucide-plus)")!,
         );
-        const dialog = screen.getByRole("dialog", { name: "Adó létrehozása" });
+        const dialog = screen.getByRole("dialog", { name: "Create tax" });
         expect(within(dialog).getByText("Tax create-only")).toBeInTheDocument();
         fireEvent.click(
             within(dialog).getByRole("button", { name: "Complete tax" }),
         );
         await waitFor(() =>
             expect(
-                screen.queryByRole("dialog", { name: "Adó létrehozása" }),
+                screen.queryByRole("dialog", { name: "Create tax" }),
             ).not.toBeInTheDocument(),
         );
         await act(async () => {
@@ -396,7 +394,7 @@ describe("service editor", () => {
                 selector: "span[data-slot='select-value']",
             }),
         ).toBeVisible();
-        expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+        expect(screen.getByLabelText("Description")).toHaveValue("Kept");
         expect(mocks.navigate).not.toHaveBeenCalled();
         for (const list of ["currencies", "taxes", "units_of_measure"]) {
             expect(
@@ -406,7 +404,7 @@ describe("service editor", () => {
                 ),
             ).toHaveLength(2);
         }
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
                 kind: "update",

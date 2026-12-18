@@ -175,9 +175,7 @@ export default function MfaSettings() {
                 }}
             >
                 <DialogContent className="text-center">
-                    <DialogTitle>
-                        Kétlépcsős azonosítás kikapcsolása
-                    </DialogTitle>
+                    <DialogTitle>Disable two-factor authentication</DialogTitle>
                     <form
                         onSubmit={handleDisableMfa}
                         className="space-y-4"
@@ -185,7 +183,7 @@ export default function MfaSettings() {
                     >
                         <Field className="w-fit mr-auto ml-auto mt-5 mb-10">
                             <FieldLabel htmlFor="otp">
-                                Megerősítő kód
+                                Confirmation code
                             </FieldLabel>
                             <InputOTP
                                 id="otp"
@@ -221,10 +219,10 @@ export default function MfaSettings() {
                                 setOtpErrors(null);
                             }}
                         >
-                            Mégse
+                            Cancel
                         </Button>
                         <Button type="submit" disabled={pending}>
-                            Megerősítés
+                            Confirm
                         </Button>
                     </form>
                 </DialogContent>
@@ -243,9 +241,7 @@ export default function MfaSettings() {
                 }}
             >
                 <DialogContent className="text-center">
-                    <DialogTitle>
-                        Kétlépcsős azonosítás bekapcsolása
-                    </DialogTitle>
+                    <DialogTitle>Enable two-factor authentication</DialogTitle>
                     <div className="mr-auto ml-auto">
                         <QRCodeSVG
                             value={`otpauth://totp/obvia:${user_email}?secret=${secret}&issuer=obvia`}
@@ -258,7 +254,7 @@ export default function MfaSettings() {
                                 variant="outline"
                                 onClick={() => setShowSecret(!showSecret)}
                             >
-                                <EyeClosed /> Titkos kulcs elrejtése
+                                <EyeClosed /> Hide secret key
                             </Button>
                             {secret}
                         </>
@@ -267,7 +263,7 @@ export default function MfaSettings() {
                             variant="outline"
                             onClick={() => setShowSecret(!showSecret)}
                         >
-                            <Eye /> Titkos kulcs megjelenítése
+                            <Eye /> Show secret key
                         </Button>
                     )}
                     <form
@@ -277,7 +273,7 @@ export default function MfaSettings() {
                     >
                         <Field className="w-fit mr-auto ml-auto mt-5 mb-10">
                             <FieldLabel htmlFor="otp">
-                                Megerősítő kód
+                                Confirmation code
                             </FieldLabel>
                             <InputOTP
                                 id="otp"
@@ -315,10 +311,10 @@ export default function MfaSettings() {
                                 setShowSecret(false);
                             }}
                         >
-                            Mégse
+                            Cancel
                         </Button>
                         <Button type="submit" disabled={pending}>
-                            Megerősítés
+                            Confirm
                         </Button>
                     </form>
                 </DialogContent>
@@ -330,7 +326,7 @@ export default function MfaSettings() {
                     disabled={pending}
                     onClick={() => setOpenDisableOtpDialog(true)}
                 >
-                    Kétlépcsős azonosítás kikapcsolása
+                    Disable two-factor authentication
                 </Button>
             ) : (
                 <Button
@@ -339,7 +335,7 @@ export default function MfaSettings() {
                     disabled={pending}
                     onClick={() => handleEnableMfa()}
                 >
-                    Kétlépcsős azonosítás bekapcsolása
+                    Enable two-factor authentication
                 </Button>
             )}
         </>

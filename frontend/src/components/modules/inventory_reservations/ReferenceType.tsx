@@ -26,10 +26,8 @@ interface ReferenceTypeProps {
 export default function ReferenceType({ reference_type }: ReferenceTypeProps) {
     switch (reference_type) {
         case "worksheets":
-            return <Badge variant="secondary">Munkalap</Badge>;
+            return <Badge variant="secondary">Worksheet</Badge>;
         default:
-            return (
-                <Badge variant="destructive">Ismeretlen referencia típus</Badge>
-            );
+            return <Badge variant="destructive">Unknown reference type</Badge>;
     }
 }

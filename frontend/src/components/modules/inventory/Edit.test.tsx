@@ -144,10 +144,10 @@ describe.each([
         const onSuccess = vi.fn();
         render(<Component createOnly onSuccess={onSuccess} />);
 
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New name" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(data));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: `${label}/create`,
@@ -168,13 +168,13 @@ describe.each([
         mocks.id = "existing-id";
         render(<Component />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Név")).toHaveValue(data.name),
+            expect(screen.getByLabelText("Name")).toHaveValue(data.name),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: `${label}/get`,
             payload: { uuid: "existing-id" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(path));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: `${label}/update`,
@@ -184,7 +184,7 @@ describe.each([
 
     it("continues to create on the standalone creation route", async () => {
         render(<Component />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(path));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: `${label}/create`,
@@ -225,7 +225,7 @@ describe.each([
         });
         const onSuccess = vi.fn();
         render(<Component createOnly onSuccess={onSuccess} />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Invalid name")).toBeInTheDocument();
         expect(onSuccess).not.toHaveBeenCalled();
         expect(mocks.navigate).not.toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe.each([
         mocks.id = "inventory-id";
         const onCancel = vi.fn();
         render(<Component createOnly onCancel={onCancel} />);
-        fireEvent.click(screen.getByRole("button", { name: "Mégse" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         expect(onCancel).toHaveBeenCalledOnce();
         expect(mocks.navigate).not.toHaveBeenCalled();
     });
@@ -244,14 +244,14 @@ describe.each([
 describe.each([
     {
         label: "product",
-        dialog: "Termék létrehozása",
+        dialog: "Create product",
         field: "product_id",
         id: "new-product",
         index: 0,
     },
     {
         label: "warehouse",
-        dialog: "Raktár létrehozása",
+        dialog: "Create warehouse",
         field: "warehouse_id",
         id: "new-warehouse",
         index: 1,
@@ -271,12 +271,10 @@ describe.each([
         )[index];
         fireEvent.click(button);
         const modal = screen.getByRole("dialog", { name: dialog });
-        fireEvent.change(within(modal).getByLabelText("Név"), {
+        fireEvent.change(within(modal).getByLabelText("Name"), {
             target: { value: "Created" },
         });
-        fireEvent.click(
-            within(modal).getByRole("button", { name: "Létrehozás" }),
-        );
+        fireEvent.click(within(modal).getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(
                 screen.queryByRole("dialog", { name: dialog }),
@@ -297,7 +295,7 @@ describe.each([
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith({
                 kind: "inventory/update",
@@ -315,20 +313,20 @@ describe.each([
                 payload: { uuid: "inventory-id" },
             }),
         );
-        fireEvent.change(screen.getByLabelText("Minimum készlet"), {
+        fireEvent.change(screen.getByLabelText("Minimum stock"), {
             target: { value: "42" },
         });
         fireEvent.click(
             container.querySelectorAll("button:has(svg.lucide-plus)")[index],
         );
         const modal = screen.getByRole("dialog", { name: dialog });
-        fireEvent.click(within(modal).getByRole("button", { name: "Mégse" }));
+        fireEvent.click(within(modal).getByRole("button", { name: "Cancel" }));
         await waitFor(() =>
             expect(
                 screen.queryByRole("dialog", { name: dialog }),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByLabelText("Minimum készlet")).toHaveValue("42");
+        expect(screen.getByLabelText("Minimum stock")).toHaveValue("42");
         expect(mocks.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: `${label}/create` }),
         );

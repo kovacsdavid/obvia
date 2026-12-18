@@ -56,7 +56,7 @@ vi.mock("@/lib/utils.ts", async (importOriginal) => ({
 
 const service = {
     id: "service-1",
-    name: "Javítás",
+    name: "Repair",
     description: "Szerviz",
     default_price: "1200",
     default_tax_id: null,
@@ -66,7 +66,7 @@ const service = {
     created_by: "Anna",
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
-    unit_of_measure: "óra",
+    unit_of_measure: "hour",
 };
 
 function listResult(page: number, data = [service]) {
@@ -82,17 +82,14 @@ async function renderList() {
             <List />
         </MemoryRouter>,
     );
-    await screen.findByText("Javítás");
+    await screen.findByText("Repair");
 }
 
 async function chooseAction(name: string) {
-    fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Menü megnyitása" }),
-        {
-            button: 0,
-            ctrlKey: false,
-        },
-    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Open menu" }), {
+        button: 0,
+        ctrlKey: false,
+    });
     fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 
@@ -118,10 +115,10 @@ describe("services list", () => {
         await renderList();
 
         expect(mocks.list).toHaveBeenCalledExactlyOnceWith({ query: null });
-        const row = screen.getByText("Javítás").closest("tr")!;
+        const row = screen.getByText("Repair").closest("tr")!;
         expect(within(row).getByText("Szerviz")).toBeInTheDocument();
         expect(within(row).getByText("HUF")).toBeInTheDocument();
-        expect(within(row).getByText("Aktív")).toBeInTheDocument();
+        expect(within(row).getByText("Active")).toBeInTheDocument();
         expect(within(row).getByText("Anna")).toBeInTheDocument();
         expect(screen.getByText("2")).toBeInTheDocument();
     });
@@ -144,14 +141,14 @@ describe("services list", () => {
             expect(screen.getByText("2")).toHaveStyle({ fontWeight: "bolder" }),
         );
 
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
         expect(mocks.deleteItem).toHaveBeenCalledExactlyOnceWith({
             uuid: "service-1",
         });
         expect(mocks.list).toHaveBeenLastCalledWith({ query });
         await waitFor(() =>
-            expect(screen.queryByText("Javítás")).not.toBeInTheDocument(),
+            expect(screen.queryByText("Repair")).not.toBeInTheDocument(),
         );
     });
 
@@ -168,7 +165,7 @@ describe("services list", () => {
 
             fireEvent.click(screen.getByText("2"));
             await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
-            expect(screen.getByText("Javítás")).toBeInTheDocument();
+            expect(screen.getByText("Repair")).toBeInTheDocument();
         },
     );
 
@@ -179,10 +176,10 @@ describe("services list", () => {
         mocks.deleteItem.mockImplementation(result);
         await renderList();
 
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
-        expect(screen.getByText("Javítás")).toBeInTheDocument();
+        expect(screen.getByText("Repair")).toBeInTheDocument();
     });
 
     it("updates the popup with a successful PDF response", async () => {
@@ -190,7 +187,7 @@ describe("services list", () => {
         mocks.print.mockResolvedValue({ kind: "success", data: pdf });
         await renderList();
 
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() =>
             expect(
                 mocks.updateWindowWithPdfData,
@@ -216,7 +213,7 @@ describe("services list", () => {
         mocks.print.mockImplementation(result);
         await renderList();
 
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
         expect(mocks.updateWindowWithPdfData).not.toHaveBeenCalled();
     });
@@ -231,7 +228,7 @@ describe("services list", () => {
         });
         await renderList();
 
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
         expect(mocks.updateWindowWithPdfData).toHaveBeenCalledOnce();
     });
@@ -240,7 +237,7 @@ describe("services list", () => {
         mocks.openPopup.mockReturnValue(null);
         await renderList();
 
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         expect(mocks.openPopup).toHaveBeenCalledOnce();
         expect(mocks.print).not.toHaveBeenCalled();
         expect(mocks.updateWindowWithPdfData).not.toHaveBeenCalled();

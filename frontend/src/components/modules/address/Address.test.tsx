@@ -121,7 +121,7 @@ describe("Address", () => {
                 options: { signal: expect.any(AbortSignal) },
             }),
         );
-        fireEvent.change(screen.getByLabelText("Irányítószám"), {
+        fireEvent.change(screen.getByLabelText("Postal code"), {
             target: { value: "1234" },
         });
         expect(onChange).toHaveBeenLastCalledWith({
@@ -148,9 +148,7 @@ describe("Address", () => {
         });
         render(<Address value={address} onChange={vi.fn()} />);
         expect(await screen.findByText("Load failed")).toBeInTheDocument();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Lista betöltése újra!" }),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Reload list!" }));
         await screen.findByRole("button", { name: "Select US" });
         expect(screen.queryByText("Load failed")).not.toBeInTheDocument();
     });
@@ -162,7 +160,7 @@ describe("Address", () => {
         const { unmount } = render(
             <Address value={address} onChange={vi.fn()} />,
         );
-        await screen.findByText("Nem sikerült betölteni az országok listáját.");
+        await screen.findByText("Failed to load the list of countries.");
         expect(mocks.toast).toHaveBeenCalledOnce();
         const signal = mocks.dispatch.mock.calls[0][0].options
             .signal as AbortSignal;
@@ -178,15 +176,17 @@ describe("Address", () => {
                 disabled
             />,
         );
-        expect(screen.getByLabelText("Postafiók")).toBeDisabled();
+        expect(screen.getByLabelText("PO box")).toBeDisabled();
         rerender(
             <Address
                 value={{ ...address, type: "topographic_number" }}
                 onChange={vi.fn()}
             />,
         );
-        expect(screen.getByLabelText("Helyrajzi szám")).toBeInTheDocument();
-        expect(screen.queryByLabelText("Postafiók")).not.toBeInTheDocument();
+        expect(
+            screen.getByLabelText("Land registry number"),
+        ).toBeInTheDocument();
+        expect(screen.queryByLabelText("PO box")).not.toBeInTheDocument();
         await waitFor(() => expect(mocks.dispatch).toHaveBeenCalled());
     });
 
@@ -225,14 +225,12 @@ describe("Address", () => {
         expect(firstSetter).not.toHaveBeenCalled();
         expect(latestSetter).not.toHaveBeenCalled();
         expect(mocks.dispatch).toHaveBeenCalledOnce();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Lista betöltése újra!" }),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Reload list!" }));
         await screen.findByRole("button", { name: "Select US" });
         expect(
             screen.queryByText("Country list error"),
         ).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Ország")).toHaveAttribute(
+        expect(screen.getByLabelText("Country")).toHaveAttribute(
             "aria-invalid",
             "false",
         );
@@ -262,12 +260,10 @@ describe("Address", () => {
         expect(mocks.dispatch).toHaveBeenCalledOnce();
         expect(setErrors).not.toHaveBeenCalled();
         expect(screen.getByText("Invalid country")).toBeInTheDocument();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Lista betöltése újra!" }),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Reload list!" }));
         await screen.findByRole("button", { name: "Select US" });
         expect(screen.getByText("Invalid country")).toBeInTheDocument();
-        expect(screen.getByLabelText("Ország")).toHaveAttribute(
+        expect(screen.getByLabelText("Country")).toHaveAttribute(
             "aria-invalid",
             "true",
         );

@@ -110,10 +110,10 @@ describe("receipt date and time form", () => {
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-07-02T10:30:45.123Z"));
         render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         await waitFor(() => expect(field).toHaveValue("2026-07-02T12:30"));
 
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -135,7 +135,7 @@ describe("receipt date and time form", () => {
             vi.setSystemTime(new Date("2026-07-02T10:30:45.123Z"));
             mocks.timezone = timezone;
             const { rerender } = render(<Edit />);
-            const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+            const field = screen.getByLabelText(/Acceptance date and time/);
             expect(field).toHaveValue("");
 
             vi.setSystemTime(new Date("2026-07-02T11:30:45.123Z"));
@@ -146,7 +146,7 @@ describe("receipt date and time form", () => {
             mocks.timezone = "America/New_York";
             rerender(<Edit />);
             expect(field).toHaveValue("2026-07-02T06:30");
-            fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+            fireEvent.click(screen.getByRole("button", { name: "Create" }));
             await waitFor(() =>
                 expect(mocks.dispatch).toHaveBeenCalledWith(
                     expect.objectContaining({
@@ -164,12 +164,12 @@ describe("receipt date and time form", () => {
 
     it("keeps an entered receipt time when the timezone changes", async () => {
         const { rerender } = render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         fireEvent.change(field, { target: { value: "2026-07-02T12:30" } });
         mocks.timezone = "America/New_York";
         rerender(<Edit />);
         expect(field).toHaveValue("2026-07-02T12:30");
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -193,7 +193,7 @@ describe("receipt date and time form", () => {
                     : Promise.resolve({ kind: "success", data: { data: [] } }),
         }));
         render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({ kind: "get" }),
@@ -206,11 +206,11 @@ describe("receipt date and time form", () => {
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-10-25T00:30:45.123Z"));
         render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         await waitFor(() => expect(field).toHaveValue("2026-10-25T02:30"));
-        expect(screen.queryByText("Időeltolás")).not.toBeInTheDocument();
+        expect(screen.queryByText("Time offset")).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -227,10 +227,10 @@ describe("receipt date and time form", () => {
 
     it("sends a new local time as UTC", async () => {
         render(<Edit />);
-        fireEvent.change(screen.getByLabelText(/Átvétel dátuma és időpontja/), {
+        fireEvent.change(screen.getByLabelText(/Acceptance date and time/), {
             target: { value: "2026-07-02T12:30" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -248,9 +248,9 @@ describe("receipt date and time form", () => {
     it("preserves an untouched timestamp in the repeated hour including fractional seconds", async () => {
         mocks.id = "existing";
         render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         await waitFor(() => expect(field).toHaveValue("2026-10-25T02:30"));
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -267,17 +267,15 @@ describe("receipt date and time form", () => {
 
     it("blocks nonexistent times and repeated times without an offset choice", async () => {
         render(<Edit />);
-        const field = screen.getByLabelText(/Átvétel dátuma és időpontja/);
+        const field = screen.getByLabelText(/Acceptance date and time/);
         fireEvent.change(field, { target: { value: "2026-03-29T02:30" } });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(
-            screen.getByText(/óraátállítás miatt nem létezik/),
+            screen.getByText(/because of the clock change/),
         ).toBeInTheDocument();
         fireEvent.change(field, { target: { value: "2026-10-25T02:30" } });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
-        expect(
-            screen.getByText(/Válassza ki az időeltolást/),
-        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
+        expect(screen.getByText(/Select the time offset/)).toBeInTheDocument();
         expect(mocks.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: "create" }),
         );
@@ -286,12 +284,12 @@ describe("receipt date and time form", () => {
     it("requires a valid account timezone", () => {
         mocks.timezone = undefined;
         render(<Edit />);
-        fireEvent.change(screen.getByLabelText(/Átvétel dátuma és időpontja/), {
+        fireEvent.change(screen.getByLabelText(/Acceptance date and time/), {
             target: { value: "2026-07-02T12:30" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(
-            screen.getByText(/időzóna nincs megadva vagy érvénytelen/),
+            screen.getByText(/time zone is missing or invalid/),
         ).toBeInTheDocument();
         expect(mocks.dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: "create" }),
@@ -300,17 +298,17 @@ describe("receipt date and time form", () => {
 
     it("submits the chosen offset for a repeated hour", async () => {
         render(<Edit />);
-        fireEvent.change(screen.getByLabelText(/Átvétel dátuma és időpontja/), {
+        fireEvent.change(screen.getByLabelText(/Acceptance date and time/), {
             target: { value: "2026-10-25T02:30" },
         });
         fireEvent.keyDown(
-            screen.getByRole("combobox", { name: "Időeltolás" }),
+            screen.getByRole("combobox", { name: "Time offset" }),
             { key: "ArrowDown" },
         );
         fireEvent.click(
             await screen.findByRole("option", { name: "UTC+01:00" }),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -329,11 +327,9 @@ describe("receipt date and time form", () => {
         mocks.id = "handover-id";
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Azonosító értéke")).toHaveValue(
-                "serial",
-            ),
+            expect(screen.getByLabelText("ID value")).toHaveValue("serial"),
         );
-        fireEvent.change(screen.getByLabelText("Azonosító értéke"), {
+        fireEvent.change(screen.getByLabelText("ID value"), {
             target: { value: "kept" },
         });
         fireEvent.click(screen.getAllByRole("button")[0]);
@@ -353,8 +349,8 @@ describe("receipt date and time form", () => {
                     action.payload.list === "customers",
             ),
         ).toHaveLength(2);
-        expect(screen.getByLabelText("Azonosító értéke")).toHaveValue("kept");
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        expect(screen.getByLabelText("ID value")).toHaveValue("kept");
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -373,11 +369,9 @@ describe("receipt date and time form", () => {
         mocks.id = "handover-id";
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Azonosító értéke")).toHaveValue(
-                "serial",
-            ),
+            expect(screen.getByLabelText("ID value")).toHaveValue("serial"),
         );
-        fireEvent.change(screen.getByLabelText("Azonosító értéke"), {
+        fireEvent.change(screen.getByLabelText("ID value"), {
             target: { value: "kept" },
         });
         fireEvent.click(screen.getAllByRole("button")[0]);
@@ -389,7 +383,7 @@ describe("receipt date and time form", () => {
                 screen.queryByText("Customer create-only"),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByLabelText("Azonosító értéke")).toHaveValue("kept");
+        expect(screen.getByLabelText("ID value")).toHaveValue("kept");
     });
 
     it.each([false, true])(
@@ -424,69 +418,69 @@ describe("receipt date and time form", () => {
             render(<Edit />);
             if (editing) {
                 await waitFor(() =>
-                    expect(
-                        screen.getByLabelText("Azonosító értéke"),
-                    ).toHaveValue("serial"),
+                    expect(screen.getByLabelText("ID value")).toHaveValue(
+                        "serial",
+                    ),
                 );
             }
             const add = screen.getByRole("button", {
-                name: "Tartozék hozzáadása",
+                name: "Add accessory",
             });
             fireEvent.click(add);
             fireEvent.click(add);
             fireEvent.click(add);
-            fireEvent.change(screen.getByLabelText("Tartozék 1"), {
+            fireEvent.change(screen.getByLabelText("Accessory 1"), {
                 target: { value: "Valid accessory" },
             });
             fireEvent.click(
                 screen.getByRole("button", {
-                    name: editing ? "Módosítás" : "Létrehozás",
+                    name: editing ? "Edit" : "Create",
                 }),
             );
 
             expect(
                 await screen.findByText("Second accessory error"),
             ).toBeInTheDocument();
-            expect(screen.getByLabelText("Tartozék 1")).not.toHaveAttribute(
+            expect(screen.getByLabelText("Accessory 1")).not.toHaveAttribute(
                 "aria-describedby",
             );
             expect(
-                screen.getByLabelText("Tartozék 2"),
+                screen.getByLabelText("Accessory 2"),
             ).toHaveAccessibleDescription("Second accessory error");
             expect(
-                screen.getByLabelText("Tartozék 3"),
+                screen.getByLabelText("Accessory 3"),
             ).toHaveAccessibleDescription("Third accessory error");
-            expect(screen.getByLabelText("Tartozék 2")).toHaveAttribute(
+            expect(screen.getByLabelText("Accessory 2")).toHaveAttribute(
                 "aria-invalid",
                 "true",
             );
 
-            fireEvent.change(screen.getByLabelText("Tartozék 2"), {
+            fireEvent.change(screen.getByLabelText("Accessory 2"), {
                 target: { value: "Fixed" },
             });
             expect(
                 screen.queryByText("Second accessory error"),
             ).not.toBeInTheDocument();
             expect(
-                screen.getByLabelText("Tartozék 3"),
+                screen.getByLabelText("Accessory 3"),
             ).toHaveAccessibleDescription("Third accessory error");
             expect(screen.getByText("Identifier error")).toBeInTheDocument();
 
             fireEvent.click(
-                screen.getByRole("button", { name: "Tartozék 1 törlése" }),
+                screen.getByRole("button", { name: "Delete accessory 1" }),
             );
             expect(
-                screen.getByLabelText("Tartozék 2"),
+                screen.getByLabelText("Accessory 2"),
             ).toHaveAccessibleDescription("Third accessory error");
             fireEvent.click(add);
-            expect(screen.getByLabelText("Tartozék 3")).not.toHaveAttribute(
+            expect(screen.getByLabelText("Accessory 3")).not.toHaveAttribute(
                 "aria-describedby",
             );
             expect(
-                screen.getByLabelText("Tartozék 2"),
+                screen.getByLabelText("Accessory 2"),
             ).toHaveAccessibleDescription("Third accessory error");
             fireEvent.click(
-                screen.getByRole("button", { name: "Tartozék 2 törlése" }),
+                screen.getByRole("button", { name: "Delete accessory 2" }),
             );
             expect(
                 screen.queryByText("Third accessory error"),
@@ -507,13 +501,13 @@ describe("receipt date and time form", () => {
                 : originalDispatch(action),
         );
         render(<Edit />);
-        const add = screen.getByRole("button", { name: "Tartozék hozzáadása" });
+        const add = screen.getByRole("button", { name: "Add accessory" });
         fireEvent.click(add);
-        const input = screen.getByLabelText("Tartozék 1");
+        const input = screen.getByLabelText("Accessory 1");
         const remove = screen.getByRole("button", {
-            name: "Tartozék 1 törlése",
+            name: "Delete accessory 1",
         });
-        const submit = screen.getByRole("button", { name: "Létrehozás" });
+        const submit = screen.getByRole("button", { name: "Create" });
         fireEvent.click(submit);
         expect(add).toBeDisabled();
         expect(input).toBeDisabled();

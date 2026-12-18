@@ -28,12 +28,12 @@ export default function Status({ status }: StatusProps) {
         case "active":
             return (
                 <Badge className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
-                    Aktív
+                    Active
                 </Badge>
             );
         case "inactive":
-            return <Badge variant="secondary">Inaktív</Badge>;
+            return <Badge variant="secondary">Inactive</Badge>;
         default:
-            return <Badge variant="destructive">Ismeretlen státusz</Badge>;
+            return <Badge variant="destructive">Unknown status</Badge>;
     }
 }

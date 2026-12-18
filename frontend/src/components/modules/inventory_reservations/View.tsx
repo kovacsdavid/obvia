@@ -75,17 +75,17 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Készletfoglalás részletei</CardTitle>
+                            <CardTitle>Inventory reservation details</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Raktárkészlet</TableCell>
+                                        <TableCell>Inventory</TableCell>
                                         <TableCell>
                                             <NavLink
                                                 to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
@@ -99,13 +99,13 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Mennyiség</TableCell>
+                                        <TableCell>Quantity</TableCell>
                                         <TableCell>{data.quantity}</TableCell>
                                     </TableRow>
                                     {data.reference_type && (
                                         <TableRow>
                                             <TableCell>
-                                                Hivatkozás típusa
+                                                Reference type
                                             </TableCell>
                                             <TableCell>
                                                 <ReferenceType
@@ -118,9 +118,7 @@ export default function View() {
                                     )}
                                     {data.reference_id && (
                                         <TableRow>
-                                            <TableCell>
-                                                Hivatkozás azonosító
-                                            </TableCell>
+                                            <TableCell>Reference ID</TableCell>
                                             <TableCell>
                                                 <ReferenceId
                                                     reference_id={
@@ -136,7 +134,7 @@ export default function View() {
                                     {data.reserved_until && (
                                         <TableRow>
                                             <TableCell>
-                                                Lefoglalva eddig
+                                                Reserved so far
                                             </TableCell>
                                             <TableCell>
                                                 {formatDateLocal(
@@ -148,17 +146,17 @@ export default function View() {
                                         </TableRow>
                                     )}
                                     <TableRow>
-                                        <TableCell>Státusz</TableCell>
+                                        <TableCell>Status</TableCell>
                                         <TableCell>
                                             <Status status={data.status} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>{data.created_by}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -168,7 +166,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Módosítva</TableCell>
+                                        <TableCell>Modified</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -186,7 +184,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

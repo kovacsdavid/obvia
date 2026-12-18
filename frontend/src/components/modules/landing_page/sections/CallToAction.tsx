@@ -32,19 +32,19 @@ export default function CallToAction() {
                 id="landing-cta-title"
                 className="text-3xl font-bold tracking-tight"
             >
-                {isLoggedIn ? "Folytasd a munkát" : "Próbáld ki most"}
+                {isLoggedIn ? "Continue working" : "Try it now"}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
                 {isLoggedIn
-                    ? "Lépj tovább a vezérlőpultra."
-                    : "Hozd létre a fiókodat és a szervezeted adatbázisát néhány perc alatt."}
+                    ? "Continue to the dashboard."
+                    : "Create your account and your organization's database in a few minutes."}
             </p>
             <div className="mt-8">
                 <Button asChild size="lg">
                     {isLoggedIn ? (
-                        <Link to="/vezerlopult">Vezérlőpult</Link>
+                        <Link to="/vezerlopult">Dashboard</Link>
                     ) : (
-                        <Link to="/regisztracio">Regisztráció</Link>
+                        <Link to="/regisztracio">Register</Link>
                     )}
                 </Button>
             </div>

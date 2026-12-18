@@ -121,10 +121,10 @@ describe("reservation editor", () => {
             body: { error: { message: "Invalid", fields } },
         });
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Invalid quantity")).toBeInTheDocument();
         expect(mocks.navigate).not.toHaveBeenCalled();
-        fireEvent.change(screen.getByLabelText("Mennyiség"), {
+        fireEvent.change(screen.getByLabelText("Quantity"), {
             target: { value: "4" },
         });
         expect(screen.queryByText("Invalid quantity")).not.toBeInTheDocument();
@@ -134,9 +134,9 @@ describe("reservation editor", () => {
         mocks.params = { id: "01234567-89ab-cdef-0123-456789abcdef" };
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Mennyiség")).toHaveValue("3,00"),
+            expect(screen.getByLabelText("Quantity")).toHaveValue("3,00"),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(-1));
         expect(mocks.get).toHaveBeenCalledWith({ uuid: mocks.params.id });
         expect(mocks.create).toHaveBeenCalledWith({
@@ -159,7 +159,7 @@ describe("reservation editor", () => {
             container.querySelector("button:has(svg.lucide-plus)")!,
         );
         const dialog = screen.getByRole("dialog", {
-            name: "Raktárkészlet létrehozása",
+            name: "Create inventory",
         });
         fireEvent.click(
             within(dialog).getByRole("button", { name: "Create inventory" }),

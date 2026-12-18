@@ -95,11 +95,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const data: NavigationData = {
         navMain: [
             {
-                title: "Vezérlőpult",
+                title: "Dashboard",
                 url: "#",
                 items: [
                     {
-                        title: "Vezérlőpult",
+                        title: "Dashboard",
                         url: "/vezerlopult",
                         private: true,
                         needActiveDatabase: false,
@@ -109,11 +109,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Adatbázis",
+                title: "Database",
                 url: "#",
                 items: [
                     {
-                        title: "Adatbázis",
+                        title: "Database",
                         url: "/adatbazis/lista",
                         private: true,
                         needActiveDatabase: false,
@@ -124,18 +124,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Törzsadatok",
+                title: "Master data",
                 url: "#",
                 items: [
                     // {
-                    //   title: "Felhasználók",
+                    //   title: "Users",
                     //   url: "/felhasznalo/lista",
                     //   private: true,
                     //   icon: <UserCog/>,
                     //   isActive: location.pathname.includes("/adatbazis/lista"),
                     // },
                     {
-                        title: "Vevők",
+                        title: "Customers",
                         url: "/vevo/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -143,7 +143,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/vevo/lista"),
                     },
                     //{
-                    //  title: "Címkék",
+                    //  title: "Tags",
                     //  url: "/cimke/lista",
                     //  private: true,
                     //  needActiveDatabase: true,
@@ -151,7 +151,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     //  isActive: location.pathname.includes("/cimke/lista"),
                     //},
                     {
-                        title: "Raktárak",
+                        title: "Warehouses",
                         url: "/raktar/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -159,7 +159,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/raktar/lista"),
                     },
                     {
-                        title: "Adók",
+                        title: "Taxes",
                         url: "/ado/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -169,11 +169,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Készlet",
+                title: "Stock",
                 url: "#",
                 items: [
                     {
-                        title: "Termékek",
+                        title: "Products",
                         url: "/termek/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -181,7 +181,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/termek/lista"),
                     },
                     {
-                        title: "Raktárkészlet",
+                        title: "Inventory",
                         url: "/raktarkeszlet/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -193,11 +193,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Munkafolyamat",
+                title: "Workflow",
                 url: "#",
                 items: [
                     {
-                        title: "Szolgáltatások",
+                        title: "Services",
                         url: "/szolgaltatas/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -207,7 +207,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         ),
                     },
                     {
-                        title: "Feladatok",
+                        title: "Tasks",
                         url: "/feladat/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -223,7 +223,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     //            isActive: location.pathname.includes("/projekt/lista"),
                     //          },
                     {
-                        title: "Munkalapok",
+                        title: "Worksheets",
                         url: "/munkalap/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -231,7 +231,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/munkalap/lista"),
                     },
                     {
-                        title: "Átadás-átvétel",
+                        title: "Handover and acceptance",
                         url: "/atadas-atvetel/lista",
                         private: true,
                         needActiveDatabase: true,
@@ -244,11 +244,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             },
 
             {
-                title: "Kezdőoldal",
+                title: "Home",
                 url: "#",
                 items: [
                     {
-                        title: "Kezdőoldal",
+                        title: "Home",
                         url: "/",
                         publicOnly: true,
                         needActiveDatabase: false,
@@ -258,11 +258,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 ],
             },
             {
-                title: "Fiókom",
+                title: "My account",
                 url: "#",
                 items: [
                     {
-                        title: "Bejelentkezés",
+                        title: "Login",
                         url: "/bejelentkezes",
                         publicOnly: true,
                         needActiveDatabase: false,
@@ -270,7 +270,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/bejelentkezes"),
                     },
                     {
-                        title: "Regisztráció",
+                        title: "Register",
                         url: "/regisztracio",
                         icon: <NotebookPen />,
                         publicOnly: true,
@@ -278,7 +278,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         isActive: location.pathname.includes("/regisztracio"),
                     },
                     {
-                        title: "Beállítások",
+                        title: "Settings",
                         url: "/felhasznalo/beallitasok",
                         icon: <UserRoundCog />,
                         private: true,
@@ -288,7 +288,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         ),
                     },
                     {
-                        title: "Kijelentkezés",
+                        title: "Logout",
                         click: handleLogout,
                         icon: <LogOut />,
                         private: true,
@@ -379,7 +379,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     );
                 })}
                 <SidebarGroup className="mb-3">
-                    <SidebarGroupLabel>Téma</SidebarGroupLabel>
+                    <SidebarGroupLabel>Theme</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <ThemeToggle />
                     </SidebarGroupContent>

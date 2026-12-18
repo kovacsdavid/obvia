@@ -24,27 +24,27 @@ interface TaxCategoryProps {
 }
 
 const TAX_CATEGORY_LABELS: Record<string, string> = {
-    AK: "Általános adókulcs",
-    AAM: "Alanyi adómentes",
-    TAM: "Tárgyi adómentes",
-    KBAET: "Közösségen belüli adómentes termékértékesítés",
-    KBAUK: "Új közlekedési eszköz Közösségen belüli értékesítése",
-    EAM: "Adómentes termékexport (harmadik országba)",
-    NAM: "Nemzetközi ügyletekhez kapcsolódó adómentesség",
-    ATK: "Áfa tárgyi hatályán kívüli",
-    EUFAD37: "Másik tagállamban teljesített szolgáltatás (37. § (1))",
-    EUFADE: "Másik tagállamban teljesített, egyéb fordítottan adózó ügylet",
-    EUE: "Másik tagállamban teljesített, nem fordítottan adózó ügylet",
-    HO: "Harmadik országban teljesített ügylet",
-    REFUNDABLE_VAT: "Áfát a kedvezményezett megtéríti",
-    NONREFUNDABLE_VAT: "Áfát a kedvezményezett nem téríti meg",
+    AK: "Standard tax rate",
+    AAM: "Subjective tax exempt",
+    TAM: "Objective tax exempt",
+    KBAET: "Tax-exempt intra-Community supply of goods",
+    KBAUK: "Intra-Community sale of a new means of transport",
+    EAM: "Tax-exempt export of goods (to a third country)",
+    NAM: "Tax exemption related to international transactions",
+    ATK: "Outside the scope of VAT",
+    EUFAD37: "Service performed in another member state (Section 37 (1))",
+    EUFADE: "Other reverse-charge transaction performed in another member state",
+    EUE: "Non-reverse-charge transaction performed in another member state",
+    HO: "Transaction performed in a third country",
+    REFUNDABLE_VAT: "VAT reimbursed by the beneficiary",
+    NONREFUNDABLE_VAT: "VAT not reimbursed by the beneficiary",
 };
 
 export default function TaxCategory({ taxCategory }: TaxCategoryProps) {
     const label = TAX_CATEGORY_LABELS[taxCategory];
 
     if (!label) {
-        return <Badge variant="destructive">Ismeretlen adókategória</Badge>;
+        return <Badge variant="destructive">Unknown tax category</Badge>;
     }
 
     return (

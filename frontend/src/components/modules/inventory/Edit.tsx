@@ -160,7 +160,7 @@ export default function Edit({
                 onSuccess: ({ data }) => {
                     toast.add({
                         type: "success",
-                        title: "A mentés sikeresen megtörtént!",
+                        title: "Saved successfully!",
                     });
                     if (onSuccess && data !== undefined) onSuccess(data);
                     else navigate("/raktarkeszlet/lista");
@@ -201,7 +201,7 @@ export default function Edit({
                 onSuccess: () => {
                     toast.add({
                         type: "success",
-                        title: "A mentés sikeresen megtörtént!",
+                        title: "Saved successfully!",
                     });
                     navigate("/raktarkeszlet/lista");
                 },
@@ -281,7 +281,7 @@ export default function Edit({
                 onOpenChange={setOpenNewProductDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Termék létrehozása</DialogTitle>
+                    <DialogTitle>Create product</DialogTitle>
                     <ProductsEdit
                         showCard={false}
                         createOnly
@@ -295,7 +295,7 @@ export default function Edit({
                 onOpenChange={setOpenNewWarehouseDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Raktár létrehozása</DialogTitle>
+                    <DialogTitle>Create warehouse</DialogTitle>
                     <WarehousesEdit
                         showCard={false}
                         createOnly
@@ -312,14 +312,14 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Raktárkészlet ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} inventory`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("product_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
                                         <FieldLabel htmlFor="product_id">
-                                            Termék
+                                            Product
                                         </FieldLabel>
                                     </div>
                                     <div className="flex items-center">
@@ -370,7 +370,7 @@ export default function Edit({
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
                                         <FieldLabel htmlFor="warehouse_id">
-                                            Raktár
+                                            Warehouse
                                         </FieldLabel>
                                     </div>
                                     <div className="flex items-center">
@@ -419,7 +419,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("minimum_stock")}
                             >
                                 <FieldLabel htmlFor="minimum_stock">
-                                    Minimum készlet
+                                    Minimum stock
                                 </FieldLabel>
                                 <Input
                                     id="minimum_stock"
@@ -443,7 +443,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("maximum_stock")}
                             >
                                 <FieldLabel htmlFor="maximum_stock">
-                                    Maximum készlet
+                                    Maximum stock
                                 </FieldLabel>
                                 <Input
                                     id="maximum_stock"
@@ -467,7 +467,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("currency_code")}
                             >
                                 <FieldLabel htmlFor="currency_code">
-                                    Pénznem
+                                    Currency
                                 </FieldLabel>
                                 <Select
                                     value={form.currency_code}
@@ -501,9 +501,7 @@ export default function Edit({
                             </Field>
 
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -519,13 +517,13 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="active">
-                                            Aktív
+                                            Active
                                         </SelectItem>
                                         <SelectItem value="discontinued">
-                                            Kivezetett
+                                            Discontinued
                                         </SelectItem>
                                         <SelectItem value="inactive">
-                                            Inaktív
+                                            Inactive
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -540,10 +538,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

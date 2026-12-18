@@ -85,9 +85,11 @@ describe("worksheet customer dialog", () => {
     it("selects a newly created customer without leaving the worksheet", async () => {
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Original"),
+            expect(screen.getByLabelText("Description")).toHaveValue(
+                "Original",
+            ),
         );
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Kept" },
         });
         fireEvent.click(screen.getAllByRole("button")[0]);
@@ -105,12 +107,12 @@ describe("worksheet customer dialog", () => {
                 ([action]) => action.kind === "list",
             ),
         ).toHaveLength(2);
-        expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+        expect(screen.getByLabelText("Description")).toHaveValue("Kept");
         expect(mocks.navigate).not.toHaveBeenCalled();
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
             expect(mocks.dispatch).toHaveBeenLastCalledWith(
                 expect.objectContaining({
@@ -128,9 +130,11 @@ describe("worksheet customer dialog", () => {
     it("cancels the dialog without losing worksheet changes", async () => {
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Leírás")).toHaveValue("Original"),
+            expect(screen.getByLabelText("Description")).toHaveValue(
+                "Original",
+            ),
         );
-        fireEvent.change(screen.getByLabelText("Leírás"), {
+        fireEvent.change(screen.getByLabelText("Description"), {
             target: { value: "Kept" },
         });
         fireEvent.click(screen.getAllByRole("button")[0]);
@@ -142,7 +146,7 @@ describe("worksheet customer dialog", () => {
                 screen.queryByText("Customer create-only"),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByLabelText("Leírás")).toHaveValue("Kept");
+        expect(screen.getByLabelText("Description")).toHaveValue("Kept");
         expect(mocks.navigate).not.toHaveBeenCalled();
     });
 });

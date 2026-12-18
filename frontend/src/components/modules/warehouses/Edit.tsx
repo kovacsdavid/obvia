@@ -98,7 +98,7 @@ export default function Edit({
             onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 if (typeof onSuccess === "function" && data) {
                     onSuccess(data);
@@ -132,7 +132,7 @@ export default function Edit({
             onSuccess: () => {
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
                 navigate("/raktar/lista");
             },
@@ -181,11 +181,11 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Raktár ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} warehouse`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("name")}>
-                                <FieldLabel htmlFor="name">Név</FieldLabel>
+                                <FieldLabel htmlFor="name">Name</FieldLabel>
                                 <Input
                                     id="name"
                                     placeholder="Sopron 4"
@@ -203,12 +203,12 @@ export default function Edit({
                                 data-invalid={isInvalidField("contact_name")}
                             >
                                 <FieldLabel htmlFor="contact_name">
-                                    Kapcsolattartó neve
+                                    Contact name
                                 </FieldLabel>
                                 <Input
                                     id="contact_name"
                                     type="text"
-                                    placeholder="Példa Béla"
+                                    placeholder="John Example"
                                     value={form.contact_name}
                                     onChange={(e) => {
                                         resetError("contact_name");
@@ -227,7 +227,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("contact_phone")}
                             >
                                 <FieldLabel htmlFor="contact_phone">
-                                    Kapcsolattartó telefonszáma
+                                    Contact phone number
                                 </FieldLabel>
                                 <Input
                                     id="contact_phone"
@@ -248,9 +248,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.contact_phone} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
-                                    Státusz
-                                </FieldLabel>
+                                <FieldLabel htmlFor="status">Status</FieldLabel>
                                 <Select
                                     value={form.status}
                                     onValueChange={(val) => {
@@ -266,16 +264,16 @@ export default function Edit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="active">
-                                            Aktív
+                                            Active
                                         </SelectItem>
                                         <SelectItem value="inactive">
-                                            Inaktív
+                                            Inactive
                                         </SelectItem>
                                         <SelectItem value="maintenance">
-                                            Karbantartás alatt
+                                            Under maintenance
                                         </SelectItem>
                                         <SelectItem value="closed">
-                                            Véglegesen bezárt
+                                            Permanently closed
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -290,10 +288,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit">
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

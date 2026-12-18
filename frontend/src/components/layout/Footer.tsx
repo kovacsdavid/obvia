@@ -44,7 +44,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className="underline"
             >
-                Forráskód
+                Source code
             </a>
             {gitRevision && " // "}
             {gitRevision}

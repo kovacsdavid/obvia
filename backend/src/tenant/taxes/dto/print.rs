@@ -31,14 +31,14 @@ pub struct TaxPrint {
     pub id: Uuid,
     pub rate: Option<BigDecimal>,
     pub description: String,
-    pub country: CountryPrint, // TODO
+    pub country: CountryPrint,
     pub tax_category: String,
     pub is_rate_applicable: bool,
     pub legal_text: Option<String>,
     pub reporting_code: Option<String>,
     pub is_default: bool,
     pub status: String,
-    pub created_by: UserPrint, // TODO
+    pub created_by: UserPrint,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -136,54 +136,48 @@ impl TaxPrint {
 #[cfg(test)]
 mod tests {
     use crate::{
-        common::TEST_TZ,
-        tenant::{address::model::test_country_builder, users::model::test_user_builder},
+        common::{TEST_TIME_TZ, TEST_TZ},
+        tenant::taxes::model::test_tax_full_builder,
     };
 
     use super::*;
-    use chrono::{DateTime, Utc};
     use pretty_assertions::assert_eq;
 
     #[test]
     fn test_from_tax_full() {
-        let tax_id = Uuid::now_v7();
-        let input_date: DateTime<Utc> = "2026-01-01T01:00:00Z".parse().unwrap();
-        let tz: Tz = "Europe/Budapest".parse().unwrap();
-        let output_date = "2026. 01. 01. 02:00:00 (Europe/Budapest)".to_string();
-        let tax_full = TaxFull {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country: test_country_builder().build().unwrap(),
-            tax_category: "AK".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "active".to_string(),
-            created_by: test_user_builder().build().unwrap(),
-            created_at: input_date,
-            updated_at: input_date,
-            deleted_at: None,
-        };
-        let tax_full_print = TaxPrint::from((tax_full, tz));
-        let tax_full_print_expected = TaxPrint {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country: CountryPrint::from(test_country_builder().build().unwrap()),
-            tax_category: "Általános adókulcs (AK)".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "Aktív".to_string(),
-            created_by: UserPrint::from((test_user_builder().build().unwrap(), *TEST_TZ)),
-            created_at: output_date.clone(),
-            updated_at: output_date,
+        let tax = test_tax_full_builder().build().unwrap();
+        let TaxFull {
+            id,
+            rate,
+            description,
+            country,
+            tax_category,
+            is_rate_applicable,
+            legal_text,
+            reporting_code,
+            is_default,
+            status,
+            created_by,
+            ..
+        } = tax.clone();
+        let print = TaxPrint::from((tax, *TEST_TZ));
+        let print_expected = TaxPrint {
+            id,
+            rate,
+            description,
+            country: (country).into(),
+            tax_category: TaxPrint::map_tax_category(&tax_category),
+            is_rate_applicable,
+            legal_text,
+            reporting_code,
+            is_default,
+            status: TaxPrint::map_status(&status),
+            created_by: (created_by, *TEST_TZ).into(),
+            created_at: TEST_TIME_TZ.clone(),
+            updated_at: TEST_TIME_TZ.clone(),
             deleted_at: None,
         };
 
-        assert_eq!(tax_full_print, tax_full_print_expected);
+        assert_eq!(print, print_expected);
     }
 }

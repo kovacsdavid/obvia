@@ -128,7 +128,7 @@ export default function Edit({
                 ) {
                     onSuccess(data);
                 } else {
-                    navigate("/vevo/lista");
+                    navigate("/customer/list");
                 }
             },
             onFieldErrors: setErrors,
@@ -163,7 +163,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/vevo/lista");
+                navigate("/customer/list");
             },
             onFieldErrors: setErrors,
         });

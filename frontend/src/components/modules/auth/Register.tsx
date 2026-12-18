@@ -53,7 +53,7 @@ export default function Register() {
 
     useEffect(() => {
         if (isLoggedIn) {
-            navigate("/adatbazis/letrehozas");
+            navigate("/database/create");
         }
     }, [isLoggedIn, navigate]);
 
@@ -75,7 +75,7 @@ export default function Register() {
             handleApiResult(result, {
                 onSuccess: () => {
                     if (result.kind === "success" && result.status === 201)
-                        navigate("/bejelentkezes");
+                        navigate("/login");
                 },
                 onFieldErrors: setErrors,
             });

@@ -130,13 +130,13 @@ describe.each([
         label: "product",
         Component: ProductsEdit,
         data: product,
-        path: "/termek/lista",
+        path: "/product/list",
     },
     {
         label: "warehouse",
         Component: WarehousesEdit,
         data: warehouse,
-        path: "/raktar/lista",
+        path: "/warehouse/list",
     },
 ])("$label editor mode", ({ label, Component, data, path }) => {
     it("creates with no ID even when the enclosing route has one", async () => {

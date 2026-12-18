@@ -86,7 +86,7 @@ export default function View() {
                                         <TableCell>Inventory</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
+                                                to={`/inventory/details/${data.inventory_id}`}
                                             >
                                                 {data.inventory_id}{" "}
                                                 <Link
@@ -132,7 +132,7 @@ export default function View() {
                                         <TableCell>Tax</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/ado/reszletek/${data.tax_id}`}
+                                                to={`/tax/details/${data.tax_id}`}
                                             >
                                                 {data.tax}{" "}
                                                 <Link

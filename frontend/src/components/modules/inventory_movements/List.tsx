@@ -165,7 +165,7 @@ export default function InventoryMovementsList() {
                             asChild
                         >
                             <Link
-                                to={`/raktarkeszlet-mozgas/letrehozas/${routeInventoryId}`}
+                                to={`/inventory-movement/create/${routeInventoryId}`}
                             >
                                 New <Plus color="green" />
                             </Link>
@@ -251,7 +251,7 @@ export default function InventoryMovementsList() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/raktarkeszlet-mozgas/reszletek/${item.id}`}
+                                                    to={`/inventory-movement/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
@@ -301,7 +301,7 @@ export default function InventoryMovementsList() {
                                     </TableCell>
                                     <TableCell>
                                         <NavLink
-                                            to={`/ado/reszletek/${item.tax_id}`}
+                                            to={`/tax/details/${item.tax_id}`}
                                         >
                                             {item.tax}{" "}
                                             <LinkIcon

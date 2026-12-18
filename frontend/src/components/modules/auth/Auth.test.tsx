@@ -51,7 +51,7 @@ function renderAuth(path: string) {
             <MemoryRouter initialEntries={[path]}>
                 <AuthProvider>
                     <Routes>
-                        <Route path="/login" element={<Login />} />
+                        <Route path="/login-form" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/forgot" element={<ForgottenPassword />} />
                         <Route
@@ -63,11 +63,11 @@ function renderAuth(path: string) {
                             element={<EmailVerification />}
                         />
                         <Route
-                            path="/bejelentkezes"
+                            path="/login"
                             element={<div>Login destination</div>}
                         />
                         <Route
-                            path="/vezerlopult"
+                            path="/dashboard"
                             element={<div>Dashboard destination</div>}
                         />
                     </Routes>
@@ -95,7 +95,7 @@ describe("auth screens", () => {
                     json({ error: { message: "totp-required" } }, 401),
                 ),
         );
-        renderAuth("/login");
+        renderAuth("/login-form");
         fireEvent.change(screen.getByLabelText("Email"), {
             target: { value: "user@example.com" },
         });
@@ -142,7 +142,7 @@ describe("auth screens", () => {
             )
             .mockResolvedValueOnce(json({ data }));
         vi.stubGlobal("fetch", fetchMock);
-        const store = renderAuth("/login");
+        const store = renderAuth("/login-form");
         fireEvent.click(screen.getByRole("button", { name: "Login" }));
         const otp = await screen.findByLabelText(
             "Two-factor authentication code",
@@ -274,7 +274,7 @@ describe("auth screens", () => {
                 ),
             ),
         );
-        renderAuth("/login");
+        renderAuth("/login-form");
         fireEvent.click(screen.getByRole("button", { name: "Login" }));
         expect(await screen.findByText("Invalid email")).toBeInTheDocument();
         expect(screen.getByLabelText("Email")).toHaveAttribute(
@@ -308,7 +308,7 @@ describe("auth screens", () => {
                     ),
                 ),
         );
-        renderAuth("/login");
+        renderAuth("/login-form");
         fireEvent.click(screen.getByRole("button", { name: "Login" }));
         await screen.findByText("Two-factor authentication code");
         fireEvent.change(
@@ -373,7 +373,7 @@ describe("auth screens", () => {
     });
 
     it.each([
-        ["/login", "Login"],
+        ["/login-form", "Login"],
         ["/register", "Register"],
         ["/forgot", "Send"],
         ["/forgot/12345678-1234-1234-1234-123456789012", "Change password"],

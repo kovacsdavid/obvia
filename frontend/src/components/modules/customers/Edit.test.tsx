@@ -107,7 +107,7 @@ describe("customer editor mode", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/customer/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",
@@ -120,7 +120,7 @@ describe("customer editor mode", () => {
         fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/customer/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",

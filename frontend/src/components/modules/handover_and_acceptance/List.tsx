@@ -184,7 +184,7 @@ export default function List() {
                         variant="outline"
                         asChild
                     >
-                        <Link to="/atadas-atvetel/letrehozas">
+                        <Link to="/handover-acceptance/create">
                             New <Plus color="green" />
                         </Link>
                     </Button>
@@ -242,14 +242,14 @@ export default function List() {
                                                 Actions
                                             </DropdownMenuLabel>
                                             <Link
-                                                to={`/atadas-atvetel/reszletek/${item.id}`}
+                                                to={`/handover-acceptance/details/${item.id}`}
                                             >
                                                 <DropdownMenuItem>
                                                     <Eye /> Details
                                                 </DropdownMenuItem>
                                             </Link>
                                             <Link
-                                                to={`/atadas-atvetel/modositas/${item.id}`}
+                                                to={`/handover-acceptance/edit/${item.id}`}
                                             >
                                                 <DropdownMenuItem>
                                                     <Pencil /> Edit

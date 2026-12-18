@@ -163,7 +163,7 @@ export default function Edit({
                         title: "Saved successfully!",
                     });
                     if (onSuccess && data !== undefined) onSuccess(data);
-                    else navigate("/raktarkeszlet/lista");
+                    else navigate("/inventory/list");
                 },
                 onFieldErrors: setErrors,
             });
@@ -203,7 +203,7 @@ export default function Edit({
                         type: "success",
                         title: "Saved successfully!",
                     });
-                    navigate("/raktarkeszlet/lista");
+                    navigate("/inventory/list");
                 },
                 onFieldErrors: setErrors,
             });

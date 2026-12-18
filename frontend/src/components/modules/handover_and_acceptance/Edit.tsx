@@ -315,7 +315,7 @@ export default function Edit({
                     if (typeof onSuccess === "function" && data) {
                         onSuccess(data);
                     } else {
-                        navigate("/atadas-atvetel/lista");
+                        navigate("/handover-acceptance/list");
                     }
                 },
                 onFieldErrors: setErrors,

@@ -103,7 +103,7 @@ export default function Edit({
                 if (typeof onSuccess === "function" && data) {
                     onSuccess(data);
                 } else {
-                    navigate("/raktar/lista");
+                    navigate("/warehouse/list");
                 }
             },
             onFieldErrors: setErrors,
@@ -134,7 +134,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/raktar/lista");
+                navigate("/warehouse/list");
             },
             onFieldErrors: setErrors,
         });

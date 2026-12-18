@@ -125,7 +125,7 @@ describe("product editor", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/termek/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/product/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

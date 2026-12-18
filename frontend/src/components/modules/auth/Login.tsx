@@ -65,7 +65,7 @@ export default function Login() {
 
     useEffect(() => {
         if (isLoggedIn) {
-            navigate("/vezerlopult");
+            navigate("/dashboard");
         }
     }, [isLoggedIn, navigate]);
 
@@ -205,7 +205,7 @@ export default function Login() {
                 </CardContent>
             </Card>
             <div className="text-center mt-3">
-                <Link to="/elfelejtett_jelszo">
+                <Link to="/forgotten-password">
                     <span className="text-xs">Forgot your password?</span>
                 </Link>
             </div>

@@ -51,7 +51,7 @@ export default function List() {
         <>
             <div className={"flex justify-between items-center mb-6"}>
                 <div className="flex gap-2">
-                    <Link to={"/felhasznalo/letrehozas"}>
+                    <Link to={"/user/create"}>
                         <Button style={{ color: "green" }} variant="outline">
                             <Plus color="green" /> New
                         </Button>

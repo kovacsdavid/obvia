@@ -220,7 +220,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/feladat/letrehozas"}>
+                            <Link to={"/task/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>
@@ -331,14 +331,14 @@ export default function List() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/feladat/reszletek/${item.id}`}
+                                                    to={`/task/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/feladat/modositas/${item.id}`}
+                                                    to={`/task/edit/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Pencil /> Edit
@@ -386,7 +386,7 @@ export default function List() {
                                     </TableCell>
                                     <TableCell>
                                         <NavLink
-                                            to={`/ado/reszletek/${item.tax_id}`}
+                                            to={`/tax/details/${item.tax_id}`}
                                         >
                                             {item.tax}{" "}
                                             <LinkIcon

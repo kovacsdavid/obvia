@@ -94,7 +94,7 @@ export default function View() {
                                 <TableCell>Customer</TableCell>
                                 <TableCell>
                                     <NavLink
-                                        to={`/vevo/reszletek/${data.customer.id}`}
+                                        to={`/customer/details/${data.customer.id}`}
                                     >
                                         {data.customer.name}{" "}
                                         <LinkIcon
@@ -212,7 +212,7 @@ export default function View() {
                     </Table>
                     <ButtonGroup orientation="responsive" className="mt-5">
                         <Button variant="outline" asChild>
-                            <Link to={`/atadas-atvetel/modositas/${data.id}`}>
+                            <Link to={`/handover-acceptance/edit/${data.id}`}>
                                 <Plus /> Edit
                             </Link>
                         </Button>

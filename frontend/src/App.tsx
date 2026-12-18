@@ -133,10 +133,10 @@ function crudRoutes(
     View: RouteComponent,
 ): RouteConfig[] {
     return [
-        { path: `/${basePath}/letrehozas`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/modositas/:id`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/lista`, element: List, isPrivate: true },
-        { path: `/${basePath}/reszletek/:id`, element: View, isPrivate: true },
+        { path: `/${basePath}/create`, element: Edit, isPrivate: true },
+        { path: `/${basePath}/edit/:id`, element: Edit, isPrivate: true },
+        { path: `/${basePath}/list`, element: List, isPrivate: true },
+        { path: `/${basePath}/details/:id`, element: View, isPrivate: true },
     ];
 }
 
@@ -146,103 +146,103 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         element: LandingPage,
         isPrivate: false,
     },
-    { path: "/bejelentkezes", element: Login, isPrivate: false },
-    { path: "/regisztracio", element: Register, isPrivate: false },
+    { path: "/login", element: Login, isPrivate: false },
+    { path: "/register", element: Register, isPrivate: false },
     {
-        path: "/email_megerosites/:id",
+        path: "/verify-email/:id",
         element: EmailVerification,
         isPrivate: false,
     },
     {
-        path: "/elfelejtett_jelszo",
+        path: "/forgotten-password",
         element: ForgottenPassword,
         isPrivate: false,
     },
     {
-        path: "/elfelejtett_jelszo/:id",
+        path: "/forgotten-password/:id",
         element: ForgottenPassword,
         isPrivate: false,
     },
 
-    { path: "/felhasznalo/beallitasok", element: Settings, isPrivate: true },
-    { path: "/vezerlopult", element: Dashboard, isPrivate: true },
+    { path: "/user/settings", element: Settings, isPrivate: true },
+    { path: "/dashboard", element: Dashboard, isPrivate: true },
 
-    ...crudRoutes("adatbazis", TenantsEdit, TenantsList, TenantsView),
-    ...crudRoutes("vevo", CustomerEdit, CustomerList, CustomerView),
-    ...crudRoutes("raktarkeszlet", InventoryEdit, InventoryList, InventoryView),
-    ...crudRoutes("termek", ProductsEdit, ProductsList, ProductsView),
-    ...crudRoutes("feladat", TasksEdit, TasksList, TasksView),
-    ...crudRoutes("raktar", WarehousesEdit, WarehousesList, WarehousesView),
-    ...crudRoutes("munkalap", WorksheetsEdit, WorksheetsList, WorksheetsView),
-    ...crudRoutes("ado", TaxesEdit, TaxesList, TaxesView),
-    ...crudRoutes("szolgaltatas", ServicesEdit, ServicesList, ServicesView),
+    ...crudRoutes("database", TenantsEdit, TenantsList, TenantsView),
+    ...crudRoutes("customer", CustomerEdit, CustomerList, CustomerView),
+    ...crudRoutes("inventory", InventoryEdit, InventoryList, InventoryView),
+    ...crudRoutes("product", ProductsEdit, ProductsList, ProductsView),
+    ...crudRoutes("task", TasksEdit, TasksList, TasksView),
+    ...crudRoutes("warehouse", WarehousesEdit, WarehousesList, WarehousesView),
+    ...crudRoutes("worksheet", WorksheetsEdit, WorksheetsList, WorksheetsView),
+    ...crudRoutes("tax", TaxesEdit, TaxesList, TaxesView),
+    ...crudRoutes("service", ServicesEdit, ServicesList, ServicesView),
     ...crudRoutes(
-        "atadas-atvetel",
+        "handover-acceptance",
         HandoverAndAcceptanceEdit,
         HandoverAndAcceptanceList,
         HandoverAndAcceptanceView,
     ),
 
     {
-        path: "/raktarkeszlet-mozgas/letrehozas",
+        path: "/inventory-movement/create",
         element: InventoryMovementsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/letrehozas/:inventoryId",
+        path: "/inventory-movement/create/:inventoryId",
         element: InventoryMovementsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/modositas/:id",
+        path: "/inventory-movement/edit/:id",
         element: InventoryMovementsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/lista/:inventoryId",
+        path: "/inventory-movement/list/:inventoryId",
         element: InventoryMovementsList,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/reszletek/:id",
+        path: "/inventory-movement/details/:id",
         element: InventoryMovementsView,
         isPrivate: true,
     },
 
     {
-        path: "/raktarkeszlet-foglalas/letrehozas",
+        path: "/inventory-reservation/create",
         element: InventoryReservationsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/letrehozas/:inventoryId",
+        path: "/inventory-reservation/create/:inventoryId",
         element: InventoryReservationsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/modositas/:id",
+        path: "/inventory-reservation/edit/:id",
         element: InventoryReservationsEdit,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/lista/:inventoryId",
+        path: "/inventory-reservation/list/:inventoryId",
         element: InventoryReservationsList,
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/reszletek/:id",
+        path: "/inventory-reservation/details/:id",
         element: InventoryReservationsView,
         isPrivate: true,
     },
 
     {
-        path: "/munkalap/:referenceId/feladat/letrehozas",
+        path: "/worksheet/:referenceId/task/create",
         element: () => <TasksEdit />,
         isPrivate: true,
     },
 
     {
-        path: "/munkalap/:referenceId/raktarkeszlet-mozgas/letrehozas",
+        path: "/worksheet/:referenceId/inventory-movement/create",
         element: () => <InventoryMovementsEdit referenceType="worksheets" />,
         isPrivate: true,
     },
@@ -250,7 +250,7 @@ const ROUTE_CONFIGS: RouteConfig[] = [
 
 function PrivateRoute({ children }: { children: React.JSX.Element }) {
     const user = useAppSelector((state: RootState) => state.auth.login.user);
-    return user ? children : <Navigate to="/bejelentkezes" replace />;
+    return user ? children : <Navigate to="/login" replace />;
 }
 
 function RouteLoader() {

@@ -103,7 +103,7 @@ export default function Edit({
                     title: "Saved successfully!",
                 });
                 if (onSuccess && data !== undefined) onSuccess(data);
-                else navigate("/termek/lista");
+                else navigate("/product/list");
             },
             onFieldErrors: setErrors,
         });
@@ -136,7 +136,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/termek/lista");
+                navigate("/product/list");
             },
             onFieldErrors: setErrors,
         });

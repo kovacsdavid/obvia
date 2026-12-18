@@ -173,7 +173,7 @@ export default function Edit({
                 ) {
                     onSuccess(data);
                 } else {
-                    navigate("/feladat/lista");
+                    navigate("/task/list");
                 }
             },
             onFieldErrors: setErrors,
@@ -191,7 +191,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/feladat/lista");
+                navigate("/task/list");
             },
             onFieldErrors: setErrors,
         });

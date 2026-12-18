@@ -173,7 +173,7 @@ describe("service editor", () => {
         render(<Edit />);
         fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/service/list"),
         );
     });
 
@@ -250,7 +250,7 @@ describe("service editor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/service/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

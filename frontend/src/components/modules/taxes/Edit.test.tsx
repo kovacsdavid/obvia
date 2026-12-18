@@ -200,7 +200,7 @@ describe("tax editor mode", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/tax/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/update",
@@ -212,7 +212,7 @@ describe("tax editor mode", () => {
         render(<TaxesEdit />);
         fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/tax/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/create",

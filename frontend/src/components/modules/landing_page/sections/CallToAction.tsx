@@ -42,9 +42,9 @@ export default function CallToAction() {
             <div className="mt-8">
                 <Button asChild size="lg">
                     {isLoggedIn ? (
-                        <Link to="/vezerlopult">Dashboard</Link>
+                        <Link to="/dashboard">Dashboard</Link>
                     ) : (
-                        <Link to="/regisztracio">Register</Link>
+                        <Link to="/register">Register</Link>
                     )}
                 </Button>
             </div>

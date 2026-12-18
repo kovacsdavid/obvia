@@ -41,15 +41,15 @@ export default function Hero() {
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 {isLoggedIn ? (
                     <Button asChild size="lg">
-                        <Link to="/vezerlopult">Dashboard</Link>
+                        <Link to="/dashboard">Dashboard</Link>
                     </Button>
                 ) : (
                     <>
                         <Button asChild size="lg">
-                            <Link to="/regisztracio">Register</Link>
+                            <Link to="/register">Register</Link>
                         </Button>
                         <Button asChild size="lg" variant="outline">
-                            <Link to="/bejelentkezes">Login</Link>
+                            <Link to="/login">Login</Link>
                         </Button>
                     </>
                 )}

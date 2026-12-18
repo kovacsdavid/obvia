@@ -219,7 +219,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/munkalap/letrehozas"}>
+                            <Link to={"/worksheet/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>
@@ -328,14 +328,14 @@ export default function List() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/munkalap/reszletek/${item.id}`}
+                                                    to={`/worksheet/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/munkalap/modositas/${item.id}`}
+                                                    to={`/worksheet/edit/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Pencil /> Edit

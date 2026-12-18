@@ -108,7 +108,7 @@ export default function View() {
                                         <TableCell>
                                             {data.default_tax ? (
                                                 <NavLink
-                                                    to={`/ado/reszletek/${data.default_tax_id}`}
+                                                    to={`/tax/details/${data.default_tax_id}`}
                                                 >
                                                     {data.default_tax}{" "}
                                                     <Link

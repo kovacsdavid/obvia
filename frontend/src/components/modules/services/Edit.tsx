@@ -138,7 +138,7 @@ export default function Edit({
                 ) {
                     onSuccess(data);
                 } else {
-                    navigate("/szolgaltatas/lista");
+                    navigate("/service/list");
                 }
             },
             onFieldErrors: (fields: ServiceError) => setErrors(fields),
@@ -176,7 +176,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/szolgaltatas/lista");
+                navigate("/service/list");
             },
             onFieldErrors: (fields: ServiceError) => setErrors(fields),
         });

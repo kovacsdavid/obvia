@@ -210,7 +210,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/raktarkeszlet/letrehozas"}>
+                            <Link to={"/inventory/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>
@@ -327,14 +327,14 @@ export default function List() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/raktarkeszlet/reszletek/${item.id}`}
+                                                    to={`/inventory/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/raktarkeszlet/modositas/${item.id}`}
+                                                    to={`/inventory/edit/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Pencil /> Edit
@@ -350,7 +350,7 @@ export default function List() {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <Link
-                                                    to={`/raktarkeszlet-mozgas/lista/${item.id}`}
+                                                    to={`/inventory-movement/list/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Combine /> Inventory
@@ -358,7 +358,7 @@ export default function List() {
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/raktarkeszlet-foglalas/lista/${item.id}`}
+                                                    to={`/inventory-reservation/list/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Timer /> Inventory

@@ -108,7 +108,7 @@ describe("warehouse editor", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktar/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/warehouse/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

@@ -49,14 +49,14 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="text-center">
                 <Button
-                    onClick={() => navigate("/adatbazis/lista")}
+                    onClick={() => navigate("/database/list")}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
                 >
                     <Database /> Database
                 </Button>
                 <Button
-                    onClick={() => navigate("/vevo/lista")}
+                    onClick={() => navigate("/customer/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -64,7 +64,7 @@ export default function Dashboard() {
                     <UsersRound /> Customers
                 </Button>
                 <Button
-                    onClick={() => navigate("/raktar/lista")}
+                    onClick={() => navigate("/warehouse/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -72,7 +72,7 @@ export default function Dashboard() {
                     <Warehouse /> Warehouses
                 </Button>
                 <Button
-                    onClick={() => navigate("/ado/lista")}
+                    onClick={() => navigate("/tax/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -80,7 +80,7 @@ export default function Dashboard() {
                     <HandCoins /> Taxes
                 </Button>
                 <Button
-                    onClick={() => navigate("/termek/lista")}
+                    onClick={() => navigate("/product/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -88,7 +88,7 @@ export default function Dashboard() {
                     <Package /> Products
                 </Button>
                 <Button
-                    onClick={() => navigate("/raktarkeszlet/lista")}
+                    onClick={() => navigate("/inventory/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -96,7 +96,7 @@ export default function Dashboard() {
                     <Boxes /> Inventory
                 </Button>
                 <Button
-                    onClick={() => navigate("/szolgaltatas/lista")}
+                    onClick={() => navigate("/service/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -104,7 +104,7 @@ export default function Dashboard() {
                     <HandPlatter /> Services
                 </Button>
                 <Button
-                    onClick={() => navigate("/feladat/lista")}
+                    onClick={() => navigate("/task/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"
@@ -112,7 +112,7 @@ export default function Dashboard() {
                     <ListTodo /> Tasks
                 </Button>
                 <Button
-                    onClick={() => navigate("/munkalap/lista")}
+                    onClick={() => navigate("/worksheet/list")}
                     disabled={!hasActiveDatabase}
                     variant={"outline"}
                     className="p-8 mb-5 w-full"

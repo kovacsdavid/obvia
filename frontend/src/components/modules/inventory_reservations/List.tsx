@@ -155,7 +155,7 @@ export default function InventoryReservationsList() {
                             asChild
                         >
                             <Link
-                                to={`/raktarkeszlet-foglalas/letrehozas/${routeInventoryId}`}
+                                to={`/inventory-reservation/create/${routeInventoryId}`}
                             >
                                 New <Plus color="green" />
                             </Link>
@@ -241,7 +241,7 @@ export default function InventoryReservationsList() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/raktarkeszlet-foglalas/reszletek/${item.id}`}
+                                                    to={`/inventory-reservation/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details

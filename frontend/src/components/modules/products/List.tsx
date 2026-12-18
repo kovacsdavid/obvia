@@ -219,7 +219,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/termek/letrehozas"}>
+                            <Link to={"/product/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>
@@ -296,14 +296,14 @@ export default function List() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/termek/reszletek/${item.id}`}
+                                                    to={`/product/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/termek/modositas/${item.id}`}
+                                                    to={`/product/edit/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Pencil /> Edit

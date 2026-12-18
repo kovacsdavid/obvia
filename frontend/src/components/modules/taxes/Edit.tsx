@@ -135,7 +135,7 @@ export default function Edit({
                     typeof data !== "undefined"
                 )
                     onSuccess(data);
-                else navigate("/ado/lista");
+                else navigate("/tax/list");
             },
             onFieldErrors: setErrors,
         });
@@ -171,7 +171,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/ado/lista");
+                navigate("/tax/list");
             },
             onFieldErrors: setErrors,
         });

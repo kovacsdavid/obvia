@@ -210,7 +210,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/szolgaltatas/letrehozas"}>
+                            <Link to={"/service/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>
@@ -297,14 +297,14 @@ export default function List() {
                                                     Actions
                                                 </DropdownMenuLabel>
                                                 <Link
-                                                    to={`/szolgaltatas/reszletek/${item.id}`}
+                                                    to={`/service/details/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Eye /> Details
                                                     </DropdownMenuItem>
                                                 </Link>
                                                 <Link
-                                                    to={`/szolgaltatas/modositas/${item.id}`}
+                                                    to={`/service/edit/${item.id}`}
                                                 >
                                                     <DropdownMenuItem>
                                                         <Pencil /> Edit
@@ -342,7 +342,7 @@ export default function List() {
                                     <TableCell>
                                         {item.default_tax ? (
                                             <NavLink
-                                                to={`/ado/reszletek/${item.default_tax_id}`}
+                                                to={`/tax/details/${item.default_tax_id}`}
                                             >
                                                 {item.default_tax}{" "}
                                                 <LinkIcon

@@ -88,7 +88,7 @@ export default function View() {
                                         <TableCell>Inventory</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
+                                                to={`/inventory/details/${data.inventory_id}`}
                                             >
                                                 {data.inventory_id}{" "}
                                                 <Link

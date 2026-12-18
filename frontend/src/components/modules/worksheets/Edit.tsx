@@ -117,7 +117,7 @@ export default function Edit({
                 ) {
                     onSuccess(data);
                 } else {
-                    navigate("/munkalap/lista");
+                    navigate("/worksheet/list");
                 }
             },
             onFieldErrors: setErrors,
@@ -152,7 +152,7 @@ export default function Edit({
                     type: "success",
                     title: "Saved successfully!",
                 });
-                navigate("/munkalap/lista");
+                navigate("/worksheet/list");
             },
             onFieldErrors: setErrors,
         });

@@ -246,7 +246,7 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/adatbazis/letrehozas"}>
+                            <Link to={"/database/create"}>
                                 New <Plus color="green" />
                             </Link>
                         </Button>

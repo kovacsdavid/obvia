@@ -78,7 +78,7 @@ export default function Edit({
         if (database) {
             if (await activateDatabase(database.id)) {
                 if (typeof onSuccess === "function") onSuccess(database);
-                else navigate("/adatbazis/lista");
+                else navigate("/database/list");
             }
         }
     };

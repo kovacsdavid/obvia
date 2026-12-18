@@ -83,7 +83,7 @@ export default function View() {
                                         <TableCell>Product</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/termek/reszletek/${data.product_id}`}
+                                                to={`/product/details/${data.product_id}`}
                                             >
                                                 {data.product}{" "}
                                                 <Link
@@ -97,7 +97,7 @@ export default function View() {
                                         <TableCell>Warehouse</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktar/reszletek/${data.warehouse_id}`}
+                                                to={`/warehouse/details/${data.warehouse_id}`}
                                             >
                                                 {data.warehouse}{" "}
                                                 <Link

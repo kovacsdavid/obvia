@@ -93,7 +93,7 @@ export default function View() {
                                         <TableCell>Customer</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/vevo/reszletek/${data.customer_id}`}
+                                                to={`/customer/details/${data.customer_id}`}
                                             >
                                                 {data.customer}{" "}
                                                 <LinkIcon
@@ -171,14 +171,14 @@ export default function View() {
                             >
                                 <Button variant="outline" asChild>
                                     <Link
-                                        to={`/munkalap/${data.id}/feladat/letrehozas`}
+                                        to={`/worksheet/${data.id}/task/create`}
                                     >
                                         <Plus /> Add labor fee
                                     </Link>
                                 </Button>
                                 <Button variant="outline" asChild>
                                     <Link
-                                        to={`/munkalap/${data.id}/raktarkeszlet-mozgas/letrehozas`}
+                                        to={`/worksheet/${data.id}/inventory-movement/create`}
                                     >
                                         <Plus /> Add material cost
                                     </Link>

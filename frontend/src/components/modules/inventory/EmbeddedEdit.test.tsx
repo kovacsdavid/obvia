@@ -152,7 +152,7 @@ describe("inventory editor mode", () => {
         );
         fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/inventory/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "inventory/update",
@@ -164,7 +164,7 @@ describe("inventory editor mode", () => {
         render(<InventoryEdit />);
         fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/inventory/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "inventory/create",

@@ -111,7 +111,7 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                const isDataSet = typeof data !== "undefined";
+                const isDataSet = data != null;
                 if (isDataSet && typeof onSuccess === "function") {
                     onSuccess(data);
                 } else if (isDataSet) {
@@ -152,7 +152,7 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                const isDataSet = typeof data !== "undefined";
+                const isDataSet = data != null;
                 if (isDataSet) {
                     navigate(`/munkalap/reszletek/${data.id}`);
                 } else {

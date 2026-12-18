@@ -106,23 +106,25 @@ beforeEach(() => {
                 action.kind === "inventory/get" ||
                 action.kind === "inventory/create"
                     ? inventory
-                    : action.kind === "movement/get" ||
-                        action.kind === "reservation/get"
-                      ? parent
-                      : (action.kind === "movement/list" ||
-                              action.kind === "reservation/list") &&
-                          action.payload.list === "inventory"
-                        ? [
-                              {
-                                  value: "new-inventory",
-                                  title: "New inventory",
-                              },
-                              {
-                                  value: "old-inventory",
-                                  title: "Old inventory",
-                              },
-                          ]
-                        : [];
+                    : action.kind === "inventory/update"
+                      ? { ...inventory, id: parentId }
+                      : action.kind === "movement/get" ||
+                          action.kind === "reservation/get"
+                        ? parent
+                        : (action.kind === "movement/list" ||
+                                action.kind === "reservation/list") &&
+                            action.payload.list === "inventory"
+                          ? [
+                                {
+                                    value: "new-inventory",
+                                    title: "New inventory",
+                                },
+                                {
+                                    value: "old-inventory",
+                                    title: "Old inventory",
+                                },
+                            ]
+                          : [];
             const result = {
                 kind: "success",
                 status: action.kind.endsWith("/create") ? 201 : 200,
@@ -152,7 +154,9 @@ describe("inventory editor mode", () => {
         );
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                `/raktarkeszlet/reszletek/${parentId}`,
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "inventory/update",
@@ -164,7 +168,9 @@ describe("inventory editor mode", () => {
         render(<InventoryEdit />);
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktarkeszlet/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/raktarkeszlet/reszletek/new-inventory",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "inventory/create",

@@ -31,7 +31,6 @@ export const worksheetUserInputSchema = z.looseObject({
     id: nullableString,
     description: z.string(),
     customer_id: z.string(),
-    project_id: z.string(),
     status: z.string(),
 });
 
@@ -44,7 +43,6 @@ export const worksheetSchema = z.looseObject({
     display_id: z.string(),
     description: nullableString,
     customer_id: z.string(),
-    project_id: nullableString,
     created_by_id: z.string(),
     status: z.string(),
     created_at: z.string(),
@@ -72,7 +70,6 @@ export const worksheetErrorSchema = z.looseObject({
     id: nullableString,
     description: nullableString,
     customer_id: nullableString,
-    project_id: nullableString,
     status: nullableString,
 });
 

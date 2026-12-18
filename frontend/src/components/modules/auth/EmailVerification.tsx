@@ -68,7 +68,7 @@ export default function EmailVerification() {
                 <Alert>
                     <CheckCircle2Icon />
                     <AlertTitle>
-                        Az e-mail cím megerősítése sikeresen megtörtént.
+                        Email address confirmed successfully.
                     </AlertTitle>
                 </Alert>
             </>
@@ -79,7 +79,7 @@ export default function EmailVerification() {
                 <Alert className="mb-5" variant="destructive">
                     <AlertCircle />
                     <AlertDescription>
-                        Az e-mail cím megerősítése sikertelen.
+                        Email address confirmation failed.
                     </AlertDescription>
                 </Alert>
             </>
@@ -89,9 +89,7 @@ export default function EmailVerification() {
             <>
                 <Alert>
                     <CircleEllipsisIcon />
-                    <AlertTitle>
-                        Az e-mail cím megerősítése folyamatban...
-                    </AlertTitle>
+                    <AlertTitle>Confirming email address...</AlertTitle>
                 </Alert>
             </>
         );

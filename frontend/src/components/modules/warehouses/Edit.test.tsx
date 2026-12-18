@@ -76,10 +76,10 @@ describe("warehouse editor", () => {
         mocks.id = "parent-id";
         const onSuccess = vi.fn();
         render(<Edit createOnly onSuccess={onSuccess} />);
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(warehouse));
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
@@ -100,15 +100,15 @@ describe("warehouse editor", () => {
         mocks.id = "warehouse-id";
         render(<Edit />);
         await waitFor(() =>
-            expect(screen.getByLabelText("Név")).toHaveValue("Existing"),
+            expect(screen.getByLabelText("Name")).toHaveValue("Existing"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "get",
             payload: { uuid: "warehouse-id" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktar/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/warehouse/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",
@@ -144,9 +144,9 @@ describe("warehouse editor", () => {
             }),
         });
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
         expect(await screen.findByText("Name required")).toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "Valid" },
         });
         expect(screen.queryByText("Name required")).not.toBeInTheDocument();

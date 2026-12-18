@@ -74,29 +74,27 @@ export default function View() {
                 <>
                     <Card className={"max-w-3xl mx-auto"}>
                         <CardHeader>
-                            <CardTitle>Szolgáltatás</CardTitle>
+                            <CardTitle>Service</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableBody>
                                     <TableRow>
-                                        <TableCell>Azonosító</TableCell>
+                                        <TableCell>ID</TableCell>
                                         <TableCell>{data.id}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Megnevezés</TableCell>
+                                        <TableCell>Name</TableCell>
                                         <TableCell>{data.name}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Leírás</TableCell>
+                                        <TableCell>Description</TableCell>
                                         <TableCell>
                                             {data.description ?? ""}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>
-                                            Alapértelmezett ár
-                                        </TableCell>
+                                        <TableCell>Default price</TableCell>
                                         <TableCell>
                                             {data.default_price
                                                 ? formatNumber(
@@ -106,13 +104,11 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>
-                                            Alapértelmezett adózás
-                                        </TableCell>
+                                        <TableCell>Default taxation</TableCell>
                                         <TableCell>
                                             {data.default_tax ? (
                                                 <NavLink
-                                                    to={`/ado/reszletek/${data.default_tax_id}`}
+                                                    to={`/tax/details/${data.default_tax_id}`}
                                                 >
                                                     {data.default_tax}{" "}
                                                     <Link
@@ -126,9 +122,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>
-                                            Alapértelmezett pénznem
-                                        </TableCell>
+                                        <TableCell>Default currency</TableCell>
                                         <TableCell>
                                             {data.currency_code ? (
                                                 <Badge variant="secondary">
@@ -140,7 +134,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Mértékegység</TableCell>
+                                        <TableCell>Unit of measure</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
                                                 {data.unit_of_measure}
@@ -148,17 +142,17 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Státusz</TableCell>
+                                        <TableCell>Status</TableCell>
                                         <TableCell>
                                             <Status status={data.status} />
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozta</TableCell>
+                                        <TableCell>Created by</TableCell>
                                         <TableCell>{data.created_by}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Létrehozva</TableCell>
+                                        <TableCell>Created</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.created_at,
@@ -168,7 +162,7 @@ export default function View() {
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell>Frissítve</TableCell>
+                                        <TableCell>Updated</TableCell>
                                         <TableCell>
                                             {formatDateLocal(
                                                 data.updated_at,
@@ -186,7 +180,7 @@ export default function View() {
                                     variant="outline"
                                     onClick={() => navigate(-1)}
                                 >
-                                    Vissza
+                                    Back
                                 </Button>
                             </div>
                         </CardContent>

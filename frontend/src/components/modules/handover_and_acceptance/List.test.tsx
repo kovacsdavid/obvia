@@ -104,8 +104,8 @@ describe("handover list query controls", () => {
 
     it("filters by the complete document ID on blur and allows clearing", async () => {
         await renderList();
-        fireEvent.click(screen.getByRole("button", { name: /Szűrő/ }));
-        const input = await screen.findByRole("textbox", { name: "Azonosító" });
+        fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+        const input = await screen.findByRole("textbox", { name: "ID" });
 
         fireEvent.change(input, { target: { value: "DEMO-AT-2026-1" } });
         expect(input).toHaveValue("DEMO-AT-2026-1");

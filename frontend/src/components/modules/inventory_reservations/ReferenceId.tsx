@@ -36,7 +36,7 @@ export default function ReferenceId({
         }
         switch (reference_type) {
             case "worksheets":
-                return `/munkalap/reszletek/${reference_id}`;
+                return `/worksheet/details/${reference_id}`;
             default:
                 return;
         }

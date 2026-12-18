@@ -1601,7 +1601,7 @@ where
     let handlebars = Handlebars::new();
     let hostname = auth_module.config().server().public_base_url().to_owned();
     let verification_uuid = email_verification.id;
-    let verification_link = format!("https://{hostname}/email_megerosites/{verification_uuid}");
+    let verification_link = format!("https://{hostname}/verify-email/{verification_uuid}");
     let email = Message::builder()
         .from(Mailbox::new(
             Some(auth_module.config().mail().default_from_name().to_owned()),
@@ -1660,7 +1660,7 @@ where
     let hostname = auth_module.config().server().public_base_url().to_owned();
     let forgotten_password_uuid = forgotten_password.id;
     let forgotten_password_link =
-        format!("https://{hostname}/elfelejtett_jelszo/{forgotten_password_uuid}");
+        format!("https://{hostname}/forgotten-password/{forgotten_password_uuid}");
     let email = Message::builder()
             .from(Mailbox::new(
                 Some(auth_module.config().mail().default_from_name().to_owned()),

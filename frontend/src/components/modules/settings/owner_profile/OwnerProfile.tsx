@@ -139,7 +139,7 @@ export default function OwnerProfile() {
                 setData(data);
                 toast.add({
                     type: "success",
-                    title: "A mentés sikeresen megtörtént!",
+                    title: "Saved successfully!",
                 });
             },
             onFieldErrors: setErrors,
@@ -203,7 +203,7 @@ export default function OwnerProfile() {
                             }
                         >
                             <FieldLabel htmlFor="owner_profile_type">
-                                Típus
+                                Type
                             </FieldLabel>
                             <Select
                                 value={ownerProfileType}
@@ -224,10 +224,10 @@ export default function OwnerProfile() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="natural">
-                                        Természetes személy
+                                        Natural person
                                     </SelectItem>
                                     <SelectItem value="legal">
-                                        Jogi személy
+                                        Legal entity
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -236,16 +236,16 @@ export default function OwnerProfile() {
                         <Field data-invalid={typeof errors?.name === "string"}>
                             <FieldLabel htmlFor="name">
                                 {ownerProfileType === "legal"
-                                    ? "Jogi személy neve"
-                                    : "Név"}
+                                    ? "Legal entity name"
+                                    : "Name"}
                             </FieldLabel>
                             <Input
                                 id="name"
                                 type="text"
                                 placeholder={
                                     ownerProfileType === "legal"
-                                        ? "Példa Kft."
-                                        : "Példa Béla"
+                                        ? "Example Ltd."
+                                        : "John Example"
                                 }
                                 value={name}
                                 onChange={(e) => {
@@ -264,12 +264,12 @@ export default function OwnerProfile() {
                                     }
                                 >
                                     <FieldLabel htmlFor="contact_name">
-                                        Kapcsolattartó neve
+                                        Contact name
                                     </FieldLabel>
                                     <Input
                                         id="contact_name"
                                         type="text"
-                                        placeholder="Példa Béla"
+                                        placeholder="John Example"
                                         value={contactName}
                                         onChange={(e) => {
                                             clearError("contact_name");
@@ -290,8 +290,8 @@ export default function OwnerProfile() {
                         <Field data-invalid={typeof errors?.email === "string"}>
                             <FieldLabel htmlFor="email">
                                 {ownerProfileType === "legal"
-                                    ? "Kapcsolattartó e-mail címe"
-                                    : "E-mail cím"}
+                                    ? "Contact email address"
+                                    : "Email address"}
                             </FieldLabel>
                             <Input
                                 id="email"
@@ -309,7 +309,7 @@ export default function OwnerProfile() {
                         <Field
                             data-invalid={typeof errors?.website === "string"}
                         >
-                            <FieldLabel htmlFor="website">Weboldal</FieldLabel>
+                            <FieldLabel htmlFor="website">Website</FieldLabel>
                             <InputGroup>
                                 <InputGroupAddon>
                                     <InputGroupText>
@@ -348,7 +348,7 @@ export default function OwnerProfile() {
                             }
                         >
                             <FieldLabel htmlFor="document_prefix">
-                                Dokumentum előtag
+                                Document prefix
                             </FieldLabel>
                             <Input
                                 id="document_prefix"
@@ -372,8 +372,8 @@ export default function OwnerProfile() {
                         >
                             <FieldLabel htmlFor="phone_number">
                                 {ownerProfileType === "legal"
-                                    ? "Kapcsolattartó telefonszáma"
-                                    : "Telefonszám"}
+                                    ? "Contact phone number"
+                                    : "Phone number"}
                             </FieldLabel>
                             <Input
                                 id="phone_number"
@@ -394,7 +394,7 @@ export default function OwnerProfile() {
                 </FieldSet>
                 <div className="mt-8">
                     <Address
-                        label="Számlázási cím"
+                        label="Billing address"
                         value={billingAddress}
                         onChange={setBillingAddress}
                         errors={errors?.billing_address}
@@ -417,13 +417,13 @@ export default function OwnerProfile() {
                             }
                         />
                         <FieldLabel htmlFor="need_mailing_address">
-                            Levelezési cím eltér
+                            Mailing address differs
                         </FieldLabel>
                     </Field>
                 </FieldGroup>
 
                 <Address
-                    label="Levelezési cím"
+                    label="Mailing address"
                     value={mailingAddress}
                     onChange={setMailingAddress}
                     errors={errors?.mailing_address}
@@ -431,7 +431,7 @@ export default function OwnerProfile() {
                 />
                 <Field orientation="horizontal">
                     <div className="text-right mt-8 w-full">
-                        <Button type="submit">{"Mentés"}</Button>
+                        <Button type="submit">{"Save"}</Button>
                     </div>
                 </Field>
             </form>

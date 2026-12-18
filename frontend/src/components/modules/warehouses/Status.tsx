@@ -28,24 +28,24 @@ export default function Status({ status }: StatusProps) {
         case "active":
             return (
                 <Badge className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
-                    Aktív
+                    Active
                 </Badge>
             );
         case "maintenance":
             return (
                 <Badge className="bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-                    Karbantartás alatt
+                    Under maintenance
                 </Badge>
             );
         case "closed":
             return (
                 <Badge className="bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
-                    Véglegesen bezárt
+                    Permanently closed
                 </Badge>
             );
         case "inactive":
-            return <Badge variant="secondary">Inaktív</Badge>;
+            return <Badge variant="secondary">Inactive</Badge>;
         default:
-            return <Badge variant="destructive">Ismeretlen státusz</Badge>;
+            return <Badge variant="destructive">Unknown status</Badge>;
     }
 }

@@ -18,10 +18,10 @@
  */
 
 const TECH_ITEMS: readonly { name: string; description: string }[] = [
-    { name: "Rust", description: "Gyors és biztonságos backend" },
-    { name: "React", description: "Modern, reszponzív felület" },
-    { name: "PostgreSQL", description: "Megbízható adattárolás" },
-    { name: "AGPL-3.0", description: "Licenc" },
+    { name: "Rust", description: "Fast and secure backend" },
+    { name: "React", description: "Modern, responsive interface" },
+    { name: "PostgreSQL", description: "Reliable data storage" },
+    { name: "AGPL-3.0", description: "License" },
 ];
 
 export default function TechStack() {
@@ -32,12 +32,12 @@ export default function TechStack() {
                     id="landing-tech-title"
                     className="text-center text-2xl font-bold tracking-tight"
                 >
-                    Szabad szoftver, modern technológia
+                    Free software, modern technology
                 </h2>
                 <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-                    Az Obvia ERP Rust backenddel, React frontenddel és
-                    PostgreSQL adatbázissal készül. A forráskód az AGPL-3.0
-                    licenc alatt elérhető.
+                    Obvia ERP is built with a Rust backend, a React frontend and
+                    a PostgreSQL database. The source code is available under
+                    the AGPL-3.0 license.
                 </p>
                 <ul className="mt-8 grid grid-cols-2 gap-4 text-center md:grid-cols-4">
                     {TECH_ITEMS.map((item) => (

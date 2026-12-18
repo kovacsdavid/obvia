@@ -70,10 +70,10 @@ async function renderList() {
     await screen.findByText("Main warehouse");
 }
 async function chooseAction(name: string) {
-    fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Menü megnyitása" }),
-        { button: 0, ctrlKey: false },
-    );
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Open menu" }), {
+        button: 0,
+        ctrlKey: false,
+    });
     fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 describe("warehouse list", () => {
@@ -97,7 +97,7 @@ describe("warehouse list", () => {
     it("loads and refreshes the list after deletion", async () => {
         await renderList();
         expect(mocks.list).toHaveBeenCalledWith({ query: null });
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "warehouse-id" });
     });
@@ -107,28 +107,28 @@ describe("warehouse list", () => {
             offline: false,
         });
         await renderList();
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
     });
     it("does not refresh after a rejected deletion", async () => {
         mocks.deleteItem.mockRejectedValue(new Error("delete failed"));
         await renderList();
-        await chooseAction("Törlés");
+        await chooseAction("Delete");
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
     });
     it("does not request a PDF when the popup is blocked", async () => {
         mocks.openPopup.mockReturnValue(null);
         await renderList();
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         expect(mocks.print).not.toHaveBeenCalled();
     });
     it("opens the returned PDF", async () => {
         const pdf = new Uint8Array([37, 80, 68, 70]);
         mocks.print.mockResolvedValue({ kind: "success", data: pdf });
         await renderList();
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() =>
             expect(mocks.updateWindowWithPdfData).toHaveBeenCalledWith(
                 mocks.openPopup.mock.results[0].value,
@@ -151,7 +151,7 @@ describe("warehouse list", () => {
     ])("closes the PDF popup on %s", async (_label, result) => {
         mocks.print.mockImplementation(result);
         await renderList();
-        await chooseAction("Nyomtatás");
+        await chooseAction("Print");
         await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
         expect(mocks.updateWindowWithPdfData).not.toHaveBeenCalled();
     });

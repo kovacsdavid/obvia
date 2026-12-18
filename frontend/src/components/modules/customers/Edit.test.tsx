@@ -58,12 +58,12 @@ describe("customer editor mode", () => {
         const onSuccess = vi.fn();
         render(<Edit createOnly onSuccess={onSuccess} />);
 
-        expect(screen.getByText("Vevő létrehozás")).toBeInTheDocument();
+        expect(screen.getByText("Create customer")).toBeInTheDocument();
         expect(mocks.dispatch).not.toHaveBeenCalled();
-        fireEvent.change(screen.getByLabelText("Név"), {
+        fireEvent.change(screen.getByLabelText("Name"), {
             target: { value: "New customer" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(customer));
         expect(mocks.dispatch).toHaveBeenCalledWith({
@@ -89,7 +89,7 @@ describe("customer editor mode", () => {
         const onCancel = vi.fn();
         render(<Edit createOnly onCancel={onCancel} />);
 
-        fireEvent.click(screen.getByRole("button", { name: "Mégse" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         expect(onCancel).toHaveBeenCalledOnce();
         expect(mocks.navigate).not.toHaveBeenCalled();
     });
@@ -99,15 +99,15 @@ describe("customer editor mode", () => {
         render(<Edit />);
 
         await waitFor(() =>
-            expect(screen.getByLabelText("Név")).toHaveValue("Customer"),
+            expect(screen.getByLabelText("Name")).toHaveValue("Customer"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "get",
             payload: { uuid: "customer-id" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/customer/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",
@@ -117,10 +117,10 @@ describe("customer editor mode", () => {
 
     it("continues to create on the standalone creation route", async () => {
         render(<Edit />);
-        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/customer/list"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",

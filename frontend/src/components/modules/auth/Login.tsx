@@ -65,7 +65,7 @@ export default function Login() {
 
     useEffect(() => {
         if (isLoggedIn) {
-            navigate("/vezerlopult");
+            navigate("/dashboard");
         }
     }, [isLoggedIn, navigate]);
 
@@ -122,7 +122,7 @@ export default function Login() {
                         autoComplete={"off"}
                     >
                         <FieldSet>
-                            <FieldLegend>Bejelentkezés</FieldLegend>
+                            <FieldLegend>Login</FieldLegend>
                             <FieldGroup>
                                 <FieldLabel htmlFor="email">Email</FieldLabel>
                                 <Input
@@ -138,7 +138,7 @@ export default function Login() {
                                 />
                                 <FieldErrorV2 error={errors?.email} />
                                 <FieldLabel htmlFor="password">
-                                    Jelszó
+                                    Password
                                 </FieldLabel>
                                 <Input
                                     id="password"
@@ -157,7 +157,7 @@ export default function Login() {
                                         <FieldSeparator />
                                         <Field className="">
                                             <FieldLabel htmlFor="otp">
-                                                Kétlépcsős azonosító kód
+                                                Two-factor authentication code
                                             </FieldLabel>
                                             <InputOTP
                                                 id="otp"
@@ -194,10 +194,10 @@ export default function Login() {
                             <div className="text-right mt-8 w-full">
                                 <Button type="submit" disabled={loading}>
                                     {otpRequired
-                                        ? "Megerősítés"
+                                        ? "Confirm"
                                         : loading
-                                          ? "Bejelentkezés..."
-                                          : "Bejelentkezés"}
+                                          ? "Logging in..."
+                                          : "Login"}
                                 </Button>
                             </div>
                         </Field>
@@ -205,8 +205,8 @@ export default function Login() {
                 </CardContent>
             </Card>
             <div className="text-center mt-3">
-                <Link to="/elfelejtett_jelszo">
-                    <span className="text-xs">Elfelejtetted a jelszavad?</span>
+                <Link to="/forgotten-password">
+                    <span className="text-xs">Forgot your password?</span>
                 </Link>
             </div>
         </>

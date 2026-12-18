@@ -107,7 +107,7 @@ afterEach(cleanup);
 it("creates embedded inventory and returns the created record", async () => {
     const onSuccess = vi.fn();
     render(<Edit createOnly onSuccess={onSuccess} />);
-    fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(inventory));
     expect(mocks.dispatch).toHaveBeenCalledWith({
         kind: "create",
@@ -144,14 +144,14 @@ it("shows backend field errors without navigating", async () => {
             : original(action),
     );
     render(<Edit createOnly />);
-    fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Choose a product")).toBeVisible();
     expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
 it.each([
-    ["Termék létrehozása", "Complete product", "New product", 0],
-    ["Raktár létrehozása", "Complete warehouse", "New warehouse", 1],
+    ["Create product", "Complete product", "New product", 0],
+    ["Create warehouse", "Complete warehouse", "New warehouse", 1],
 ])(
     "refreshes lists and selects newly created %s",
     async (dialog, button, selected, index) => {

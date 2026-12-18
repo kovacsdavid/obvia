@@ -258,19 +258,19 @@ export default function Edit({
 
         let receivedAtUtc: string;
         if (!validReceiptTimeZone(claims?.tz)) {
-            setReceivedAtError("Az időzóna nincs megadva vagy érvénytelen.");
+            setReceivedAtError("The time zone is missing or invalid.");
             return;
         }
         if (
             receiptTimeResult.kind === "invalid-time" ||
             receiptTimeResult.kind === "invalid-zone"
         ) {
-            setReceivedAtError("Adjon meg egy érvényes dátumot és időpontot.");
+            setReceivedAtError("Enter a valid date and time.");
             return;
         }
         if (receiptTimeResult.kind === "gap") {
             setReceivedAtError(
-                "Ez az időpont az óraátállítás miatt nem létezik.",
+                "This time does not exist because of the clock change.",
             );
             return;
         }
@@ -285,7 +285,7 @@ export default function Edit({
                       );
             if (!option) {
                 setReceivedAtError(
-                    "Válassza ki az időeltolást az ismétlődő időponthoz.",
+                    "Select the time offset for the repeated time.",
                 );
                 return;
             }
@@ -310,12 +310,12 @@ export default function Edit({
                 onSuccess: ({ data }) => {
                     toast.add({
                         type: "success",
-                        title: "A mentés sikeresen megtörtént!",
+                        title: "Saved successfully!",
                     });
                     if (typeof onSuccess === "function" && data) {
                         onSuccess(data);
                     } else {
-                        navigate("/atadas-atvetel/lista");
+                        navigate("/handover-acceptance/list");
                     }
                 },
                 onFieldErrors: setErrors,
@@ -385,7 +385,7 @@ export default function Edit({
                 onOpenChange={setOpenNewCustomerDialog}
             >
                 <DialogContent>
-                    <DialogTitle>Vevő létrehozása</DialogTitle>
+                    <DialogTitle>Create customer</DialogTitle>
                     <CustomersEdit
                         showCard={false}
                         createOnly
@@ -402,14 +402,14 @@ export default function Edit({
                 >
                     <FieldSet>
                         <FieldLegend>
-                            {`Átadás-átvétel ${id ? "módosítás" : "létrehozás"}`}
+                            {`${id ? "Edit" : "Create"} handover and acceptance`}
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("customer_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
                                         <FieldLabel htmlFor="customer_id">
-                                            Vevő
+                                            Customer
                                         </FieldLabel>
                                     </div>
                                     <Button
@@ -458,7 +458,7 @@ export default function Edit({
                                 }
                             >
                                 <FieldLabel htmlFor="item_make_id">
-                                    Tárgy gyártója
+                                    Item manufacturer
                                 </FieldLabel>
                                 <Select
                                     value={
@@ -476,11 +476,11 @@ export default function Edit({
                                     }}
                                 >
                                     <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Nincs megadva" />
+                                        <SelectValue placeholder="Not provided" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="">
-                                            Nincs megadva
+                                            Not provided
                                         </SelectItem>
                                         {itemMakesList.map((make) => (
                                             <SelectItem
@@ -500,11 +500,11 @@ export default function Edit({
                                                 <SelectItem
                                                     value={form.item_make_id}
                                                 >
-                                                    Meglévő gyártó
+                                                    Existing manufacturer
                                                 </SelectItem>
                                             )}
                                         <SelectItem value="other">
-                                            Új gyártó
+                                            New manufacturer
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -518,7 +518,7 @@ export default function Edit({
                                                 e.target.value,
                                             );
                                         }}
-                                        placeholder="Gyártó neve"
+                                        placeholder="Manufacturer name"
                                     />
                                 )}
                                 <FieldErrorV2
@@ -536,7 +536,7 @@ export default function Edit({
                                 }
                             >
                                 <FieldLabel htmlFor="item_model_id">
-                                    Tárgy típusa
+                                    Item type
                                 </FieldLabel>
                                 <Select
                                     value={
@@ -551,11 +551,11 @@ export default function Edit({
                                     }}
                                 >
                                     <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Nincs megadva" />
+                                        <SelectValue placeholder="Not provided" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="">
-                                            Nincs megadva
+                                            Not provided
                                         </SelectItem>
                                         {itemModelsList.map((model) => (
                                             <SelectItem
@@ -575,11 +575,11 @@ export default function Edit({
                                                 <SelectItem
                                                     value={form.item_model_id}
                                                 >
-                                                    Meglévő típus
+                                                    Existing type
                                                 </SelectItem>
                                             )}
                                         <SelectItem value="other">
-                                            Új típus
+                                            New type
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -593,7 +593,7 @@ export default function Edit({
                                                 e.target.value,
                                             );
                                         }}
-                                        placeholder="Típus neve"
+                                        placeholder="Type name"
                                     />
                                 )}
                                 <FieldErrorV2
@@ -611,7 +611,7 @@ export default function Edit({
                                 }
                             >
                                 <FieldLabel htmlFor="item_identifier_type_id">
-                                    Azonosító típusa
+                                    ID type
                                 </FieldLabel>
                                 <Select
                                     value={
@@ -629,7 +629,7 @@ export default function Edit({
                                     }}
                                 >
                                     <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Válasszon" />
+                                        <SelectValue placeholder="Select" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {itemIdentifierTypesList.map(
@@ -655,11 +655,11 @@ export default function Edit({
                                                         form.item_identifier_type_id
                                                     }
                                                 >
-                                                    Meglévő típus
+                                                    Existing type
                                                 </SelectItem>
                                             )}
                                         <SelectItem value="other">
-                                            Új azonosító típus
+                                            New ID type
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -675,7 +675,7 @@ export default function Edit({
                                                 e.target.value,
                                             );
                                         }}
-                                        placeholder="Azonosító típus neve"
+                                        placeholder="ID type name"
                                     />
                                 )}
                                 <FieldErrorV2
@@ -692,7 +692,7 @@ export default function Edit({
                                 )}
                             >
                                 <FieldLabel htmlFor="item_identifier_value">
-                                    Azonosító értéke
+                                    ID value
                                 </FieldLabel>
                                 <Input
                                     id="item_identifier_value"
@@ -717,7 +717,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("reported_issue")}
                             >
                                 <FieldLabel htmlFor="reported_issue">
-                                    Bejelentett probléma
+                                    Reported problem
                                 </FieldLabel>
                                 <Textarea
                                     id="reported_issue"
@@ -739,7 +739,7 @@ export default function Edit({
                                 )}
                             >
                                 <FieldLabel htmlFor="condition_at_receipt">
-                                    Állapot átvételkor
+                                    Condition at acceptance
                                 </FieldLabel>
                                 <Textarea
                                     id="condition_at_receipt"
@@ -760,12 +760,12 @@ export default function Edit({
                             <Field>
                                 <div className="flex items-center justify-between">
                                     <FieldLabel>
-                                        Mellékelt tartozékok
+                                        Included accessories
                                     </FieldLabel>
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        aria-label="Tartozék hozzáadása"
+                                        aria-label="Add accessory"
                                         disabled={isSaving}
                                         onClick={() =>
                                             setForm((previous) => ({
@@ -789,7 +789,7 @@ export default function Edit({
                                             >
                                                 <div className="min-w-0 flex-1 space-y-2">
                                                     <Input
-                                                        aria-label={`Tartozék ${index + 1}`}
+                                                        aria-label={`Accessory ${index + 1}`}
                                                         disabled={isSaving}
                                                         aria-invalid={
                                                             errors
@@ -834,7 +834,7 @@ export default function Edit({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    aria-label={`Tartozék ${index + 1} törlése`}
+                                                    aria-label={`Delete accessory ${index + 1}`}
                                                     disabled={isSaving}
                                                     onClick={() =>
                                                         removeAccessory(index)
@@ -852,7 +852,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("authorized_work")}
                             >
                                 <FieldLabel htmlFor="authorized_work">
-                                    Engedélyezett munka
+                                    Authorized work
                                 </FieldLabel>
                                 <Textarea
                                     id="authorized_work"
@@ -872,7 +872,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("repair_limit")}
                             >
                                 <FieldLabel htmlFor="repair_limit">
-                                    Javítási keret
+                                    Repair limit
                                 </FieldLabel>
                                 <Input
                                     id="repair_limit"
@@ -892,7 +892,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("currency_code")}
                             >
                                 <FieldLabel htmlFor="currency_code">
-                                    Pénznem
+                                    Currency
                                 </FieldLabel>
                                 <Select
                                     value={form.currency_code}
@@ -922,7 +922,7 @@ export default function Edit({
                                 data-invalid={isInvalidField("terms_version")}
                             >
                                 <FieldLabel htmlFor="terms_version">
-                                    Feltétel verzió
+                                    Terms version
                                 </FieldLabel>
                                 <Input
                                     id="terms_version"
@@ -945,7 +945,7 @@ export default function Edit({
                                 }
                             >
                                 <FieldLabel htmlFor="received_at">
-                                    Átvétel dátuma és időpontja{" "}
+                                    Acceptance date and time{" "}
                                     {claims?.tz ? `(${claims.tz})` : ""}
                                 </FieldLabel>
                                 <Input
@@ -973,7 +973,7 @@ export default function Edit({
                                     receiptTimeResult.options.length > 1 && (
                                         <Field>
                                             <FieldLabel htmlFor="received_at_offset">
-                                                Időeltolás
+                                                Time offset
                                             </FieldLabel>
                                             <Select
                                                 value={receivedAtOffset}
@@ -989,7 +989,7 @@ export default function Edit({
                                                         !!receivedAtError
                                                     }
                                                 >
-                                                    <SelectValue placeholder="Válasszon időeltolást" />
+                                                    <SelectValue placeholder="Select time offset" />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {receiptTimeResult.options.map(
@@ -1026,10 +1026,10 @@ export default function Edit({
                                 variant="outline"
                                 onClick={handleCancel}
                             >
-                                Mégse
+                                Cancel
                             </Button>
                             <Button type="submit" disabled={isSaving}>
-                                {id ? "Módosítás" : "Létrehozás"}
+                                {id ? "Edit" : "Create"}
                             </Button>
                         </div>
                     </Field>

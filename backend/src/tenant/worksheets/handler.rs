@@ -318,6 +318,7 @@ mod tests {
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
     use crate::tenant::address::model::test_address_full_builder;
+    use crate::tenant::customers::model::test_customer_full_builder;
     use crate::tenant::inventory::model::test_inventory_full_builder;
     use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
     use crate::tenant::inventory_movements::repository::MockInventoryMovementsRepository;
@@ -1740,9 +1741,16 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let worksheet_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
+        let customer_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse().unwrap();
 
         let worksheet_full = test_worksheet_full_builder()
             .id(worksheet_id)
+            .customer(
+                test_customer_full_builder()
+                    .id(customer_id)
+                    .build()
+                    .unwrap(),
+            )
             .build()
             .unwrap();
 

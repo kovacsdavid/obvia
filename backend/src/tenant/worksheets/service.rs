@@ -28,6 +28,8 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::address::model::test_address_full_builder;
+use crate::tenant::customers::model::test_customer_full_builder;
 use crate::tenant::inventory::model::test_inventory_full_builder;
 use crate::tenant::inventory_movements::model::test_inventory_movement_full_builder;
 use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
@@ -295,7 +297,7 @@ where
     async fn print_snapshot(&self, path: &Path) -> WorksheetsServiceResult<()> {
         // NOTE: Values here must match the values in the tests!
         let worksheet_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
-        let owner_profile_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse()?;
+        let customer_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse()?;
 
         let mut tasks = vec![];
 
@@ -331,10 +333,18 @@ where
         }
 
         let owner_profile = test_owner_profile_full_builder()
-            .id(owner_profile_id)
+            .billing_address(Some(test_address_full_builder().build()?))
             .build()?;
 
-        let worksheet = test_worksheet_full_builder().id(worksheet_id).build()?;
+        let worksheet = test_worksheet_full_builder()
+            .customer(
+                test_customer_full_builder()
+                    .id(customer_id)
+                    .build()
+                    .unwrap(),
+            )
+            .id(worksheet_id)
+            .build()?;
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WorksheetView,

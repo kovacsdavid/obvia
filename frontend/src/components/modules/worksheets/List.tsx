@@ -51,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/worksheets/lib/slice.ts";
-import { type WorksheetResolvedList } from "@/components/modules/worksheets/lib/interface.ts";
+import { type WorksheetFullList } from "@/components/modules/worksheets/lib/interface.ts";
 import {
     formatDateLocal,
     formatNumber,
@@ -73,13 +73,14 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "@/components/modules/worksheets/Status";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<WorksheetResolvedList>([]);
+    const [data, setData] = React.useState<WorksheetFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -367,7 +368,7 @@ export default function List() {
                                             ? item.description
                                             : ""}
                                     </TableCell>
-                                    <TableCell>{item.customer}</TableCell>
+                                    <TableCell>{item.customer.name}</TableCell>
                                     <TableCell>
                                         {formatNumber(item.net_material_cost)}
                                     </TableCell>
@@ -383,7 +384,9 @@ export default function List() {
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

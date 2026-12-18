@@ -21,11 +21,11 @@ import type { z } from "zod";
 import type {
     createTaxResponseSchema,
     deleteTaxResponseSchema,
-    paginatedTaxResolvedListResponseSchema,
+    paginatedTaxFullListResponseSchema,
     taxErrorSchema,
-    taxResolvedListSchema,
-    taxResolvedResponseSchema,
-    taxResolvedSchema,
+    taxFullListSchema,
+    taxFullResponseSchema,
+    taxFullSchema,
     taxResponseSchema,
     taxSchema,
     taxUserInputSchema,
@@ -35,13 +35,13 @@ import type {
 export type TaxUserInput = z.infer<typeof taxUserInputSchema>;
 export type TaxError = z.infer<typeof taxErrorSchema>;
 export type Tax = z.infer<typeof taxSchema>;
-export type TaxResolved = z.infer<typeof taxResolvedSchema>;
+export type TaxFull = z.infer<typeof taxFullSchema>;
 export type CreateTaxResponse = z.infer<typeof createTaxResponseSchema>;
 export type UpdateTaxResponse = z.infer<typeof updateTaxResponseSchema>;
 export type DeleteTaxResponse = z.infer<typeof deleteTaxResponseSchema>;
-export type TaxResolvedList = z.infer<typeof taxResolvedListSchema>;
+export type TaxFullList = z.infer<typeof taxFullListSchema>;
 export type TaxResponse = z.infer<typeof taxResponseSchema>;
-export type TaxResolvedResponse = z.infer<typeof taxResolvedResponseSchema>;
-export type PaginatedTaxResolvedListResponse = z.infer<
-    typeof paginatedTaxResolvedListResponseSchema
+export type TaxFullResponse = z.infer<typeof taxFullResponseSchema>;
+export type PaginatedTaxFullListResponse = z.infer<
+    typeof paginatedTaxFullListResponseSchema
 >;

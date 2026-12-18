@@ -162,8 +162,15 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    if (onSuccess && data !== undefined) onSuccess(data);
-                    else navigate("/raktarkeszlet/lista");
+
+                    const isDataSet = typeof data !== "undefined";
+                    if (isDataSet && typeof onSuccess === "function") {
+                        onSuccess(data);
+                    } else if (isDataSet) {
+                        navigate(`/raktarkeszlet/reszletek/${data.id}`);
+                    } else {
+                        navigate("/raktarkeszlet/lista");
+                    }
                 },
                 onFieldErrors: setErrors,
             });
@@ -198,12 +205,17 @@ export default function Edit({
         );
         if (update.fulfilled.match(response))
             handleApiResult(response.payload, {
-                onSuccess: () => {
+                onSuccess: ({ data }) => {
                     toast.add({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    navigate("/raktarkeszlet/lista");
+                    const isDataSet = typeof data !== "undefined";
+                    if (isDataSet) {
+                        navigate(`/raktarkeszlet/reszletek/${data.id}`);
+                    } else {
+                        navigate("/raktarkeszlet/lista");
+                    }
                 },
                 onFieldErrors: setErrors,
             });

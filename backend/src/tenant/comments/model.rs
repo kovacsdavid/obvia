@@ -22,6 +22,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::tenant::users::model::User;
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
 pub struct Comment {
     pub id: Uuid,
@@ -32,4 +34,31 @@ pub struct Comment {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CommentFull {
+    pub id: Uuid,
+    pub commentable_type: String,
+    pub commentable_id: Uuid,
+    pub comment: String,
+    pub created_by: User,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub deleted_at: Option<DateTime<Utc>>,
+}
+
+impl From<(Comment, User)> for CommentFull {
+    fn from((comment, created_by): (Comment, User)) -> Self {
+        Self {
+            id: comment.id,
+            commentable_type: comment.commentable_type,
+            commentable_id: comment.commentable_id,
+            comment: comment.comment,
+            created_by,
+            created_at: comment.created_at,
+            updated_at: comment.updated_at,
+            deleted_at: comment.deleted_at,
+        }
+    }
 }

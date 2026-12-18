@@ -21,11 +21,11 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     createTaxResponseSchema,
     deleteTaxResponseSchema,
-    paginatedTaxResolvedListResponseSchema,
+    paginatedTaxFullListResponseSchema,
     taxErrorSchema,
-    taxResolvedListSchema,
-    taxResolvedResponseSchema,
-    taxResolvedSchema,
+    taxFullListSchema,
+    taxFullResponseSchema,
+    taxFullSchema,
     taxResponseSchema,
     taxSchema,
     updateTaxResponseSchema,
@@ -35,11 +35,11 @@ export const isTaxError = schemaGuard(taxErrorSchema);
 export const isCreateTaxResponse = schemaGuard(createTaxResponseSchema);
 export const isUpdateTaxResponse = schemaGuard(updateTaxResponseSchema);
 export const isDeleteTaxResponse = schemaGuard(deleteTaxResponseSchema);
-export const isTaxResolved = schemaGuard(taxResolvedSchema);
-export const isTaxResolvedResponse = schemaGuard(taxResolvedResponseSchema);
-export const isTaxResolvedList = schemaGuard(taxResolvedListSchema);
-export const isPaginatedTaxResolvedListResponse = schemaGuard(
-    paginatedTaxResolvedListResponseSchema,
+export const isTaxFull = schemaGuard(taxFullSchema);
+export const isTaxFullResponse = schemaGuard(taxFullResponseSchema);
+export const isTaxFullList = schemaGuard(taxFullListSchema);
+export const isPaginatedTaxFullListResponse = schemaGuard(
+    paginatedTaxFullListResponseSchema,
 );
 export const isTax = schemaGuard(taxSchema);
 export const isTaxResponse = schemaGuard(taxResponseSchema);

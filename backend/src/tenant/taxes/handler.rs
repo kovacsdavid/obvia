@@ -24,7 +24,6 @@ use crate::common::handler::{HandlerResult, map_handler_err};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
 use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
-use crate::tenant::taxes::dto::print::TaxResolvedPrint;
 use crate::tenant::taxes::dto::user_input::{TaxUserInput, TaxUserInputHelper};
 use crate::tenant::taxes::service::TaxService;
 use crate::tenant::taxes::types::{TaxFilterBy, TaxOrderBy};
@@ -37,26 +36,25 @@ use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/taxes/get_resolved", tag = "Taxes",
-    summary = "Get a tax with resolved details",
+    get, path = "/api/taxes/get_full", tag = "Taxes",
+    summary = "Get a tax with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Tax ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved tax", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::taxes::model::TaxResolved>),
+        (status = 200, description = "Full tax", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::taxes::model::TaxFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Tax not found")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::get_resolved", skip(app_state))]
-pub async fn get_resolved<A: AppStateInterface>(
+#[instrument(name = "obvia::tenant::taxes::handler::get_full", skip(app_state))]
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(claims): AuthenticatedUser,
     State(app_state): State<Arc<A>>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
+    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
     Ok(map_handler_err(
         SuccessResponseBuilder::<EmptyType, _>::new()
             .status_code(StatusCode::OK)
@@ -202,7 +200,7 @@ pub async fn delete<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of taxes", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::taxes::model::TaxResolved>>),
+        (status = 200, description = "Page of taxes", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::taxes::model::TaxFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
@@ -291,16 +289,12 @@ pub async fn print<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let tax_resolved_print = TaxResolvedPrint::from_tax_resolved(
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?,
-        map_handler_err(claims.tz(), app_state.clone()).await?,
-    );
-    let pdf = map_handler_err(service.print(&[tax_resolved_print]).await, app_state).await?;
+    let pdf = map_handler_err(service.print(payload.uuid).await, app_state).await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(
         header::CONTENT_DISPOSITION,
-        format!(r#"inline; filename="{}""#, payload.uuid)
+        format!(r#"inline; filename="adok_{}""#, payload.uuid)
             .parse()
             .unwrap(),
     );
@@ -310,6 +304,7 @@ pub async fn print<A: AppStateInterface>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::TEST_TZ;
     use crate::common::dto::PaginatorMeta;
     use crate::common::error::RepositoryError;
     use crate::common::handler::tests::{
@@ -319,14 +314,15 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::taxes::model::TaxResolved;
+    use crate::tenant::taxes::dto::print::TaxPrint;
+    use crate::tenant::taxes::model::test_tax_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::taxes::{self, model::Tax, repository::MockTaxesRepository},
     };
     use axum::body::Body;
     use axum::{Router, http::Request};
-    use chrono::{DateTime, Utc};
+    use chrono::Utc;
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -360,13 +356,10 @@ mod tests {
         };
 
         let mut repo = MockTaxesRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(tax_id))
-            .returning({
-                let tax = tax.clone();
-                move |_| Ok(tax.clone())
-            });
+        repo.expect_get().times(1).with(eq(tax_id)).returning({
+            let tax = tax.clone();
+            move |_| Ok(tax.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -523,7 +516,7 @@ mod tests {
         let tax_id = Uuid::now_v7();
 
         let mut repo = MockTaxesRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(tax_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -574,38 +567,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let tax_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let tax_resolved = TaxResolved {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country_code: "HU".to_string(),
-            country: "Magyarország".to_string(),
-            tax_category: "AK".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let tax_full = test_tax_full_builder().build().unwrap();
 
         let mut repo = MockTaxesRepository::new();
-        repo.expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(tax_id))
-            .returning({
-                let tax_resolved = tax_resolved.clone();
-                move |_| Ok(tax_resolved.clone())
-            });
+        repo.expect_get_full().times(1).with(eq(tax_id)).returning({
+            let tax_full = tax_full.clone();
+            move |_| Ok(tax_full.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -629,7 +600,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/taxes/get_resolved?uuid={tax_id}"))
+            .uri(format!("/api/taxes/get_full?uuid={tax_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -645,14 +616,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": tax_resolved,
+            "data": tax_full,
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let tax_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -668,7 +639,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/taxes/get_resolved?uuid={tax_id}"))
+            .uri(format!("/api/taxes/get_full?uuid={tax_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -692,7 +663,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let tax_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -708,7 +679,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/taxes/get_resolved?uuid={tax_id}"))
+            .uri(format!("/api/taxes/get_full?uuid={tax_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -732,13 +703,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let tax_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/taxes/get_resolved?uuid={tax_id}"))
+            .uri(format!("/api/taxes/get_full?uuid={tax_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -757,12 +728,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let tax_id = Uuid::now_v7();
 
         let mut repo = MockTaxesRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(tax_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -789,7 +760,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/taxes/get_resolved?uuid={tax_id}"))
+            .uri(format!("/api/taxes/get_full?uuid={tax_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -815,32 +786,12 @@ mod tests {
     #[tokio::test]
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
-        let tax_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let tax_resolved = TaxResolved {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country_code: "HU".to_string(),
-            country: "Magyarország".to_string(),
-            tax_category: "AK".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let tax_full = test_tax_full_builder().build().unwrap();
 
         let mut repo = MockTaxesRepository::new();
         repo.expect_get_paged()
@@ -849,8 +800,8 @@ mod tests {
                 .parse::<ResourceQuery<TaxOrderBy, TaxFilterBy>>()
                 .unwrap()))
             .returning({
-                let tax_resolved = tax_resolved.clone();
-                move |_| Ok((paginator_meta, vec![tax_resolved.clone()]))
+                let tax_full = tax_full.clone();
+                move |_| Ok((paginator_meta, vec![tax_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -891,7 +842,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [tax_resolved]
+            "data": [tax_full]
         });
 
         assert_eq!(response_body, expected_body);
@@ -1869,36 +1820,14 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let tax_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z".parse().unwrap();
 
-        let tax_resolved = TaxResolved {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country_code: "HU".to_string(),
-            country: "Magyarország".to_string(),
-            tax_category: "AK".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-        };
+        let tax_full = test_tax_full_builder().id(tax_id).build().unwrap();
 
         let mut repo = MockTaxesRepository::new();
-        repo.expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(tax_id))
-            .returning({
-                let tax_resolved = tax_resolved.clone();
-                move |_| Ok(tax_resolved.clone())
-            });
+        repo.expect_get_full().times(1).with(eq(tax_id)).returning({
+            let tax_full = tax_full.clone();
+            move |_| Ok(tax_full.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -1913,15 +1842,12 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected = vec![TaxResolvedPrint::from_tax_resolved(
-            tax_resolved,
-            "Europe/Budapest".parse().unwrap(),
-        )];
+        let pdf_gen_payload_expected = TaxPrint::from((tax_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<Vec<TaxResolvedPrint>>()
+            .expect::<TaxPrint>()
             .times(1)
             .with(eq(PdfTemplates::TaxView), eq(pdf_gen_payload_expected))
             .returning(|template, payload| {

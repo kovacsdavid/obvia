@@ -25,7 +25,7 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::types::Empty;
 use crate::common::value_object::ValueObjectRequired;
-use crate::tenant::activity_feed::model::ActivityFeedResolved;
+use crate::tenant::activity_feed::model::ActivityFeedFull;
 use crate::tenant::activity_feed::types::ResourceType;
 use axum::http::StatusCode;
 use serde_json::json;
@@ -85,7 +85,7 @@ pub trait ActivityFeedService {
         get_query: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> impl Future<Output = ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedResolved>)>> + Send;
+    ) -> impl Future<Output = ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)>> + Send;
 }
 
 impl<'a, T> ActivityFeedService for BaseService<'a, T>
@@ -97,7 +97,7 @@ where
         get_query: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedResolved>)> {
+    ) -> ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)> {
         Ok(self
             .module()
             .activity_feed_repo(

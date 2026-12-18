@@ -88,9 +88,9 @@ describe("inventory reservation API", () => {
             "GET",
         ],
         [
-            "get resolved",
-            () => api.get_resolved("id", "token", controller.signal),
-            "/api/inventory_reservations/get_resolved?uuid=id",
+            "get full",
+            () => api.get_full("id", "token", controller.signal),
+            "/api/inventory_reservations/get_full?uuid=id",
             "GET",
         ],
         [

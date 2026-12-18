@@ -20,7 +20,7 @@
 import { useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/products/lib/slice.ts";
+import { get_full } from "@/components/modules/products/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -35,16 +35,17 @@ import {
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
 import { formatDateLocal } from "@/lib/utils.ts";
-import type { ProductResolved } from "@/components/modules/products/lib/interface.ts";
+import type { ProductFull } from "@/components/modules/products/lib/interface.ts";
 import { useNavigate } from "react-router";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function View() {
-    const [data, setData] = React.useState<ProductResolved | null>(null);
+    const [data, setData] = React.useState<ProductFull | null>(null);
     const dispatch = useAppDispatch();
     const { id } = useParams();
     const navigate = useNavigate();
@@ -52,7 +53,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof id === "string") {
-            const request = dispatch(get_resolved({ uuid: id }));
+            const request = dispatch(get_full({ uuid: id }));
             request
                 .unwrap()
                 .then((result) => {
@@ -96,7 +97,10 @@ export default function View() {
                                         <TableCell>Mértékegység</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
-                                                {data.unit_of_measure}
+                                                {
+                                                    data.unit_of_measure
+                                                        .unit_of_measure
+                                                }
                                             </Badge>
                                         </TableCell>
                                     </TableRow>
@@ -108,7 +112,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

@@ -21,30 +21,28 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     inventoryMovementErrorSchema,
     inventoryMovementSchema,
-    inventoryMovementResolvedSchema,
-    inventoryMovementResolvedListSchema,
+    inventoryMovementFullSchema,
+    inventoryMovementFullListSchema,
     inventoryMovementResponseSchema,
-    inventoryMovementResolvedResponseSchema,
+    inventoryMovementFullResponseSchema,
     createInventoryMovementResponseSchema,
     deleteInventoryMovementResponseSchema,
-    paginatedInventoryMovementResolvedListResponseSchema,
+    paginatedInventoryMovementFullListResponseSchema,
 } from "./schemas";
 
 export const isInventoryMovementError = schemaGuard(
     inventoryMovementErrorSchema,
 );
 export const isInventoryMovement = schemaGuard(inventoryMovementSchema);
-export const isInventoryMovementResolved = schemaGuard(
-    inventoryMovementResolvedSchema,
-);
-export const isInventoryMovementResolvedList = schemaGuard(
-    inventoryMovementResolvedListSchema,
+export const isInventoryMovementFull = schemaGuard(inventoryMovementFullSchema);
+export const isInventoryMovementFullList = schemaGuard(
+    inventoryMovementFullListSchema,
 );
 export const isInventoryMovementResponse = schemaGuard(
     inventoryMovementResponseSchema,
 );
-export const isInventoryMovementResolvedResponse = schemaGuard(
-    inventoryMovementResolvedResponseSchema,
+export const isInventoryMovementFullResponse = schemaGuard(
+    inventoryMovementFullResponseSchema,
 );
 export const isCreateInventoryMovementResponse = schemaGuard(
     createInventoryMovementResponseSchema,
@@ -52,6 +50,6 @@ export const isCreateInventoryMovementResponse = schemaGuard(
 export const isDeleteInventoryMovementResponse = schemaGuard(
     deleteInventoryMovementResponseSchema,
 );
-export const isPaginatedInventoryMovementResolvedListResponse = schemaGuard(
-    paginatedInventoryMovementResolvedListResponseSchema,
+export const isPaginatedInventoryMovementFullListResponse = schemaGuard(
+    paginatedInventoryMovementFullListResponseSchema,
 );

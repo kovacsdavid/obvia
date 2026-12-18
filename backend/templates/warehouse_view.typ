@@ -28,12 +28,22 @@
 
 #let row(label, value) = ([*#label*], [#value])
 
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
 #let field(obj, key, default: "-") = {
   let value = obj.at(key, default: none)
   if value == none or value == "" { default } else { value }
 }
 
-#let warehouses = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let warehouse = json(bytes(sys.inputs.at("payload", default: "[]")))
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -41,28 +51,26 @@
   inset: 8pt,
 )
 
-#for warehouse in warehouses [
-  #v(0.5cm)
+#v(0.5cm)
 
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Raktár adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(warehouse, "id")),
-    ..row("Név", field(warehouse, "name")),
-    ..row("Kapcsolattartó neve", field(warehouse, "contact_name")),
-    ..row("Kapcsolattartó telefonszáma", field(warehouse, "contact_phone")),
-    ..row("Státusz", field(warehouse, "status")),
-    ..row("Létrehozta", field(warehouse, "created_by")),
-    ..row("Létrehozva", field(warehouse, "created_at")),
-    ..row("Frissítve", field(warehouse, "updated_at")),
-  )
-
-  #pagebreak(weak: true)
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Raktár adatai]
 ]
+
+#v(0.5cm)
+
+#table(
+  columns: (1fr, 2fr),
+  table.header([*Mező*], [*Érték*]),
+
+  ..row("Azonosító", field(warehouse, "id")),
+  ..row("Név", field(warehouse, "name")),
+  ..row("Kapcsolattartó neve", field(warehouse, "contact_name")),
+  ..row("Kapcsolattartó telefonszáma", field(warehouse, "contact_phone")),
+  ..row("Státusz", field(warehouse, "status")),
+  ..row("Létrehozta", user-display(warehouse.created_by)),
+  ..row("Létrehozva", field(warehouse, "created_at")),
+  ..row("Frissítve", field(warehouse, "updated_at")),
+)
+
+#pagebreak(weak: true)

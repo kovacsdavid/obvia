@@ -24,10 +24,10 @@ import type {
     CreateInventoryResponse,
     DeleteInventoryResponse,
     InventoryError,
-    InventoryResolvedResponse,
+    InventoryFullResponse,
     InventoryResponse,
     InventoryUserInput,
-    PaginatedInventoryResolvedListResponse,
+    PaginatedInventoryFullListResponse,
     UpdateInventoryResponse,
 } from "@/components/modules/inventory/lib/interface.ts";
 import {
@@ -46,12 +46,12 @@ const initialState: InventoryState = {
     status: "idle",
 };
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<InventoryResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<InventoryFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "inventory/get_resolved",
+    "inventory/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -59,7 +59,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await inventoryApi.get_resolved(
+        const result = await inventoryApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,
@@ -162,7 +162,7 @@ export const create = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedInventoryResolvedListResponse>,
+    ApiResult<PaginatedInventoryFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(

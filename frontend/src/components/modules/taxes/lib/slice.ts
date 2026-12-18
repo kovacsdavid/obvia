@@ -23,9 +23,9 @@ import type { RootState } from "@/store";
 import type {
     CreateTaxResponse,
     DeleteTaxResponse,
-    PaginatedTaxResolvedListResponse,
+    PaginatedTaxFullListResponse,
     TaxError,
-    TaxResolvedResponse,
+    TaxFullResponse,
     TaxResponse,
     TaxUserInput,
     UpdateTaxResponse,
@@ -116,7 +116,7 @@ export const update = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedTaxResolvedListResponse>,
+    ApiResult<PaginatedTaxFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(
@@ -161,12 +161,12 @@ export const get = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<TaxResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<TaxFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "taxes/get_resolved",
+    "taxes/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -174,7 +174,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await taxesApi.get_resolved(
+        const result = await taxesApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,

@@ -21,11 +21,12 @@ import { describe, expect, it } from "vitest";
 import {
     isCreateTaxResponse,
     isDeleteTaxResponse,
-    isPaginatedTaxResolvedListResponse,
-    isTaxResolved,
+    isPaginatedTaxFullListResponse,
+    isTaxFull,
     isUpdateTaxResponse,
 } from "./guards";
 import { taxUserInputSchema } from "./schemas";
+import { apiTaxFull } from "@/test/fixtures/api";
 
 const tax = {
     id: "tax-1",
@@ -43,7 +44,7 @@ const tax = {
     updated_at: "date",
     deleted_at: null,
 };
-const resolved = { ...tax, country: "Hungary", created_by: "User" };
+const full = apiTaxFull;
 
 describe("tax schemas", () => {
     it("checks success payloads, required fields and envelope shape", () => {
@@ -60,17 +61,15 @@ describe("tax schemas", () => {
         expect(isDeleteTaxResponse({ data: {} })).toBe(false);
     });
 
-    it("requires resolved fields and list metadata", () => {
+    it("requires full fields and list metadata", () => {
         const meta = { page: 1, limit: 10, total: 1 };
-        expect(isTaxResolved(resolved)).toBe(true);
-        expect(isTaxResolved(tax)).toBe(false);
-        expect(
-            isPaginatedTaxResolvedListResponse({ meta, data: [resolved] }),
-        ).toBe(true);
-        expect(isPaginatedTaxResolvedListResponse({ data: [resolved] })).toBe(
-            false,
+        expect(isTaxFull(full)).toBe(true);
+        expect(isTaxFull(tax)).toBe(false);
+        expect(isPaginatedTaxFullListResponse({ meta, data: [full] })).toBe(
+            true,
         );
-        expect(isPaginatedTaxResolvedListResponse({ meta, data: [tax] })).toBe(
+        expect(isPaginatedTaxFullListResponse({ data: [full] })).toBe(false);
+        expect(isPaginatedTaxFullListResponse({ meta, data: [tax] })).toBe(
             false,
         );
     });

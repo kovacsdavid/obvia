@@ -20,7 +20,7 @@
 import { useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/warehouses/lib/slice.ts";
+import { get_full } from "@/components/modules/warehouses/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -35,15 +35,16 @@ import {
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
 import { formatDateLocal } from "@/lib/utils.ts";
-import type { WarehouseResolved } from "@/components/modules/warehouses/lib/interface.ts";
+import type { WarehouseFull } from "@/components/modules/warehouses/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 
 export default function View() {
-    const [data, setData] = React.useState<WarehouseResolved | null>(null);
+    const [data, setData] = React.useState<WarehouseFull | null>(null);
     const dispatch = useAppDispatch();
     const { id } = useParams();
     const navigate = useNavigate();
@@ -51,7 +52,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof id === "string") {
-            dispatch(get_resolved({ uuid: id }))
+            dispatch(get_full({ uuid: id }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -107,7 +108,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

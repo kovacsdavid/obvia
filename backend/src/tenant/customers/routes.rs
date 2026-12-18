@@ -30,7 +30,6 @@ pub fn routes<A: AppStateInterface>(customers_module: Arc<A>) -> Router {
         "/customers",
         Router::new()
             .route("/get", get(handler::get::<A>))
-            .route("/get_resolved", get(handler::get_resolved::<A>))
             .route("/get_full", get(handler::get_full::<A>))
             .route("/list", get(handler::list::<A>))
             .route("/create", post(handler::create::<A>))

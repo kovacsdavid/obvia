@@ -27,6 +27,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityFeed from "./ActivityFeed";
+import { apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -69,8 +70,7 @@ const entry = {
     resource_type: "worksheets",
     activity_type: "comment",
     content: "Existing comment",
-    created_by_id: "user-id",
-    created_by: "Anna",
+    created_by: apiUser,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     deleted_at: null,

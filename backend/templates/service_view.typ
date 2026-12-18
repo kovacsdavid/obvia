@@ -33,7 +33,17 @@
   if value == none or value == "" { default } else { value }
 }
 
-#let services = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
+#let service = json(bytes(sys.inputs.at("payload", default: "[]")))
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -41,30 +51,28 @@
   inset: 8pt,
 )
 
-#for service in services [
-  #v(0.5cm)
+#v(0.5cm)
 
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Szolgáltatás adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(service, "id")),
-    ..row("Megnevezés", field(service, "name")),
-    ..row("Leírás", field(service, "description")),
-    ..row("Alapértelmezett ár", field(service, "default_price")),
-    ..row("Alapértelmezett adózás", field(service, "default_tax")),
-    ..row("Alapértelmezett pénznem", field(service, "currency_code")),
-    ..row("Státusz", field(service, "status")),
-    ..row("Létrehozta", field(service, "created_by")),
-    ..row("Létrehozva", field(service, "created_at")),
-    ..row("Frissítve", field(service, "updated_at")),
-  )
-
-  #pagebreak(weak: true)
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Szolgáltatás adatai]
 ]
+
+#v(0.5cm)
+
+#table(
+  columns: (1fr, 2fr),
+  table.header([*Mező*], [*Érték*]),
+
+  ..row("Azonosító", field(service, "id")),
+  ..row("Megnevezés", field(service, "name")),
+  ..row("Leírás", field(service, "description")),
+  ..row("Alapértelmezett ár", field(service, "default_price")),
+  ..row("Alapértelmezett adózás", field(service, "default_tax")),
+  ..row("Alapértelmezett pénznem", field(service, "currency_code")),
+  ..row("Státusz", field(service, "status")),
+  ..row("Létrehozta", user-display(service.created_by)),
+  ..row("Létrehozva", field(service, "created_at")),
+  ..row("Frissítve", field(service, "updated_at")),
+)
+
+#pagebreak(weak: true)

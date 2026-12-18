@@ -36,26 +36,25 @@ use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/tasks/get_resolved", tag = "Tasks",
-    summary = "Get a task with resolved details",
+    get, path = "/api/tasks/get_full", tag = "Tasks",
+    summary = "Get a task with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Task ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved task", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::tasks::model::TaskResolved>),
+        (status = 200, description = "Full task", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::tasks::model::TaskFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Task not found")
     )
 )]
-#[instrument(name = "obvia::tenant::tasks::handler::get_resolved", skip(app_state))]
-pub async fn get_resolved<A: AppStateInterface>(
+#[instrument(name = "obvia::tenant::tasks::handler::get_full", skip(app_state))]
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(claims): AuthenticatedUser,
     State(app_state): State<Arc<A>>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
+    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
     Ok(map_handler_err(
         SuccessResponseBuilder::<EmptyType, _>::new()
             .status_code(StatusCode::OK)
@@ -240,7 +239,7 @@ pub async fn select_list<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of tasks", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::tasks::model::TaskResolved>>),
+        (status = 200, description = "Page of tasks", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::tasks::model::TaskFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
@@ -315,12 +314,8 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::services::dto::print::ServicesResolvedPrint;
-    use crate::tenant::services::model::tests::test_service_resolved_builder;
-    use crate::tenant::services::repository::MockServicesRepository;
-    use crate::tenant::tasks::dto::print::TaskResolvedPrint;
-    use crate::tenant::tasks::model::TaskResolved;
-    use crate::tenant::tasks::model::tests::test_task_resolved_builder;
+    use crate::tenant::tasks::dto::print::TaskPrint;
+    use crate::tenant::tasks::model::test_task_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::tasks::{self, model::Task, repository::MockTasksRepository},
@@ -365,13 +360,10 @@ mod tests {
         };
 
         let mut repo = MockTasksRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(task_id))
-            .returning({
-                let task = task.clone();
-                move |_| Ok(task.clone())
-            });
+        repo.expect_get().times(1).with(eq(task_id)).returning({
+            let task = task.clone();
+            move |_| Ok(task.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -528,7 +520,7 @@ mod tests {
         let task_id = Uuid::now_v7();
 
         let mut repo = MockTasksRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(task_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -579,43 +571,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let task_id = Uuid::now_v7();
-        let worksheet_id = Uuid::now_v7();
-        let service_id = Uuid::now_v7();
-        let tax_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let task_resolved = TaskResolved {
-            id: task_id,
-            worksheet_id,
-            worksheet: "Test worksheet".to_string(),
-            service_id,
-            service: "Test service".to_string(),
-            currency_code: "HUF".to_string(),
-            quantity: None,
-            price: None,
-            tax_id,
-            tax: "Test tax".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            status: "active".to_string(),
-            priority: Some("normal".to_string()),
-            due_date: Some(utc_now + Duration::weeks(1)),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            description: None,
-        };
+        let task_full = test_task_full_builder().id(task_id).build().unwrap();
 
         let mut repo = MockTasksRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(task_id))
             .returning({
-                let task_resolved = task_resolved.clone();
-                move |_| Ok(task_resolved.clone())
+                let task_full = task_full.clone();
+                move |_| Ok(task_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -640,7 +607,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tasks/get_resolved?uuid={task_id}"))
+            .uri(format!("/api/tasks/get_full?uuid={task_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -656,14 +623,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": task_resolved
+            "data": task_full
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let task_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -679,7 +646,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tasks/get_resolved?uuid={task_id}"))
+            .uri(format!("/api/tasks/get_full?uuid={task_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -703,7 +670,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let task_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -719,7 +686,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tasks/get_resolved?uuid={task_id}"))
+            .uri(format!("/api/tasks/get_full?uuid={task_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -743,13 +710,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let task_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tasks/get_resolved?uuid={task_id}"))
+            .uri(format!("/api/tasks/get_full?uuid={task_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -768,12 +735,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let task_id = Uuid::now_v7();
 
         let mut repo = MockTasksRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(task_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -800,7 +767,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tasks/get_resolved?uuid={task_id}"))
+            .uri(format!("/api/tasks/get_full?uuid={task_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -827,37 +794,12 @@ mod tests {
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
         let task_id = Uuid::now_v7();
-        let worksheet_id = Uuid::now_v7();
-        let service_id = Uuid::now_v7();
-        let tax_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let task_resolved = TaskResolved {
-            id: task_id,
-            worksheet_id,
-            worksheet: "Test worksheet".to_string(),
-            service_id,
-            service: "Test service".to_string(),
-            currency_code: "HUF".to_string(),
-            quantity: None,
-            price: None,
-            tax_id,
-            tax: "Test tax".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            status: "active".to_string(),
-            priority: Some("normal".to_string()),
-            due_date: Some(utc_now + Duration::weeks(1)),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            description: None,
-        };
+        let task_full = test_task_full_builder().id(task_id).build().unwrap();
 
         let mut repo = MockTasksRepository::new();
         repo.expect_get_paged()
@@ -866,8 +808,8 @@ mod tests {
                 .parse::<ResourceQuery<TaskOrderBy, TaskFilterBy>>()
                 .unwrap()))
             .returning({
-                let task_resolved = task_resolved.clone();
-                move |_| Ok((paginator_meta, vec![task_resolved.clone()]))
+                let task_full = task_full.clone();
+                move |_| Ok((paginator_meta, vec![task_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -908,7 +850,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [task_resolved]
+            "data": [task_full]
         });
 
         assert_eq!(response_body, expected_body);
@@ -1932,43 +1874,21 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let task_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
-        let worksheet_id = "fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse().unwrap();
-        let service_id = "ac55ca9c-2cd1-4cdf-8b44-ed4df798c750".parse().unwrap();
 
-        let task_resolved = test_task_resolved_builder()
-            .id(task_id)
-            .worksheet_id(worksheet_id)
-            .service_id(service_id)
-            .build()
-            .unwrap();
+        let task_full = test_task_full_builder().id(task_id).build().unwrap();
 
         let mut tasks_repo = MockTasksRepository::new();
         tasks_repo
-            .expect_get_resolved_by_id()
+            .expect_get_full()
             .times(1)
             .with(eq(task_id))
             .returning({
-                let task_resolved = task_resolved.clone();
-                move |_| Ok(task_resolved.clone())
-            });
-
-        let service_resolved = test_service_resolved_builder()
-            .id(service_id)
-            .build()
-            .unwrap();
-        let mut services_repo = MockServicesRepository::new();
-        services_repo
-            .expect_get_resolved_by_id()
-            .times(1)
-            .with(eq(service_id))
-            .returning({
-                let service_resolved = service_resolved.clone();
-                move |_| Ok(service_resolved.clone())
+                let task_full = task_full.clone();
+                move |_| Ok(task_full.clone())
             });
 
         let mut app_state = MockAppState::new();
         let tasks_repo = Arc::new(tasks_repo);
-        let services_repo = Arc::new(services_repo);
         let test_config = test_app_config_builder().build().unwrap();
         app_state
             .expect_tasks_repo()
@@ -1976,24 +1896,16 @@ mod tests {
             .times(1)
             .returning(move |_| Ok(tasks_repo.clone()));
         app_state
-            .expect_services_repo()
-            .with(eq(active_tenant_id))
-            .times(1)
-            .returning(move |_| Ok(services_repo.clone()));
-        app_state
             .expect_config()
             .times(1)
             .return_const(test_config.clone());
 
-        let service_resolved_print = ServicesResolvedPrint::new(service_resolved, *TEST_TZ);
-
-        let pdf_gen_payload_expected =
-            TaskResolvedPrint::new(task_resolved, service_resolved_print, *TEST_TZ);
+        let pdf_gen_payload_expected = TaskPrint::from((task_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<TaskResolvedPrint>()
+            .expect::<TaskPrint>()
             .times(1)
             .with(eq(PdfTemplates::TaskView), eq(pdf_gen_payload_expected))
             .returning(|template, payload| {

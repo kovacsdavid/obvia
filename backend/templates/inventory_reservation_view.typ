@@ -34,6 +34,17 @@
 }
 
 #let inventory_reservation = json(bytes(sys.inputs.at("payload", default: "{}")))
+#let created_by = inventory_reservation.created_by
+
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -60,7 +71,7 @@
   ..row("Hivatkozás azonosító", field(inventory_reservation, "reference_id")),
   ..row("Lefoglalva eddig", field(inventory_reservation, "reserved_until")),
   ..row("Státusz", field(inventory_reservation, "status")),
-  ..row("Létrehozta", field(inventory_reservation, "created_by")),
+  ..row("Létrehozta", user-display(created_by)),
   ..row("Létrehozva", field(inventory_reservation, "created_at")),
   ..row("Módosítva", field(inventory_reservation, "updated_at")),
 )

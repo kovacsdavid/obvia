@@ -100,13 +100,15 @@ beforeEach(() => {
         const data =
             action.kind === "task/get"
                 ? task
-                : action.kind === "worksheet/get" ||
-                    action.kind === "worksheet/create"
-                  ? worksheet
-                  : action.kind === "service/get" ||
-                      action.kind === "service/create"
-                    ? service
-                    : [];
+                : action.kind === "worksheet/update"
+                  ? { ...worksheet, id: "existing-id" }
+                  : action.kind === "worksheet/get" ||
+                      action.kind === "worksheet/create"
+                    ? worksheet
+                    : action.kind === "service/get" ||
+                        action.kind === "service/create"
+                      ? service
+                      : [];
         return {
             unwrap: async () => ({ kind: "success", data: { data } }),
         };
@@ -121,7 +123,8 @@ describe.each([
         dialog: "Munkalap létrehozása",
         nameField: "Leírás",
         initial: "Existing worksheet",
-        path: "/munkalap/lista",
+        path: "/munkalap/reszletek/new-worksheet",
+        updatePath: "/munkalap/reszletek/existing-id",
         field: "worksheet_id",
         index: 0,
         record: worksheet,
@@ -133,6 +136,7 @@ describe.each([
         nameField: "Megnevezés",
         initial: "Existing service",
         path: "/szolgaltatas/lista",
+        updatePath: "/szolgaltatas/lista",
         field: "service_id",
         index: 1,
         record: service,
@@ -146,6 +150,7 @@ describe.each([
         nameField,
         initial,
         path,
+        updatePath,
         field,
         index,
         record,
@@ -256,7 +261,7 @@ describe.each([
             });
             fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
             await waitFor(() =>
-                expect(mocks.navigate).toHaveBeenCalledWith(path),
+                expect(mocks.navigate).toHaveBeenCalledWith(updatePath),
             );
             const input = expect.objectContaining({ id: "existing-id" });
             expect(mocks.dispatch).toHaveBeenCalledWith({

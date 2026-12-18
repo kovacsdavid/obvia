@@ -57,11 +57,11 @@ export type HandoverAndAcceptanceFull<
     z.infer<typeof handoverAndAcceptanceFullSchema>,
     Exclude<
         keyof typeof handoverAndAcceptanceFullSchema.shape,
-        "customer" | "currency_code" | "accepted_by"
+        "customer" | "currency" | "accepted_by"
     >
 > & {
     customer: Customer;
-    currency_code: Currency | null;
+    currency?: Currency | null;
     accepted_by: User;
 };
 export type CreateHandoverAndAcceptanceResponse = z.infer<

@@ -26,20 +26,15 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::common::{AppStateInterface, CommonBuilderError};
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
-use crate::tenant::inventory::dto::print::{
-    InventoryResolvedPrint, test_inventory_resolved_print_builder,
-};
+use crate::tenant::inventory::dto::print::InventoryFullPrint;
 use crate::tenant::inventory::dto::user_input::InventoryUserInput;
-use crate::tenant::inventory::model::{Inventory, InventoryResolved};
+use crate::tenant::inventory::model::test_inventory_full_builder;
+use crate::tenant::inventory::model::{Inventory, InventoryFull};
 use crate::tenant::inventory::types::inventory::{InventoryFilterBy, InventoryOrderBy};
-use crate::tenant::products::dto::print::{
-    ProductsResolvedPrint, test_product_resolved_print_builder,
-};
-use crate::tenant::warehouses::dto::print::{
-    WarehouseResolvedPrint, test_warehouse_resolved_print_builder,
-};
+use crate::tenant::products::model::test_product_full_builder;
+use crate::tenant::warehouses::model::test_warehouse_full_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
 use serde_json::json;
@@ -166,10 +161,10 @@ pub trait InventoryService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = InventoryServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
+    fn get_full(
         &self,
         payload: Uuid,
-    ) -> impl Future<Output = InventoryServiceResult<InventoryResolved>> + Send;
+    ) -> impl Future<Output = InventoryServiceResult<InventoryFull>> + Send;
     fn get(&self, payload: Uuid) -> impl Future<Output = InventoryServiceResult<Inventory>> + Send;
     fn update(
         &self,
@@ -179,7 +174,7 @@ pub trait InventoryService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<InventoryOrderBy, InventoryFilterBy>,
-    ) -> impl Future<Output = InventoryServiceResult<(PaginatorMeta, Vec<InventoryResolved>)>> + Send;
+    ) -> impl Future<Output = InventoryServiceResult<(PaginatorMeta, Vec<InventoryFull>)>> + Send;
     fn print(&self, payload: Uuid) -> impl Future<Output = InventoryServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(
         &self,
@@ -244,26 +239,18 @@ where
             }
         })
     }
-    async fn get_resolved(&self, payload: Uuid) -> InventoryServiceResult<InventoryResolved> {
+    async fn get_full(&self, payload: Uuid) -> InventoryServiceResult<InventoryFull> {
         Ok(self
             .module()
-            .inventory_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .inventory_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> InventoryServiceResult<Inventory> {
         Ok(self
             .module()
-            .inventory_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .inventory_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
 
@@ -275,29 +262,21 @@ where
         }
         Ok(self
             .module()
-            .inventory_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryServiceError::Unauthorized)?,
-            )?
+            .inventory_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> InventoryServiceResult<()> {
         Ok(self
             .module()
-            .inventory_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(InventoryServiceError::Unauthorized)?,
-            )?
+            .inventory_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<InventoryOrderBy, InventoryFilterBy>,
-    ) -> InventoryServiceResult<(PaginatorMeta, Vec<InventoryResolved>)> {
+    ) -> InventoryServiceResult<(PaginatorMeta, Vec<InventoryFull>)> {
         Ok(self
             .module()
             .inventory_repo(
@@ -310,65 +289,31 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> InventoryServiceResult<Vec<u8>> {
-        let active_tenant = self
-            .claims()?
-            .active_tenant()
-            .ok_or(InventoryServiceError::Unauthorized)?;
-        let tz = self.claims()?.tz()?;
-        let inventory_resolved = self.get_resolved(payload).await?;
-        let get_product_resolved_print =
-            async || -> InventoryServiceResult<ProductsResolvedPrint> {
-                Ok(ProductsResolvedPrint::new(
-                    self.module()
-                        .products_repo(active_tenant)?
-                        .get_resolved_by_id(inventory_resolved.product_id)
-                        .await?,
-                    tz,
-                ))
-            };
-        let get_warehouse_resolved_print =
-            async || -> InventoryServiceResult<WarehouseResolvedPrint> {
-                Ok(WarehouseResolvedPrint::new(
-                    self.module()
-                        .warehouses_repo(active_tenant)?
-                        .get_resolved_by_id(inventory_resolved.warehouse_id)
-                        .await?,
-                    tz,
-                ))
-            };
-        let (product_resolved_print, warehouse_resolved_print) =
-            tokio::try_join!(get_product_resolved_print(), get_warehouse_resolved_print())?;
-
-        let inventory_resolved_print = InventoryResolvedPrint::new(
-            inventory_resolved,
-            product_resolved_print,
-            warehouse_resolved_print,
-            tz,
-        );
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryView,
-            inventory_resolved_print,
+            InventoryFullPrint::from((
+                self.module()
+                    .inventory_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> InventoryServiceResult<()> {
         let inventory_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
         let product_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7".parse()?;
         let warehouse_id = "521f9728-f59f-435d-8656-69ba4273254c".parse()?;
-
-        let inventory_resolved_print = test_inventory_resolved_print_builder(
-            test_product_resolved_print_builder()
-                .id(product_id)
-                .build()?,
-            test_warehouse_resolved_print_builder()
-                .id(warehouse_id)
-                .build()?,
-        )
-        .id(inventory_id)
-        .build()?;
-
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryView,
-            inventory_resolved_print,
+            InventoryFullPrint::from((
+                test_inventory_full_builder()
+                    .id(inventory_id)
+                    .product(test_product_full_builder().id(product_id).build()?)
+                    .warehouse(test_warehouse_full_builder().id(warehouse_id).build()?)
+                    .build()?,
+                *TEST_TZ,
+            )),
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

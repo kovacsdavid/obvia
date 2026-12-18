@@ -17,13 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+use crate::{
+    common::TEST_TIME,
+    tenant::users::model::{User, test_user_builder},
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Warehouse {
     pub id: Uuid,
     pub name: String,
@@ -37,40 +44,48 @@ pub struct Warehouse {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct WarehouseResolved {
+#[builder(build_fn(error = "CommonBuilderError"))]
+pub struct WarehouseFull {
     pub id: Uuid,
     pub name: String,
     pub contact_name: Option<String>,
     pub contact_phone: Option<String>,
     pub status: String,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: User,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::common::TEST_TIME;
-
-    use super::*;
-
-    pub fn test_warehouse_resolved_builder() -> WarehouseResolvedBuilder {
-        let mut builder = WarehouseResolvedBuilder::default();
-
-        builder
-            .id(Uuid::now_v7())
-            .name("Test warehouse".to_string())
-            .contact_name(Some("Test Contact".to_string()))
-            .contact_phone(Some("+36301234567".to_string()))
-            .status("active".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
+impl From<(Warehouse, User)> for WarehouseFull {
+    fn from((warehouse, created_by): (Warehouse, User)) -> Self {
+        Self {
+            id: warehouse.id,
+            name: warehouse.name,
+            contact_name: warehouse.contact_name,
+            contact_phone: warehouse.contact_phone,
+            status: warehouse.status,
+            created_by,
+            created_at: warehouse.created_at,
+            updated_at: warehouse.updated_at,
+            deleted_at: warehouse.deleted_at,
+        }
     }
+}
+
+pub fn test_warehouse_full_builder() -> WarehouseFullBuilder {
+    let mut builder = WarehouseFullBuilder::default();
+
+    builder
+        .id(Uuid::now_v7())
+        .name("Test warehouse".to_string())
+        .contact_name(Some("Test Contact".to_string()))
+        .contact_phone(Some("+36301234567".to_string()))
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
+
+    builder
 }

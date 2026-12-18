@@ -21,7 +21,9 @@ import { z } from "zod";
 import {
     addressErrorsSchema,
     addressSchema,
+    addressFullSchema,
 } from "@/components/modules/address/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
@@ -61,10 +63,20 @@ export const customerSchema = z.looseObject({
     mailing_address: nullableString,
 });
 
-export const customerFullSchema = customerSchema.extend({
-    created_by: z.string(),
-    billing_address: addressSchema.nullable(),
-    mailing_address: addressSchema.nullable(),
+export const customerFullSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    contact_name: nullableString.optional(),
+    email: nullableString.optional(),
+    phone_number: nullableString.optional(),
+    status: z.string(),
+    customer_type: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
+    billing_address: addressFullSchema.nullable().optional(),
+    mailing_address: addressFullSchema.nullable().optional(),
 });
 
 export const customerErrorsSchema = z.looseObject({
@@ -79,7 +91,7 @@ export const customerErrorsSchema = z.looseObject({
     mailing_address: addressErrorsSchema,
 });
 
-export const customerResolvedListSchema = z.array(customerFullSchema);
+export const customerFullListSchema = z.array(customerFullSchema);
 export const customerResponseSchema = successResponseSchema(customerSchema);
 export const customerFullResponseSchema =
     successResponseSchema(customerFullSchema);
@@ -88,5 +100,5 @@ export const updateCustomerResponseSchema = customerResponseSchema;
 export const deleteCustomerResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const paginatedCustomerResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(customerResolvedListSchema);
+export const paginatedCustomerFullListResponseSchema =
+    paginatedSuccessResponseSchema(customerFullListSchema);

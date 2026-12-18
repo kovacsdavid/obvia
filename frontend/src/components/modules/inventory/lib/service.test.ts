@@ -179,9 +179,9 @@ it.each([
         "GET",
     ],
     [
-        "resolved",
-        (signal: AbortSignal) => api.get_resolved("i", "token", signal),
-        "/api/inventory/get_resolved?uuid=i",
+        "full",
+        (signal: AbortSignal) => api.get_full("i", "token", signal),
+        "/api/inventory/get_full?uuid=i",
         "GET",
     ],
     [

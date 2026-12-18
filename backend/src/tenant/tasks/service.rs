@@ -26,14 +26,12 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::common::{AppStateInterface, CommonBuilderError};
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
-use crate::tenant::services::dto::print::{
-    ServicesResolvedPrint, test_service_resolved_print_builder,
-};
-use crate::tenant::tasks::dto::print::{TaskResolvedPrint, test_task_resolved_print_builder};
+use crate::tenant::services::model::test_service_full_builder;
+use crate::tenant::tasks::dto::print::TaskPrint;
 use crate::tenant::tasks::dto::user_input::TaskUserInput;
-use crate::tenant::tasks::model::{Task, TaskResolved};
+use crate::tenant::tasks::model::{Task, TaskFull, test_task_full_builder};
 use crate::tenant::tasks::types::task::{TaskFilterBy, TaskOrderBy};
 use axum::http::StatusCode;
 use mockall_double::double;
@@ -74,6 +72,9 @@ pub enum TasksServiceError {
 
     #[error("BuilderError: {0}")]
     BuilderError(#[from] CommonBuilderError),
+
+    #[error("UuidError: {0}")]
+    UuidError(#[from] uuid::Error),
 }
 
 impl From<BaseServiceError> for TasksServiceError {
@@ -149,10 +150,7 @@ pub trait TaskService {
         &self,
         select_list: &str,
     ) -> impl Future<Output = TasksServiceResult<Vec<SelectOption>>> + Send;
-    fn get_resolved(
-        &self,
-        payload: Uuid,
-    ) -> impl Future<Output = TasksServiceResult<TaskResolved>> + Send;
+    fn get_full(&self, payload: Uuid) -> impl Future<Output = TasksServiceResult<TaskFull>> + Send;
     fn get(&self, payload: Uuid) -> impl Future<Output = TasksServiceResult<Task>> + Send;
     fn update(
         &self,
@@ -162,7 +160,7 @@ pub trait TaskService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
-    ) -> impl Future<Output = TasksServiceResult<(PaginatorMeta, Vec<TaskResolved>)>> + Send;
+    ) -> impl Future<Output = TasksServiceResult<(PaginatorMeta, Vec<TaskFull>)>> + Send;
     fn print(&self, payload: Uuid) -> impl Future<Output = TasksServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(&self, path: &Path) -> impl Future<Output = TasksServiceResult<()>> + Sync;
 }
@@ -174,11 +172,7 @@ where
     async fn insert(&self, payload: &TaskUserInput) -> TasksServiceResult<Task> {
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
+            .tasks_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await?)
     }
@@ -186,58 +180,46 @@ where
         &self,
         select_list: &str,
     ) -> TasksServiceResult<Vec<SelectOption>> {
-        let active_tenant = self
-            .claims()?
-            .active_tenant()
-            .ok_or(TasksServiceError::Unauthorized)?;
         Ok(match TasksSelectLists::from_str(select_list)? {
             TasksSelectLists::Worksheets => {
                 self.module()
-                    .worksheets_repo(active_tenant)?
+                    .worksheets_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Services => {
                 self.module()
-                    .services_repo(active_tenant)?
+                    .services_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Taxes => {
                 self.module()
-                    .taxes_repo(active_tenant)?
+                    .taxes_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Currencies => {
                 self.module()
-                    .currencies_repo(active_tenant)?
+                    .currencies_repo(self.active_tenant()?)?
                     .get_all_countries_select_list_items()
                     .await?
             }
         })
     }
-    async fn get_resolved(&self, payload: Uuid) -> TasksServiceResult<TaskResolved> {
+    async fn get_full(&self, payload: Uuid) -> TasksServiceResult<TaskFull> {
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .tasks_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
 
     async fn get(&self, payload: Uuid) -> TasksServiceResult<Task> {
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .tasks_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
     async fn update(&self, payload: &TaskUserInput) -> TasksServiceResult<Task> {
@@ -248,81 +230,54 @@ where
         }
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
+            .tasks_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> TasksServiceResult<()> {
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
+            .tasks_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
-    ) -> TasksServiceResult<(PaginatorMeta, Vec<TaskResolved>)> {
+    ) -> TasksServiceResult<(PaginatorMeta, Vec<TaskFull>)> {
         Ok(self
             .module()
-            .tasks_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TasksServiceError::Unauthorized)?,
-            )?
+            .tasks_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
     }
 
     async fn print(&self, payload: Uuid) -> TasksServiceResult<Vec<u8>> {
-        let active_tenant = self
-            .claims()?
-            .active_tenant()
-            .ok_or(TasksServiceError::Unauthorized)?;
-        let tz = self.claims()?.tz()?;
-
-        let task_resolved = self.get_resolved(payload).await?;
-
-        let service_resolved = self
-            .module()
-            .services_repo(active_tenant)?
-            .get_resolved_by_id(task_resolved.service_id)
-            .await?;
-        let service_resolved_print = ServicesResolvedPrint::new(service_resolved, tz);
-
-        let task_resolved_print = TaskResolvedPrint::new(task_resolved, service_resolved_print, tz);
-
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaskView,
-            task_resolved_print,
+            TaskPrint::from((
+                self.module()
+                    .tasks_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
 
     async fn print_snapshot(&self, path: &Path) -> TasksServiceResult<()> {
-        let task_id = "4f321721-37c6-4e91-8e42-6281c36937bc"
-            .parse()
-            .map_err(|e: uuid::Error| TasksServiceError::ParseError(e.to_string()))?;
-        let service_id = "0db82400-91a3-446a-8374-195f326fb5c7"
-            .parse()
-            .map_err(|e: uuid::Error| TasksServiceError::ParseError(e.to_string()))?;
-
-        let task_resolved_print = test_task_resolved_print_builder(
-            test_service_resolved_print_builder()
-                .id(service_id)
-                .build()?,
-        )
-        .id(task_id)
-        .build()?;
-
-        let pdf = PdfGenerator::gen_pdf_temporary(&PdfTemplates::TaskView, task_resolved_print)?;
+        let task_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
+        let service_id = "0db82400-91a3-446a-8374-195f326fb5c7".parse()?;
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::TaskView,
+            TaskPrint::from((
+                test_task_full_builder()
+                    .id(task_id)
+                    .service(test_service_full_builder().id(service_id).build()?)
+                    .build()?,
+                *TEST_TZ,
+            )),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

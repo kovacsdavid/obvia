@@ -59,6 +59,9 @@ pub enum RepositoryError {
 
     #[error("Állítsd be a dokumentum előtagot (Beállítások / Saját adatok / Dokumentum előtag)")]
     DocumentPrefixNotSet,
+
+    #[error("UnexpectedMissingData error: {0}")]
+    UnexpectedMissingData(&'static str),
 }
 
 impl From<ValueObjectError> for RepositoryError {

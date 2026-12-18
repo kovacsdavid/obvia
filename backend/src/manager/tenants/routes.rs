@@ -31,7 +31,7 @@ pub fn routes<A: AppStateInterface>(tenants_module: Arc<A>) -> Router {
         Router::new()
             .route("/create", post(handler::create::<A>))
             .route("/get", get(handler::get::<A>))
-            .route("/get_resolved", get(handler::get_resolved::<A>))
+            .route("/get_full", get(handler::get_full::<A>))
             .route("/list", get(handler::list::<A>))
             .route("/activate", post(handler::activate::<A>))
             .route("/delete", post(handler::delete::<A>))

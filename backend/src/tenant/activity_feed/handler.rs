@@ -40,7 +40,7 @@ use tracing::instrument;
     params(("q" = Option<String>, Query, description = "Optional filtering and paging expression"), ("resource_id" = uuid::Uuid, Query, description = "Resource ID"), ("resource_type" = String, Query, description = "Resource type")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of activity feed entries", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::activity_feed::model::ActivityFeedResolved>>),
+        (status = 200, description = "Page of activity feed entries", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::activity_feed::model::ActivityFeedFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
@@ -92,14 +92,14 @@ mod tests {
     };
     use crate::common::tests::MockAppState;
     use crate::common::value_object::ValueObjectRequired;
-    use crate::tenant::activity_feed::model::ActivityFeedResolved;
+    use crate::tenant::activity_feed::model::test_activity_feed_full_builder;
     use crate::tenant::activity_feed::types::ResourceType;
+    use crate::tenant::users::model::test_user_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::activity_feed::{self, repository::MockActivityFeedRepository},
     };
     use axum::{Router, http::Request};
-    use chrono::Utc;
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -110,30 +110,20 @@ mod tests {
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
         let activity_feed_id = Uuid::now_v7();
-        let resource_id = Uuid::now_v7();
-        let resource_type = "worksheets"
-            .parse::<ValueObjectRequired<ResourceType>>()
-            .unwrap();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-
+        let activity_feed_full = test_activity_feed_full_builder()
+            .id(activity_feed_id)
+            .created_by(test_user_builder().id(created_by_id).build().unwrap())
+            .build()
+            .unwrap();
+        let resource_id = activity_feed_full.resource_id;
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let activity_feed_resolved = ActivityFeedResolved {
-            id: activity_feed_id,
-            resource_id,
-            resource_type: resource_type.to_string(),
-            activity_type: "comment".to_string(),
-            content: "Test content".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let resource_type: ValueObjectRequired<ResourceType> =
+            activity_feed_full.resource_type.clone().try_into().unwrap();
 
         let mut repo = MockActivityFeedRepository::new();
         repo.expect_get_paged()
@@ -144,8 +134,8 @@ mod tests {
                 eq(resource_type.clone()),
             )
             .returning({
-                let activity_feed_resolved = activity_feed_resolved.clone();
-                move |_, _, _| Ok((paginator_meta, vec![activity_feed_resolved.clone()]))
+                let activity_feed_full = activity_feed_full.clone();
+                move |_, _, _| Ok((paginator_meta, vec![activity_feed_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -188,7 +178,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": vec![activity_feed_resolved]
+            "data": vec![activity_feed_full]
         });
 
         assert_eq!(response_body, expected_body);

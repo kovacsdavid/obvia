@@ -111,11 +111,11 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (
-                    typeof onSuccess === "function" &&
-                    typeof data !== "undefined"
-                ) {
+                const isDataSet = data != null;
+                if (isDataSet && typeof onSuccess === "function") {
                     onSuccess(data);
+                } else if (isDataSet) {
+                    navigate(`/munkalap/reszletek/${data.id}`);
                 } else {
                     navigate("/munkalap/lista");
                 }
@@ -147,12 +147,17 @@ export default function Edit({
         ).unwrap();
 
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/munkalap/lista");
+                const isDataSet = data != null;
+                if (isDataSet) {
+                    navigate(`/munkalap/reszletek/${data.id}`);
+                } else {
+                    navigate("/munkalap/lista");
+                }
             },
             onFieldErrors: setErrors,
         });

@@ -21,6 +21,7 @@ import { z } from "zod";
 import {
     addressErrorsSchema,
     addressSchema,
+    addressFullSchema,
 } from "@/components/modules/address/lib/schemas";
 import { successResponseSchema } from "@/lib/api/schemas";
 
@@ -54,9 +55,19 @@ export const ownerProfileSchema = z.looseObject({
     mailing_address: nullableString,
 });
 
-export const ownerProfileFullSchema = ownerProfileSchema.extend({
-    billing_address: addressSchema.nullable(),
-    mailing_address: addressSchema.nullable(),
+export const ownerProfileFullSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    owner_profile_type: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    contact_name: nullableString.optional(),
+    document_prefix: nullableString.optional(),
+    phone_number: nullableString.optional(),
+    website: nullableString.optional(),
+    billing_address: addressFullSchema.nullable().optional(),
+    mailing_address: addressFullSchema.nullable().optional(),
 });
 
 export const ownerProfileErrorsSchema = z.looseObject({

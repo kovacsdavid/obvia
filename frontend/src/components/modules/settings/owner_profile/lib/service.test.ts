@@ -25,8 +25,10 @@ import {
 } from "./guards";
 import { get_full, update } from "./service";
 import type { OwnerProfileUserInput } from "./interface";
+import { apiAddressFull } from "@/test/fixtures/api";
 
-const address = {
+const address = apiAddressFull;
+const addressInput = {
     id: "address",
     type: "billing",
     country_code: "HU",
@@ -57,7 +59,7 @@ const profile = {
     mailing_address: null,
 };
 const addressErrors = Object.fromEntries(
-    Object.keys(address).map((key) => [key, null]),
+    Object.keys(addressInput).map((key) => [key, null]),
 );
 const fields = {
     name: null,

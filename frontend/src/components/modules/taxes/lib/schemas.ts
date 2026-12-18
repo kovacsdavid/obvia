@@ -22,6 +22,8 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { countrySchema } from "@/components/modules/address/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -78,18 +80,29 @@ export const taxSchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const taxResolvedSchema = taxSchema.extend({
-    country: z.string(),
-    created_by: z.string(),
+export const taxFullSchema = z.looseObject({
+    id: z.string(),
+    description: z.string(),
+    country: countrySchema,
+    tax_category: z.string(),
+    is_rate_applicable: z.boolean(),
+    is_default: z.boolean(),
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    rate: nullableString.optional(),
+    legal_text: nullableString.optional(),
+    reporting_code: nullableString.optional(),
+    deleted_at: nullableString.optional(),
 });
-export const taxResolvedListSchema = z.array(taxResolvedSchema);
+export const taxFullListSchema = z.array(taxFullSchema);
 export const taxResponseSchema = successResponseSchema(taxSchema);
 export const createTaxResponseSchema = taxResponseSchema;
 export const updateTaxResponseSchema = taxResponseSchema;
 export const deleteTaxResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const taxResolvedResponseSchema =
-    successResponseSchema(taxResolvedSchema);
-export const paginatedTaxResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(taxResolvedListSchema);
+export const taxFullResponseSchema = successResponseSchema(taxFullSchema);
+export const paginatedTaxFullListResponseSchema =
+    paginatedSuccessResponseSchema(taxFullListSchema);

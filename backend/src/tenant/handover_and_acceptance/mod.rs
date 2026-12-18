@@ -26,7 +26,7 @@ pub mod service;
 pub mod types;
 
 pub use dto::{
-    print::{Print, test_handover_and_acceptance_full_print_builder},
+    print::Print,
     user_input::{UserInput, UserInputError, UserInputHelper},
 };
 pub use repository::Repository;

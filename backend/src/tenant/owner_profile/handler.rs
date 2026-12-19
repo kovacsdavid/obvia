@@ -20,7 +20,7 @@
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SuccessResponseBuilder};
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::tenant::owner_profile::dto::user_input::{
@@ -53,14 +53,14 @@ pub async fn get_full<A: AppStateInterface>(
     _client_context: ClientContext,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get_full().await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full().await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -87,14 +87,14 @@ pub async fn update<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<OwnerProfileUserInput, OwnerProfileUserInputHelper>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }

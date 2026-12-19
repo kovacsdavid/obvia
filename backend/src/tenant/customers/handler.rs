@@ -22,7 +22,7 @@ use crate::common::dto::{
     EmptyType, SimpleMessageResponse, SuccessResponse, SuccessResponseBuilder, UuidParam,
 };
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
 use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
@@ -57,14 +57,14 @@ pub async fn get_full<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full(payload.uuid).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -90,14 +90,14 @@ pub async fn get<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get(payload.uuid).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -125,14 +125,14 @@ pub async fn create<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<CustomerUserInput, CustomerUserInputHelper>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.insert(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.insert(&user_input).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -160,14 +160,14 @@ pub async fn update<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<CustomerUserInput, CustomerUserInputHelper>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -193,16 +193,16 @@ pub async fn delete<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(service.delete(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A vevő törlése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.delete(payload.uuid).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A vevő törlése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -228,22 +228,20 @@ pub async fn list<A: AppStateInterface>(
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<CustomerOrderBy, CustomerFilterBy>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) =
-        map_handler_err(service.get_paged(&resource_query).await, app_state.clone()).await?;
+    let resource_query =
+        (ResourceQuery::<CustomerOrderBy, CustomerFilterBy>::from_str(payload.q()))
+            .map_to_app_error(app_state.as_ref())
+            .await?;
+    let (meta, data) = (service.get_paged(&resource_query).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -270,7 +268,9 @@ pub async fn print<A: AppStateInterface>(
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
     let customer_id = payload.uuid;
-    let pdf = map_handler_err(service.print(customer_id).await, app_state).await?;
+    let pdf = (service.print(customer_id).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(

@@ -31,7 +31,7 @@ use crate::{
     common::{
         dto::SuccessResponseBuilder,
         extractors::ClientContext,
-        handler::{HandlerResult, map_handler_err},
+        handler::{HandlerResult, MapToAppError},
         service::BaseService,
     },
     manager::auth::middleware::AuthenticatedUser,
@@ -58,19 +58,15 @@ pub async fn select_list<A: AppStateInterface>(
     let list_type = payload.get("list").map(|v| v.as_str());
     let list_param = payload.get("param").map(|v| v.as_str());
 
-    let result = map_handler_err(
-        service.get_select_list_items(list_type, list_param).await,
-        app_state.clone(),
-    )
-    .await?;
+    let result = (service.get_select_list_items(list_type, list_param).await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }

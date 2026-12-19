@@ -20,7 +20,7 @@
 use crate::common::AppStateInterface;
 use crate::common::dto::SuccessResponseBuilder;
 use crate::common::extractors::ClientContext;
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::BaseService;
 use crate::common::types::Empty;
@@ -52,31 +52,27 @@ pub async fn list<A: AppStateInterface>(
     Query(payload): Query<ActivityFeedRawQuery>,
 ) -> HandlerResult {
     let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<Empty, Empty>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) = map_handler_err(
-        service
-            .get_all_paged(
-                &resource_query,
-                payload.resource_id(),
-                &map_handler_err(payload.resource_type(), app_state.clone()).await?,
-            )
-            .await,
-        app_state.clone(),
-    )
-    .await?;
+    let resource_query = (ResourceQuery::<Empty, Empty>::from_str(payload.q()))
+        .map_to_app_error(app_state.as_ref())
+        .await?;
+    let (meta, data) = (service
+        .get_all_paged(
+            &resource_query,
+            payload.resource_id(),
+            &(payload.resource_type())
+                .map_to_app_error(app_state.as_ref())
+                .await?,
+        )
+        .await)
+        .map_to_app_error(app_state.as_ref())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }

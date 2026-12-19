@@ -116,7 +116,6 @@ impl From<BuilderError> for AppError {
 pub type BuilderResult<T> = Result<T, BuilderError>;
 
 pub mod v2 {
-    use std::sync::Arc;
 
     use axum::{
         http::StatusCode,
@@ -203,9 +202,9 @@ pub mod v2 {
                 },
             }
         }
-        pub async fn notify_admin<M>(&self, mailer: Arc<M>)
+        pub async fn notify_admin<M>(&self, mailer: &M)
         where
-            M: MailTransporter + ConfigProvider<Cfg = AppConfig>,
+            M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
         {
             let config = mailer.config().mail();
             let default_from = config.default_from().parse();
@@ -234,9 +233,9 @@ pub mod v2 {
                 let _ = mailer.send(message).await;
             }
         }
-        pub async fn notify_admin_if_internal<M>(&self, mailer: Arc<M>)
+        pub async fn notify_admin_if_internal<M>(&self, mailer: &M)
         where
-            M: MailTransporter + ConfigProvider<Cfg = AppConfig>,
+            M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
         {
             if self.visibility == AppErrorVisibility::Internal {
                 self.notify_admin(mailer).await

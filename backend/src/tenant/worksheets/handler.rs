@@ -1783,7 +1783,7 @@ mod tests {
 
         let mut tasks_repo = MockTasksRepository::new();
         tasks_repo
-            .expect_get_full_by_worksheet_id_archive()
+            .expect_get_full_by_worksheet_id()
             .times(1)
             .with(eq(worksheet_id))
             .returning({

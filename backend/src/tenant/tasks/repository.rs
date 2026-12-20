@@ -46,10 +46,8 @@ use uuid::Uuid;
 pub trait TasksRepository: Send + Sync {
     async fn get(&self, id: Uuid) -> RepositoryResult<Task>;
     async fn get_full(&self, id: Uuid) -> RepositoryResult<TaskFull>;
-    async fn get_full_by_worksheet_id_archive(
-        &self,
-        worksheet_id: Uuid,
-    ) -> RepositoryResult<Vec<TaskFull>>;
+    async fn get_full_by_worksheet_id(&self, worksheet_id: Uuid)
+    -> RepositoryResult<Vec<TaskFull>>;
     async fn get_paged(
         &self,
         query_params: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
@@ -69,12 +67,12 @@ impl TasksRepository for PgPool {
         let mut conn = self.acquire().await?;
         get_full(&mut conn, id).await
     }
-    async fn get_full_by_worksheet_id_archive(
+    async fn get_full_by_worksheet_id(
         &self,
         worksheet_id: Uuid,
     ) -> RepositoryResult<Vec<TaskFull>> {
         let mut conn = self.acquire().await?;
-        get_full_by_worksheet_id_archive(&mut conn, worksheet_id).await
+        get_full_by_worksheet_id(&mut conn, worksheet_id).await
     }
     async fn get_paged(
         &self,
@@ -265,7 +263,7 @@ pub async fn get(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<Ta
     .await?)
 }
 
-pub async fn get_by_worksheet_id_archive(
+pub async fn get_by_worksheet_id(
     conn: &mut sqlx::PgConnection,
     worksheet_id: Uuid,
 ) -> RepositoryResult<Vec<Task>> {
@@ -273,7 +271,8 @@ pub async fn get_by_worksheet_id_archive(
         r#"
             SELECT *
             FROM tasks
-            WHERE tasks.status != 'closed'
+            WHERE tasks.deleted_at IS NULL
+                AND tasks.status != 'closed'
                 AND tasks.worksheet_id = $1
             "#,
     )
@@ -287,11 +286,11 @@ pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResu
     load_related(conn, task).await
 }
 
-pub async fn get_full_by_worksheet_id_archive(
+pub async fn get_full_by_worksheet_id(
     conn: &mut sqlx::PgConnection,
     worksheet_id: Uuid,
 ) -> RepositoryResult<Vec<TaskFull>> {
-    let task = get_by_worksheet_id_archive(&mut *conn, worksheet_id).await?;
+    let task = get_by_worksheet_id(&mut *conn, worksheet_id).await?;
     load_related_vec(conn, task).await
 }
 

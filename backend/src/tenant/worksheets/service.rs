@@ -274,7 +274,7 @@ where
         let tasks = self
             .module()
             .tasks_repo(self.active_tenant()?)?
-            .get_full_by_worksheet_id_archive(payload)
+            .get_full_by_worksheet_id(payload)
             .await?;
         let materials = self
             .module()

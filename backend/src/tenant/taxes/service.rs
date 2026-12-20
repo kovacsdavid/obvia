@@ -88,40 +88,41 @@ impl From<BaseServiceError> for TaxesServiceError {
 impl From<TaxesServiceError> for AppError {
     fn from(value: TaxesServiceError) -> Self {
         match value {
-            TaxesServiceError::Unauthorized => Self::new(
+            TaxesServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            TaxesServiceError::TaxExists => Self::new(
+            )
+                .into(),
+            TaxesServiceError::TaxExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            TaxesServiceError::UnprocessableEntry(_) | TaxesServiceError::InvalidSelectList => {
-                Self::new(
-                    Level::DEBUG,
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    AppErrorVisibility::UserFacing,
-                    json!({"message": value.to_string()}),
-                )
-            }
-            TaxesServiceError::Repository(RepositoryError::Database(sqlx::Error::RowNotFound)) => {
-                Self::new(
-                    Level::DEBUG,
-                    StatusCode::NOT_FOUND,
-                    AppErrorVisibility::UserFacing,
-                    json!({"message": "Nem található"}),
-                )
-            }
-            _ => Self::new(
+            )
+                .into(),
+            TaxesServiceError::UnprocessableEntry(_) | TaxesServiceError::InvalidSelectList => (
+                Level::DEBUG,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                AppErrorVisibility::UserFacing,
+                json!({"message": value.to_string()}),
+            )
+                .into(),
+            TaxesServiceError::Repository(RepositoryError::Database(sqlx::Error::RowNotFound)) => (
+                Level::DEBUG,
+                StatusCode::NOT_FOUND,
+                AppErrorVisibility::UserFacing,
+                json!({"message": "Nem található"}),
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

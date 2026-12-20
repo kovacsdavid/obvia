@@ -70,7 +70,7 @@ impl Display for ProductUserInputError {
 
 impl From<ProductUserInputError> for AppError {
     fn from(value: ProductUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -79,6 +79,7 @@ impl From<ProductUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

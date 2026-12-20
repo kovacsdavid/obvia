@@ -36,10 +36,13 @@ impl<A: Send + Sync> FromRequestParts<Arc<A>> for PublicService<A> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::http::{Request, StatusCode};
+    use axum::http::Request;
     use uuid::Uuid;
 
-    use crate::manager::auth::dto::claims::Claims;
+    use crate::{
+        common::error::v2::AppError,
+        manager::auth::dto::claims::{Claims, ClaimsError},
+    };
 
     fn test_claims(active_tenant: Option<Uuid>) -> Claims {
         Claims::new(
@@ -86,7 +89,7 @@ mod tests {
             .err()
             .unwrap();
 
-        assert_eq!(rejection.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(rejection, AppError::from(ClaimsError::MissingClaims));
     }
 
     #[tokio::test]

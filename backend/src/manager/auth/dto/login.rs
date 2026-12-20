@@ -133,7 +133,7 @@ impl From<ValueObjectError> for OtpUserInputError {
 
 impl From<OtpUserInputError> for AppError {
     fn from(value: OtpUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -142,6 +142,7 @@ impl From<OtpUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

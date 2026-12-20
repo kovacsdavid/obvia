@@ -101,7 +101,7 @@ pub enum BuilderError {
 
 impl From<BuilderError> for AppError {
     fn from(value: BuilderError) -> Self {
-        Self::new(
+        (
             Level::ERROR,
             StatusCode::INTERNAL_SERVER_ERROR,
             AppErrorVisibility::Internal,
@@ -110,6 +110,7 @@ impl From<BuilderError> for AppError {
                 value.to_string(),
             }),
         )
+            .into()
     }
 }
 
@@ -137,26 +138,28 @@ pub mod v2 {
         Internal,
     }
 
-    #[derive(Debug)]
+    #[derive(Debug, PartialEq)]
     pub struct AppError {
-        log_level: Level,
-        http_status: StatusCode,
-        visibility: AppErrorVisibility,
-        json: serde_json::Value,
+        level: Level,
+        status_code: StatusCode,
+        app_error_visibility: AppErrorVisibility,
+        value: serde_json::Value,
     }
 
-    impl AppError {
-        pub fn new(
-            log_level: Level,
-            http_status: StatusCode,
-            visibility: AppErrorVisibility,
-            json: serde_json::Value,
+    impl From<(Level, StatusCode, AppErrorVisibility, serde_json::Value)> for AppError {
+        fn from(
+            (level, status_code, app_error_visibility, value): (
+                Level,
+                StatusCode,
+                AppErrorVisibility,
+                serde_json::Value,
+            ),
         ) -> Self {
             let app_error = Self {
-                log_level,
-                http_status,
-                visibility,
-                json,
+                level,
+                status_code,
+                app_error_visibility,
+                value,
             };
             app_error.trace();
             app_error
@@ -165,8 +168,8 @@ pub mod v2 {
 
     impl AppError {
         fn trace(&self) {
-            match self.visibility {
-                AppErrorVisibility::UserFacing => match self.log_level {
+            match self.app_error_visibility {
+                AppErrorVisibility::UserFacing => match self.level {
                     Level::ERROR => {
                         event!(Level::ERROR, "{:?}", self,);
                     }
@@ -183,7 +186,7 @@ pub mod v2 {
                         event!(Level::TRACE, "{:?}", self,);
                     }
                 },
-                AppErrorVisibility::Internal => match self.log_level {
+                AppErrorVisibility::Internal => match self.level {
                     Level::ERROR => {
                         event!(Level::ERROR, "{:?}", self,);
                     }
@@ -217,7 +220,7 @@ pub mod v2 {
                     Check this error!\n
                     Internal error: message={{message}}
                     "##,
-                &json!({"message": self.json.to_string()}),
+                &json!({"message": self.value.to_string()}),
             );
 
             if let Ok(default_from) = default_from
@@ -237,7 +240,7 @@ pub mod v2 {
         where
             M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
         {
-            if self.visibility == AppErrorVisibility::Internal {
+            if self.app_error_visibility == AppErrorVisibility::Internal {
                 self.notify_admin(mailer).await
             }
         }
@@ -245,10 +248,10 @@ pub mod v2 {
 
     impl IntoResponse for AppError {
         fn into_response(self) -> Response {
-            match self.visibility {
+            match self.app_error_visibility {
                 AppErrorVisibility::UserFacing => ErrorResponse {
-                    status_code: self.http_status,
-                    error: self.json,
+                    status_code: self.status_code,
+                    error: self.value,
                 }
                 .into_response(),
                 AppErrorVisibility::Internal => ErrorResponse {

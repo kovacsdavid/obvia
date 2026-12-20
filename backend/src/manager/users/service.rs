@@ -68,18 +68,20 @@ impl From<UsersServiceError> for AppError {
         match value {
             UsersServiceError::InvalidMfaToken
             | UsersServiceError::TooManyAttempts(_)
-            | UsersServiceError::MfaAlreadyActive => Self::new(
+            | UsersServiceError::MfaAlreadyActive => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

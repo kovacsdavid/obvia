@@ -92,38 +92,43 @@ impl From<BaseServiceError> for ServicesServiceError {
 impl From<ServicesServiceError> for AppError {
     fn from(value: ServicesServiceError) -> Self {
         match value {
-            ServicesServiceError::Unauthorized => Self::new(
+            ServicesServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            ServicesServiceError::ServiceExists => Self::new(
+            )
+                .into(),
+            ServicesServiceError::ServiceExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            ServicesServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            ServicesServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             ServicesServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

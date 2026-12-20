@@ -886,12 +886,12 @@ mod tests {
 
         let original_bearer = generate_valid_jwt(Some(sub), None);
 
-        let original_claims = Claims::from_token(
-            &original_bearer,
+        let original_claims = Claims::try_from((
+            original_bearer.as_str(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
 
         let request = Request::builder()
@@ -1138,12 +1138,12 @@ mod tests {
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
 
         assert_eq!(claims.active_tenant(), None);

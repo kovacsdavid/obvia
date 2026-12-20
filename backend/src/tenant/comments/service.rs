@@ -49,18 +49,20 @@ impl From<BaseServiceError> for CommentsServiceError {
 impl From<CommentsServiceError> for AppError {
     fn from(value: CommentsServiceError) -> Self {
         match value {
-            CommentsServiceError::Unauthorized => Self::new(
+            CommentsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

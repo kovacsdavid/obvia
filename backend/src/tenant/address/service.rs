@@ -56,24 +56,27 @@ impl From<BaseServiceError> for AddressServiceError {
 impl From<AddressServiceError> for AppError {
     fn from(value: AddressServiceError) -> Self {
         match value {
-            AddressServiceError::Unauthorized => Self::new(
+            AddressServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            AddressServiceError::InvalidSelectList => Self::new(
+            )
+                .into(),
+            AddressServiceError::InvalidSelectList => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

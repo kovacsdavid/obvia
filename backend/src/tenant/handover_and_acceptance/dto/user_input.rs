@@ -113,7 +113,7 @@ impl Display for UserInputError {
 
 impl From<UserInputError> for AppError {
     fn from(value: UserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -122,6 +122,7 @@ impl From<UserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

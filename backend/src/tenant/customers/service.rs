@@ -86,38 +86,43 @@ impl From<BaseServiceError> for CustomersServiceError {
 impl From<CustomersServiceError> for AppError {
     fn from(value: CustomersServiceError) -> Self {
         match value {
-            CustomersServiceError::Unauthorized => Self::new(
+            CustomersServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            CustomersServiceError::CustomerExists => Self::new(
+            )
+                .into(),
+            CustomersServiceError::CustomerExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            CustomersServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            CustomersServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             CustomersServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

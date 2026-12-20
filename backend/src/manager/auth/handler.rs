@@ -478,23 +478,23 @@ mod tests {
         .unwrap();
 
         assert!(
-            Claims::from_token(
+            Claims::try_from((
                 refresh_token.value(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
-                &format!("{}-auth", config.auth().jwt_audience()),
-            )
+                format!("{}-auth", config.auth().jwt_audience()).as_str(),
+            ))
             .is_ok()
         );
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             config.auth().jwt_secret().as_bytes(),
             config.auth().jwt_issuer(),
-            &format!("{}-api", config.auth().jwt_audience()),
-        )
+            format!("{}-api", config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
         let user = UserPublic::from(user);
 
@@ -880,12 +880,12 @@ mod tests {
 
         let data = response_body.get("data").unwrap();
 
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             config.auth().jwt_secret().as_bytes(),
             config.auth().jwt_issuer(),
-            &format!("{}-api", config.auth().jwt_audience()),
-        );
+            format!("{}-api", config.auth().jwt_audience()).as_str(),
+        ));
 
         assert!(claims.is_ok());
 
@@ -1774,12 +1774,12 @@ mod tests {
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
         let user = UserPublic::from(user);
         let expected_body = json!({
@@ -1816,7 +1816,7 @@ mod tests {
                 eq(AccountEventStatus::Blocked),
                 eq(Some("127.0.0.1".parse::<IpAddr>().unwrap())),
                 eq(None),
-                eq(Some(json!({"error": "Invalid token"}))),
+                eq(Some(json!({"error": "JWT Error: ExpiredSignature"}))),
             )
             .returning(
                 |user_id, identifier, event_type, status, ip_address, user_agent, metadata| {
@@ -2075,7 +2075,7 @@ mod tests {
                 eq(AccountEventStatus::Failure),
                 eq(Some("127.0.0.1".parse::<IpAddr>().unwrap())),
                 eq(None),
-                eq(Some(json!({"error": "Invalid token"}))),
+                eq(Some(json!({"error": "JWT Error: InvalidSignature"}))),
             )
             .returning(
                 |user_id, identifier, event_type, status, ip_address, user_agent, metadata| {

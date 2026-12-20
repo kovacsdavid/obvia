@@ -93,38 +93,43 @@ impl From<BaseServiceError> for InventoryServiceError {
 impl From<InventoryServiceError> for AppError {
     fn from(value: InventoryServiceError) -> Self {
         match value {
-            InventoryServiceError::Unauthorized => Self::new(
+            InventoryServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            InventoryServiceError::InventoryExists => Self::new(
+            )
+                .into(),
+            InventoryServiceError::InventoryExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            InventoryServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            InventoryServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             InventoryServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

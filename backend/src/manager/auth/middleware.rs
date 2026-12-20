@@ -19,44 +19,32 @@
 
 use axum::{
     extract::{FromRequestParts, Request, State},
-    http::{StatusCode, request::Parts},
+    http::request::Parts,
     middleware::Next,
-    response::Response,
 };
 use axum_extra::TypedHeader;
 use headers::{Authorization, authorization::Bearer};
-use serde_json::json;
 use std::sync::Arc;
 
 use super::dto::claims::Claims;
-use crate::common::{ConfigProvider, config::AppConfig};
+use crate::{
+    common::{ConfigProvider, config::AppConfig, error::v2::AppError, handler::HandlerResult},
+    manager::auth::dto::claims::ClaimsError,
+};
 
 pub async fn require_auth<M: ConfigProvider<Cfg = AppConfig>>(
     State(module): State<Arc<M>>,
     TypedHeader(Authorization(bearer)): TypedHeader<Authorization<Bearer>>,
     mut req: Request,
     next: Next,
-) -> Result<Response, (StatusCode, String)> {
+) -> HandlerResult {
     let auth_cfg = module.config().auth();
-    req.extensions_mut().insert(
-        Claims::from_token(
-            bearer.token(),
-            auth_cfg.jwt_secret().as_bytes(),
-            auth_cfg.jwt_issuer(),
-            &format!("{}-api", auth_cfg.jwt_audience()),
-        )
-        .map_err(|_| {
-            (
-                StatusCode::UNAUTHORIZED,
-                json!({
-                    "error": {
-                        "message": "Hozzáférés megtagadva!"
-                    }
-                })
-                .to_string(),
-            )
-        })?,
-    );
+    req.extensions_mut().insert(Claims::try_from((
+        bearer.token(),
+        auth_cfg.jwt_secret().as_bytes(),
+        auth_cfg.jwt_issuer(),
+        format!("{}-api", auth_cfg.jwt_audience()).as_str(),
+    ))?);
     Ok(next.run(req).await)
 }
 
@@ -66,7 +54,7 @@ impl<S> FromRequestParts<S> for AuthenticatedUser
 where
     S: Send + Sync,
 {
-    type Rejection = (StatusCode, String);
+    type Rejection = AppError;
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         parts
@@ -74,14 +62,6 @@ where
             .get::<Claims>()
             .cloned()
             .map(AuthenticatedUser)
-            .ok_or((
-                StatusCode::UNAUTHORIZED,
-                json!({
-                    "error": {
-                        "message": "Hozzáférés megtagadva!"
-                    }
-                })
-                .to_string(),
-            ))
+            .ok_or(ClaimsError::MissingClaims.into())
     }
 }

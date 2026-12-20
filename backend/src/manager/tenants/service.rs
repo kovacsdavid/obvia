@@ -27,6 +27,7 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::utils::generate_string_csprng;
 use crate::common::value_object::ValueObjectError;
+use crate::manager::auth::dto::claims::ClaimsError;
 use crate::manager::tenants::dto::{CreateTenant, NewTokenResponse, PublicTenant, TenantIdRequest};
 use crate::manager::tenants::model::Tenant;
 use crate::manager::tenants::types::{TenantFilterBy, TenantOrderBy};
@@ -47,8 +48,8 @@ pub enum TenantsServiceError {
     #[error("Hozzáférés megtagadva!")]
     Unauthorized,
 
-    #[error("Token error: {0}")]
-    Token(String),
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 
     #[error("rng error")]
     RngError,
@@ -68,18 +69,20 @@ impl From<BaseServiceError> for TenantsServiceError {
 impl From<TenantsServiceError> for AppError {
     fn from(value: TenantsServiceError) -> Self {
         match value {
-            TenantsServiceError::Unauthorized => Self::new(
+            TenantsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -186,9 +189,7 @@ where
             .set_active_tenant(Some(user_tenant.tenant_id));
 
         Ok(NewTokenResponse {
-            token: claims
-                .to_token(self.module().config().auth().jwt_secret().as_bytes())
-                .map_err(TenantsServiceError::Token)?,
+            token: claims.to_token(self.module().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }
@@ -210,9 +211,7 @@ where
         self.module().delete_tenant_pool(uuid).await?;
 
         Ok(NewTokenResponse {
-            token: claims
-                .to_token(self.module().config().auth().jwt_secret().as_bytes())
-                .map_err(TenantsServiceError::Token)?,
+            token: claims.to_token(self.module().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }

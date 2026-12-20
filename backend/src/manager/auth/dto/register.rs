@@ -84,7 +84,7 @@ impl From<ValueObjectError> for RegisterRequestError {
 
 impl From<RegisterRequestError> for AppError {
     fn from(value: RegisterRequestError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -93,6 +93,7 @@ impl From<RegisterRequestError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 
@@ -202,7 +203,7 @@ impl From<ValueObjectError> for ResendEmailValidationError {
 
 impl From<ResendEmailValidationError> for AppError {
     fn from(value: ResendEmailValidationError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -211,6 +212,7 @@ impl From<ResendEmailValidationError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 
@@ -267,7 +269,7 @@ impl Display for ForgottenPasswordRequestError {
 
 impl From<ForgottenPasswordRequestError> for AppError {
     fn from(value: ForgottenPasswordRequestError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -276,6 +278,7 @@ impl From<ForgottenPasswordRequestError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 
@@ -354,7 +357,7 @@ impl From<ValueObjectError> for NewPasswordRequestError {
 
 impl From<NewPasswordRequestError> for AppError {
     fn from(value: NewPasswordRequestError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -363,6 +366,7 @@ impl From<NewPasswordRequestError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

@@ -147,24 +147,27 @@ impl From<AuthServiceError> for AppError {
             | AuthServiceError::TooManyAttempts(_)
             | AuthServiceError::MfaRequired
             | AuthServiceError::MfaInvalid
-            | AuthServiceError::InvalidForgottenPasswordToken => Self::new(
+            | AuthServiceError::InvalidForgottenPasswordToken => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            AuthServiceError::UserExists => Self::new(
+            )
+                .into(),
+            AuthServiceError::UserExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -563,12 +566,12 @@ where
             .ok_or_else(|| AuthServiceError::Unauthorized)?
             .value_trimmed()
             .to_string();
-        let current_refresh_token_claims = match Claims::from_token(
-            &current_refresh_token,
+        let current_refresh_token_claims = match Claims::try_from((
+            current_refresh_token.as_str(),
             self.module().config().auth().jwt_secret().as_bytes(),
             self.module().config().auth().jwt_issuer(),
-            &format!("{}-auth", self.module().config().auth().jwt_audience()),
-        ) {
+            format!("{}-auth", self.module().config().auth().jwt_audience()).as_str(),
+        )) {
             Ok(v) => v,
             Err(e) => {
                 match Claims::dangerous_from_token_allow_expired(

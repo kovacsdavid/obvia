@@ -93,32 +93,36 @@ impl From<BaseServiceError> for InventoryReservationsServiceError {
 impl From<InventoryReservationsServiceError> for AppError {
     fn from(value: InventoryReservationsServiceError) -> Self {
         match value {
-            InventoryReservationsServiceError::Unauthorized => Self::new(
+            InventoryReservationsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            InventoryReservationsServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            InventoryReservationsServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             InventoryReservationsServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

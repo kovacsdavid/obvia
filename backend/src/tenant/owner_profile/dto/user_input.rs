@@ -84,7 +84,7 @@ impl Display for OwnerProfileUserInputError {
 
 impl From<OwnerProfileUserInputError> for AppError {
     fn from(value: OwnerProfileUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -93,6 +93,7 @@ impl From<OwnerProfileUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

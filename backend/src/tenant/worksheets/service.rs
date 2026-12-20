@@ -102,39 +102,44 @@ impl From<BaseServiceError> for WorksheetsServiceError {
 impl From<WorksheetsServiceError> for AppError {
     fn from(value: WorksheetsServiceError) -> Self {
         match value {
-            WorksheetsServiceError::Unauthorized => Self::new(
+            WorksheetsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             WorksheetsServiceError::UnprocessableEntry(_)
-            | WorksheetsServiceError::WorksheetResolvedPrintError(_) => Self::new(
+            | WorksheetsServiceError::WorksheetResolvedPrintError(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             WorksheetsServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            WorksheetsServiceError::Repository(RepositoryError::DocumentPrefixNotSet) => Self::new(
+            )
+                .into(),
+            WorksheetsServiceError::Repository(RepositoryError::DocumentPrefixNotSet) => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

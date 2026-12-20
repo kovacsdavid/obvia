@@ -37,9 +37,7 @@ use crate::tenant::inventory_reservations::model::{
 use crate::tenant::inventory_reservations::types::{
     InventoryReservationFilterBy, InventoryReservationOrderBy,
 };
-use crate::tenant::products::model::test_product_full_builder;
 use crate::tenant::users::model::test_user_builder;
-use crate::tenant::warehouses::model::test_warehouse_full_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
 use serde_json::json;
@@ -295,6 +293,7 @@ where
     async fn print_snapshot(&self, path: &Path) -> InventoryReservationsServiceResult<()> {
         // NOTE: Values here must match the values in the tests!
         let inventory_reservation_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
+        let inventory_id = "01a2927d-0d84-71f8-96b1-f32647704573".parse()?;
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
         let reference_id = Some("fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse()?);
 
@@ -305,12 +304,7 @@ where
                     .id(inventory_reservation_id)
                     .reference_id(reference_id)
                     .created_by(test_user_builder().id(created_by_id).build()?)
-                    .inventory(
-                        test_inventory_full_builder()
-                            .product(test_product_full_builder().build()?)
-                            .warehouse(test_warehouse_full_builder().build()?)
-                            .build()?,
-                    )
+                    .inventory(test_inventory_full_builder().id(inventory_id).build()?)
                     .build()?,
                 *TEST_TZ,
             )),

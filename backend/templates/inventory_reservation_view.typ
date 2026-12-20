@@ -35,6 +35,7 @@
 
 #let inventory_reservation = json(bytes(sys.inputs.at("payload", default: "{}")))
 #let created_by = inventory_reservation.created_by
+#let inventory = inventory_reservation.inventory
 
 #let user-display(user) = {
   if user.last_name == none {
@@ -65,7 +66,7 @@
   table.header([*Mező*], [*Érték*]),
 
   ..row("Azonosító", field(inventory_reservation, "id")),
-  ..row("Raktárkészlet", field(inventory_reservation, "inventory_id")),
+  ..row("Raktárkészlet", field(inventory, "id")),
   ..row("Mennyiség", field(inventory_reservation, "quantity")),
   ..row("Hivatkozás típusa", field(inventory_reservation, "reference_type")),
   ..row("Hivatkozás azonosító", field(inventory_reservation, "reference_id")),

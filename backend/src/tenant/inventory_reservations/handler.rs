@@ -333,6 +333,7 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
+    use crate::tenant::inventory::model::test_inventory_full_builder;
     use crate::tenant::inventory_reservations::dto::print::InventoryReservationPrint;
     use crate::tenant::inventory_reservations::model::test_inventory_reservation_full_builder;
     use crate::{
@@ -1895,11 +1896,18 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let inventory_reservation_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
+        let inventory_id = "01a2927d-0d84-71f8-96b1-f32647704573".parse().unwrap();
         let reference_id = Some("fd48ade1-a817-431b-8ada-6faea8c9f9dd".parse().unwrap());
 
         let inventory_reservation_full = test_inventory_reservation_full_builder()
             .id(inventory_reservation_id)
             .reference_id(reference_id)
+            .inventory(
+                test_inventory_full_builder()
+                    .id(inventory_id)
+                    .build()
+                    .unwrap(),
+            )
             .build()
             .unwrap();
 

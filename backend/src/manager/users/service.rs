@@ -103,7 +103,7 @@ pub trait UserService {
     ) -> impl Future<Output = UsersServiceResult<()>> + Send;
 }
 
-impl<'a, T> UserService for BaseService<'a, T>
+impl<T> UserService for BaseService<T>
 where
     T: AppStateInterface,
 {

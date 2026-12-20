@@ -19,10 +19,10 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SuccessResponseBuilder};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput, ValidJson};
 use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
-use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::manager::tenants::dto::{
     CreateTenant, CreateTenantHelper, PublicTenantManaged, TenantIdRequest,
@@ -48,22 +48,20 @@ use tracing::instrument;
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::create", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::create", skip(service))]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<CreateTenant, CreateTenantHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.create_managed(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(PublicTenantManaged::from(result))
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -112,19 +110,17 @@ pub async fn get_full<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::list", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let resource_query = (ResourceQuery::<TenantOrderBy, TenantFilterBy>::from_str(payload.q()))
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     let (meta, data) = (service.get_paged(&resource_query).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -132,7 +128,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -148,22 +144,20 @@ pub async fn list<A: AppStateInterface>(
         (status = 422, description = "Invalid tenant ID")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::activate", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::activate", skip(service))]
 pub async fn activate<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.activate(&payload).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -179,22 +173,20 @@ pub async fn activate<A: AppStateInterface>(
         (status = 422, description = "Invalid tenant ID")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::delete", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::delete", skip(service))]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.delete(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }

@@ -17,15 +17,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::{collections::HashMap, str::FromStr, sync::Arc};
+#[cfg(test)]
+use std::sync::Arc;
+use std::{collections::HashMap, str::FromStr};
 
 use axum::{
-    extract::{Query, State},
+    extract::Query,
     http::{HeaderMap, StatusCode, header},
     response::IntoResponse,
 };
 use tracing::instrument;
 
+use crate::common::extractors::AuthenticatedService;
 use crate::{
     common::{
         AppStateInterface,
@@ -33,9 +36,7 @@ use crate::{
         extractors,
         handler::{HandlerResult, MapToAppError},
         query_parser::{CommonRawQuery, ResourceQuery},
-        service::BaseService,
     },
-    manager::auth::middleware::AuthenticatedUser,
     tenant::handover_and_acceptance::{
         Service, UserInput, UserInputHelper,
         types::{FilterBy, OrderBy},
@@ -55,23 +56,21 @@ use crate::{
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::get_full",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn get_full<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.get_full(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -88,20 +87,18 @@ pub async fn get_full<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::list",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let resource_query = (ResourceQuery::<OrderBy, FilterBy>::from_str(payload.q()))
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     let (meta, data) = (service.get_paged(&resource_query).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -109,7 +106,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -126,26 +123,24 @@ pub async fn list<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::select_list",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload.get("list").map(|v| v.as_str());
     let list_param = payload.get("param").map(|v| v.as_str());
 
     let result = (service.get_select_list_items(list_type, list_param).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -163,23 +158,21 @@ pub async fn select_list<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::create",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.insert(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -198,23 +191,21 @@ pub async fn create<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::update",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.update(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -232,17 +223,15 @@ pub async fn update<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::delete",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     (service.delete(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -250,7 +239,7 @@ pub async fn delete<A: AppStateInterface>(
             "A vevő törlése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -268,18 +257,15 @@ pub async fn delete<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::print",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn print<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-
     let pdf = (service.print(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
 
     let mut headers = HeaderMap::new();

@@ -142,7 +142,7 @@ pub trait WarehouseService {
     ) -> impl Future<Output = WarehousesServiceResult<()>> + Sync;
 }
 
-impl<'a, T> WarehouseService for BaseService<'a, T>
+impl<T> WarehouseService for BaseService<T>
 where
     T: AppStateInterface,
 {

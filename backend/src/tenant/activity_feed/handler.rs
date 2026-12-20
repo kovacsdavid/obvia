@@ -19,18 +19,18 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::SuccessResponseBuilder;
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::ClientContext;
 use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::ResourceQuery;
-use crate::common::service::BaseService;
 use crate::common::types::Empty;
-use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::tenant::activity_feed::dto::ActivityFeedRawQuery;
 use crate::tenant::activity_feed::service::ActivityFeedService;
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use std::str::FromStr;
+#[cfg(test)]
 use std::sync::Arc;
 use tracing::instrument;
 
@@ -44,27 +44,25 @@ use tracing::instrument;
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::activity_feed::handler::list", skip(app_state))]
+#[instrument(name = "obvia::tenant::activity_feed::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<ActivityFeedRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let resource_query = (ResourceQuery::<Empty, Empty>::from_str(payload.q()))
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     let (meta, data) = (service
         .get_all_paged(
             &resource_query,
             payload.resource_id(),
             &(payload.resource_type())
-                .map_to_app_error(app_state.as_ref())
+                .map_to_app_error(service.module())
                 .await?,
         )
         .await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -72,7 +70,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }

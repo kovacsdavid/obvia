@@ -191,7 +191,7 @@ pub trait Service {
     fn print_snapshot(&self, path: &Path) -> impl Future<Output = ServiceResult<()>> + Send;
 }
 
-impl<'a, T> Service for BaseService<'a, T>
+impl<T> Service for BaseService<T>
 where
     T: AppStateInterface,
 {

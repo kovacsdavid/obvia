@@ -168,7 +168,7 @@ pub trait TaxService {
     fn print_snapshot(&self, path: &Path) -> impl Future<Output = TaxesServiceResult<()>> + Sync;
 }
 
-impl<'a, T> TaxService for BaseService<'a, T>
+impl<T> TaxService for BaseService<T>
 where
     T: AppStateInterface,
 {

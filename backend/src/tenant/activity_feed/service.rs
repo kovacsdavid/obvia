@@ -88,7 +88,7 @@ pub trait ActivityFeedService {
     ) -> impl Future<Output = ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)>> + Send;
 }
 
-impl<'a, T> ActivityFeedService for BaseService<'a, T>
+impl<T> ActivityFeedService for BaseService<T>
 where
     T: AppStateInterface,
 {

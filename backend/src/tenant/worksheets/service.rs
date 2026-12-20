@@ -188,7 +188,7 @@ pub trait WorksheetService {
     ) -> impl Future<Output = WorksheetsServiceResult<()>> + Send;
 }
 
-impl<'a, T> WorksheetService for BaseService<'a, T>
+impl<T> WorksheetService for BaseService<T>
 where
     T: AppStateInterface,
 {

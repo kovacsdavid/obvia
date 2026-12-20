@@ -103,7 +103,7 @@ pub trait OwnerProfileService {
     ) -> impl Future<Output = OwnerProfileServiceResult<OwnerProfileFull>> + Send;
 }
 
-impl<'a, T> OwnerProfileService for BaseService<'a, T>
+impl<T> OwnerProfileService for BaseService<T>
 where
     T: AppStateInterface,
 {

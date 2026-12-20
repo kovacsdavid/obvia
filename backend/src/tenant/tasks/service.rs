@@ -165,7 +165,7 @@ pub trait TaskService {
     fn print_snapshot(&self, path: &Path) -> impl Future<Output = TasksServiceResult<()>> + Sync;
 }
 
-impl<'a, T> TaskService for BaseService<'a, T>
+impl<T> TaskService for BaseService<T>
 where
     T: AppStateInterface,
 {

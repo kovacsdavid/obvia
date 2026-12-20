@@ -169,7 +169,7 @@ pub trait ProductService {
     -> impl Future<Output = ProductsServiceResult<()>> + Sync;
 }
 
-impl<'a, T> ProductService for BaseService<'a, T>
+impl<T> ProductService for BaseService<T>
 where
     T: AppStateInterface,
 {

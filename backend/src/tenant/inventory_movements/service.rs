@@ -198,7 +198,7 @@ pub trait InventoryMovementService {
     ) -> impl Future<Output = InventoryMovementsServiceResult<()>> + Sync;
 }
 
-impl<'a, T> InventoryMovementService for BaseService<'a, T>
+impl<T> InventoryMovementService for BaseService<T>
 where
     T: AppStateInterface,
 {

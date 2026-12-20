@@ -19,18 +19,16 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SuccessResponseBuilder};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
 use crate::common::handler::{HandlerResult, MapToAppError};
-use crate::common::service::BaseService;
-use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::tenant::owner_profile::dto::user_input::{
     OwnerProfileUserInput, OwnerProfileUserInputHelper,
 };
 use crate::tenant::owner_profile::service::OwnerProfileService;
-use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use std::sync::Arc;
+
 use tracing::instrument;
 
 #[utoipa::path(
@@ -45,22 +43,20 @@ use tracing::instrument;
 )]
 #[instrument(
     name = "obvia::tenant::owner_profile::handler::get_full",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn get_full<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.get_full().await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -76,25 +72,20 @@ pub async fn get_full<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::owner_profile::handler::update",
-    skip(app_state)
-)]
+#[instrument(name = "obvia::tenant::owner_profile::handler::update", skip(service))]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<OwnerProfileUserInput, OwnerProfileUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.update(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -120,6 +111,7 @@ mod tests {
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
+    use std::sync::Arc;
     use tower::ServiceExt;
     use uuid::Uuid;
 

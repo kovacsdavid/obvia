@@ -186,7 +186,7 @@ pub trait InventoryReservationService {
     ) -> impl Future<Output = InventoryReservationsServiceResult<()>> + Sync;
 }
 
-impl<'a, T> InventoryReservationService for BaseService<'a, T>
+impl<T> InventoryReservationService for BaseService<T>
 where
     T: AppStateInterface,
 {

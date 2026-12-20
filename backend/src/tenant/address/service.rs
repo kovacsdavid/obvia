@@ -105,7 +105,7 @@ pub trait AddressService {
     ) -> impl Future<Output = AddressServiceResult<Vec<SelectOption>>> + Send;
 }
 
-impl<'a, T> AddressService for BaseService<'a, T>
+impl<T> AddressService for BaseService<T>
 where
     T: AppStateInterface,
 {

@@ -208,7 +208,7 @@ pub trait AuthService {
     ) -> impl Future<Output = AuthServiceResult<()>> + Send;
 }
 
-impl<'a, T> AuthService for BaseService<'a, T>
+impl<T> AuthService for BaseService<T>
 where
     T: AppStateInterface,
 {

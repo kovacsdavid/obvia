@@ -75,7 +75,7 @@ pub trait CommentService {
     fn delete(&self, payload: Uuid) -> impl Future<Output = CommentsServiceResult<()>>;
 }
 
-impl<'a, T> CommentService for BaseService<'a, T>
+impl<T> CommentService for BaseService<T>
 where
     T: AppStateInterface,
 {

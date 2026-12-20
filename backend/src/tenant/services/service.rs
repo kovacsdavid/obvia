@@ -180,7 +180,7 @@ pub trait ServiceService {
     -> impl Future<Output = ServicesServiceResult<()>> + Sync;
 }
 
-impl<'a, T> ServiceService for BaseService<'a, T>
+impl<T> ServiceService for BaseService<T>
 where
     T: AppStateInterface,
 {

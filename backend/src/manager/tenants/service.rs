@@ -105,7 +105,7 @@ pub trait TenantService {
     ) -> impl Future<Output = TenantsServiceResult<NewTokenResponse>> + Send;
 }
 
-impl<'a, T> TenantService for BaseService<'a, T>
+impl<T> TenantService for BaseService<T>
 where
     T: AppStateInterface,
 {

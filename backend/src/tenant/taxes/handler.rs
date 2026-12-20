@@ -19,20 +19,18 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
 use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
-use crate::common::service::BaseService;
-use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::tenant::taxes::dto::user_input::{TaxUserInput, TaxUserInputHelper};
 use crate::tenant::taxes::service::TaxService;
 use crate::tenant::taxes::types::{TaxFilterBy, TaxOrderBy};
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::IntoResponse;
 use std::collections::HashMap;
 use std::str::FromStr;
-use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
@@ -46,22 +44,20 @@ use tracing::instrument;
         (status = 404, description = "Tax not found")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::get_full", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::get_full", skip(service))]
 pub async fn get_full<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.get_full(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -77,22 +73,20 @@ pub async fn get_full<A: AppStateInterface>(
         (status = 404, description = "Tax not found")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::get", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::get", skip(service))]
 pub async fn get<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.get(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -109,22 +103,20 @@ pub async fn get<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::create", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::create", skip(service))]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<TaxUserInput, TaxUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.insert(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -141,22 +133,20 @@ pub async fn create<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::update", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::update", skip(service))]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<TaxUserInput, TaxUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let result = (service.update(&user_input).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -172,16 +162,14 @@ pub async fn update<A: AppStateInterface>(
         (status = 404, description = "Tax not found")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::delete", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::delete", skip(service))]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     (service.delete(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -189,7 +177,7 @@ pub async fn delete<A: AppStateInterface>(
             "Az adó törlése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -204,26 +192,24 @@ pub async fn delete<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::list", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let resource_query = (ResourceQuery::<TaxOrderBy, TaxFilterBy>::from_str(payload.q()))
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     let (meta, data) = (service.get_paged(&resource_query).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     Ok((SuccessResponseBuilder::new()
         .status_code(StatusCode::OK)
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -238,27 +224,25 @@ pub async fn list<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::select_list", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::select_list", skip(service))]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload
         .get("list")
         .cloned()
         .unwrap_or(String::from("missing_list"));
     let result = (service.get_select_list_items(&list_type).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(app_state.as_ref())
+    .map_to_app_error(service.module())
     .await?
     .into_response())
 }
@@ -274,16 +258,14 @@ pub async fn select_list<A: AppStateInterface>(
         (status = 404, description = "Tax not found")
     )
 )]
-#[instrument(name = "obvia::tenant::taxes::handler::print", skip(app_state))]
+#[instrument(name = "obvia::tenant::taxes::handler::print", skip(service))]
 pub async fn print<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let pdf = (service.print(payload.uuid).await)
-        .map_to_app_error(app_state.as_ref())
+        .map_to_app_error(service.module())
         .await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
@@ -324,6 +306,7 @@ mod tests {
     use std::fs::File;
     use std::io::{Read, Write};
     use std::path::Path;
+    use std::sync::Arc;
     use tower::ServiceExt;
     use uuid::Uuid;
 

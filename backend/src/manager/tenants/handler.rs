@@ -55,13 +55,13 @@ pub async fn create<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<CreateTenant, CreateTenantHelper>,
 ) -> HandlerResult {
     let result = (service.create_managed(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(PublicTenantManaged::from(result))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -117,10 +117,10 @@ pub async fn list<A: AppStateInterface>(
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
     let resource_query = (ResourceQuery::<TenantOrderBy, TenantFilterBy>::from_str(payload.q()))
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     let (meta, data) = (service.get_paged(&resource_query).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -128,7 +128,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -151,13 +151,13 @@ pub async fn activate<A: AppStateInterface>(
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
     let result = (service.activate(&payload).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -180,13 +180,13 @@ pub async fn delete<A: AppStateInterface>(
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
     let result = (service.delete(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

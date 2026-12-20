@@ -199,7 +199,7 @@ where
 {
     async fn insert(&self, payload: &WorksheetUserInput) -> WorksheetsServiceResult<Worksheet> {
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await?)
@@ -211,7 +211,7 @@ where
     ) -> WorksheetsServiceResult<Vec<SelectOption>> {
         Ok(match WorksheetsSelectLists::from_str(select_list)? {
             WorksheetsSelectLists::Customers => {
-                self.module()
+                self.app_state()
                     .customers_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
@@ -220,7 +220,7 @@ where
     }
     async fn get_full(&self, payload: Uuid) -> WorksheetsServiceResult<WorksheetFull> {
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -228,7 +228,7 @@ where
 
     async fn get(&self, payload: Uuid) -> WorksheetsServiceResult<Worksheet> {
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -241,14 +241,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> WorksheetsServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -259,7 +259,7 @@ where
         get_query: &ResourceQuery<WorksheetOrderBy, WorksheetFilterBy>,
     ) -> WorksheetsServiceResult<(PaginatorMeta, Vec<WorksheetFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -267,22 +267,22 @@ where
 
     async fn print(&self, payload: Uuid) -> WorksheetsServiceResult<Vec<u8>> {
         let worksheet = self
-            .module()
+            .app_state()
             .worksheets_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?;
         let owner_profile = self
-            .module()
+            .app_state()
             .owner_profile_repo(self.active_tenant()?)?
             .get_full()
             .await?;
         let tasks = self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .get_full_by_worksheet_id(payload)
             .await?;
         let materials = self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .get_full_vec_by_worksheet_id(payload)
             .await?;

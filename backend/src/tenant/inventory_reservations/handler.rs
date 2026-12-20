@@ -61,13 +61,13 @@ pub async fn get<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let result = (service.get(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -93,13 +93,13 @@ pub async fn get_full<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let result = (service.get_full(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -128,13 +128,13 @@ pub async fn create<A: AppStateInterface>(
     >,
 ) -> HandlerResult {
     let result = (service.insert(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -164,13 +164,13 @@ pub async fn update<A: AppStateInterface>(
     >,
 ) -> HandlerResult {
     let result = (service.update(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -196,7 +196,7 @@ pub async fn delete<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     (service.delete(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -204,7 +204,7 @@ pub async fn delete<A: AppStateInterface>(
             "A készletfoglalás törlése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -232,19 +232,19 @@ pub async fn list<A: AppStateInterface>(
         (ResourceQuery::<InventoryReservationOrderBy, InventoryReservationFilterBy>::from_str(
             payload.q(),
         ))
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     let (meta, data) = (service
         .get_paged(&resource_query, payload.inventory_id())
         .await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::new()
         .status_code(StatusCode::OK)
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -274,14 +274,14 @@ pub async fn select_list<A: AppStateInterface>(
         .unwrap_or(String::from("missing_list"));
 
     let result = (service.get_select_list_items(&list_type).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -307,7 +307,7 @@ pub async fn print<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let pdf = (service.print(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());

@@ -200,7 +200,7 @@ where
 {
     async fn insert(&self, payload: &UserInput) -> ServiceResult<HandoverAndAcceptance> {
         Ok(self
-            .module()
+            .app_state()
             .handover_and_acceptance_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await?)
@@ -215,19 +215,19 @@ where
         let active_tenant = self.active_tenant()?;
         Ok(match SelectLists::from_str(list)? {
             SelectLists::Customers => {
-                self.module()
+                self.app_state()
                     .customers_repo(active_tenant)?
                     .get_select_list_items()
                     .await?
             }
             SelectLists::ItemMakes => {
-                self.module()
+                self.app_state()
                     .handover_and_acceptance_repo(active_tenant)?
                     .get_item_makes_select_list()
                     .await?
             }
             SelectLists::ItemModels => {
-                self.module()
+                self.app_state()
                     .handover_and_acceptance_repo(active_tenant)?
                     .get_item_models_select_list(
                         select_param
@@ -237,13 +237,13 @@ where
                     .await?
             }
             SelectLists::ItemIdentifierType => {
-                self.module()
+                self.app_state()
                     .handover_and_acceptance_repo(active_tenant)?
                     .get_item_identifier_type_select_list()
                     .await?
             }
             SelectLists::Currencies => {
-                self.module()
+                self.app_state()
                     .currencies_repo(active_tenant)?
                     .get_all_countries_select_list_items()
                     .await?
@@ -253,7 +253,7 @@ where
 
     async fn get_full(&self, payload: Uuid) -> ServiceResult<HandoverAndAcceptanceFull> {
         Ok(self
-            .module()
+            .app_state()
             .handover_and_acceptance_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -266,7 +266,7 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .handover_and_acceptance_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
@@ -274,7 +274,7 @@ where
 
     async fn delete(&self, payload: Uuid) -> ServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .handover_and_acceptance_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -288,7 +288,7 @@ where
         >,
     ) -> ServiceResult<(PaginatorMeta, Vec<HandoverAndAcceptanceFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .handover_and_acceptance_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -298,11 +298,11 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::HandoverAndAcceptanceView,
             Print::from((
-                self.module()
+                self.app_state()
                     .handover_and_acceptance_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,
-                self.module()
+                self.app_state()
                     .owner_profile_repo(self.active_tenant()?)?
                     .get_full()
                     .await?,

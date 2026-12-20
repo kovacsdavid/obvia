@@ -190,7 +190,7 @@ where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &ServiceUserInput) -> ServicesServiceResult<ServiceModel> {
-        self.module()
+        self.app_state()
             .services_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
@@ -205,7 +205,7 @@ where
 
     async fn get_full(&self, payload: Uuid) -> ServicesServiceResult<ServiceFull> {
         Ok(self
-            .module()
+            .app_state()
             .services_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -213,7 +213,7 @@ where
 
     async fn get(&self, payload: Uuid) -> ServicesServiceResult<ServiceModel> {
         Ok(self
-            .module()
+            .app_state()
             .services_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -226,14 +226,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .services_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> ServicesServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .services_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -244,7 +244,7 @@ where
         get_query: &ResourceQuery<ServiceOrderBy, ServiceFilterBy>,
     ) -> ServicesServiceResult<(PaginatorMeta, Vec<ServiceFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .services_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -257,17 +257,17 @@ where
         let active_tenant = self.active_tenant()?;
         match ServicesSelectLists::from_str(select_list)? {
             ServicesSelectLists::Currencies => Ok(self
-                .module()
+                .app_state()
                 .currencies_repo(active_tenant)?
                 .get_all_countries_select_list_items()
                 .await?),
             ServicesSelectLists::Taxes => Ok(self
-                .module()
+                .app_state()
                 .taxes_repo(active_tenant)?
                 .get_select_list_items()
                 .await?),
             ServicesSelectLists::UnitsOfMeasure => Ok(self
-                .module()
+                .app_state()
                 .services_repo(self.active_tenant()?)?
                 .get_units_of_measure_select_list()
                 .await?),
@@ -278,7 +278,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ServiceView,
             ServicesFullPrint::from((
-                self.module()
+                self.app_state()
                     .services_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

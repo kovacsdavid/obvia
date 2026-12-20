@@ -76,7 +76,7 @@ mod tests {
 
         assert_eq!(service.claims().unwrap(), &claims);
         assert_eq!(service.active_tenant().unwrap(), tenant_id);
-        assert!(std::ptr::eq(service.module(), state.as_ref()));
+        assert!(std::ptr::eq(service.app_state(), state.as_ref()));
     }
 
     #[tokio::test]
@@ -119,6 +119,6 @@ mod tests {
 
         assert!(service.claims().is_err());
         assert!(service.active_tenant().is_err());
-        assert!(std::ptr::eq(service.module(), state.as_ref()));
+        assert!(std::ptr::eq(service.app_state(), state.as_ref()));
     }
 }

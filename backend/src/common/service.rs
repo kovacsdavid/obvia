@@ -36,21 +36,21 @@ where
     T: Send + Sync,
 {
     claims: Option<Claims>,
-    module: Arc<T>,
+    app_state: Arc<T>,
 }
 
 impl<T> BaseService<T>
 where
     T: Send + Sync,
 {
-    pub fn new(claims: Option<Claims>, module: Arc<T>) -> Self {
-        BaseService { claims, module }
+    pub fn new(claims: Option<Claims>, app_state: Arc<T>) -> Self {
+        BaseService { claims, app_state }
     }
     pub fn claims(&self) -> BaseServiceResult<&Claims> {
         self.claims.as_ref().ok_or(BaseServiceError::Unauthorized)
     }
-    pub fn module(&self) -> &T {
-        &self.module
+    pub fn app_state(&self) -> &T {
+        &self.app_state
     }
     pub fn active_tenant(&self) -> BaseServiceResult<Uuid> {
         self.claims()?

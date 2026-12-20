@@ -121,12 +121,12 @@ where
         let active_tenant = self.active_tenant()?;
         match AddressSelectLists::from_str(list)? {
             AddressSelectLists::Countries => Ok(self
-                .module()
+                .app_state()
                 .address_repo(active_tenant)?
                 .get_all_countries_select_list_items()
                 .await?),
             AddressSelectLists::Settlements => Ok(self
-                .module()
+                .app_state()
                 .address_repo(active_tenant)?
                 .get_latest_settlement_by_postal_code(
                     select_param.ok_or(AddressServiceError::InvalidSelectList)?,

@@ -174,7 +174,7 @@ where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &TaxUserInput) -> TaxesServiceResult<Tax> {
-        self.module()
+        self.app_state()
             .taxes_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
@@ -189,7 +189,7 @@ where
 
     async fn get_full(&self, payload: Uuid) -> TaxesServiceResult<TaxFull> {
         Ok(self
-            .module()
+            .app_state()
             .taxes_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -197,7 +197,7 @@ where
 
     async fn get(&self, payload: Uuid) -> TaxesServiceResult<Tax> {
         Ok(self
-            .module()
+            .app_state()
             .taxes_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -210,14 +210,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .taxes_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> TaxesServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .taxes_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -228,7 +228,7 @@ where
         get_query: &ResourceQuery<TaxOrderBy, TaxFilterBy>,
     ) -> TaxesServiceResult<(PaginatorMeta, Vec<TaxFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .taxes_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -240,7 +240,7 @@ where
     ) -> TaxesServiceResult<Vec<SelectOption>> {
         match TaxesSelectLists::from_str(select_list)? {
             TaxesSelectLists::Countries => Ok(self
-                .module()
+                .app_state()
                 .address_repo(self.active_tenant()?)?
                 .get_all_countries_select_list_items()
                 .await?),
@@ -251,7 +251,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaxView,
             TaxPrint::from((
-                self.module()
+                self.app_state()
                     .taxes_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

@@ -113,7 +113,7 @@ where
     T: AppStateInterface,
 {
     async fn create_managed(&self, payload: &CreateTenant) -> TenantsServiceResult<Tenant> {
-        let config = self.module().config();
+        let config = self.app_state().config();
         let uuid = Uuid::now_v7();
         let db_config = BasicDatabaseConfig {
             host: config.main_database().host.clone(),
@@ -126,7 +126,7 @@ where
         };
 
         let tenant = self
-            .module()
+            .app_state()
             .tenants_repo()
             .setup_managed(
                 uuid,
@@ -138,21 +138,21 @@ where
             .await?;
 
         PoolManager::add_tenant_pool(
-            self.module(),
+            self.app_state(),
             tenant.id,
             &BasicDatabaseConfig::try_from(&tenant).map_err(TenantsServiceError::Config)?,
         )
         .await?;
 
-        DatabaseMigrator::migrate_tenant_db(self.module(), tenant.id).await?;
+        DatabaseMigrator::migrate_tenant_db(self.app_state(), tenant.id).await?;
 
         let manager_user = self
-            .module()
+            .app_state()
             .manager_users_repo()
             .get_by_uuid(self.claims()?.sub())
             .await?;
 
-        self.module()
+        self.app_state()
             .tenant_users_repo(tenant.id)?
             .insert_from_manager(manager_user.into())
             .await?;
@@ -165,7 +165,7 @@ where
         get_query: &ResourceQuery<TenantOrderBy, TenantFilterBy>,
     ) -> TenantsServiceResult<(PaginatorMeta, Vec<PublicTenant>)> {
         let (meta, data) = self
-            .module()
+            .app_state()
             .tenants_repo()
             .get_all_by_user_id(self.claims()?.sub(), get_query)
             .await?;
@@ -178,7 +178,7 @@ where
 
     async fn activate(&self, payload: &TenantIdRequest) -> TenantsServiceResult<NewTokenResponse> {
         let user_tenant = self
-            .module()
+            .app_state()
             .tenants_repo()
             .get_user_active_tenant_by_id(self.claims()?.sub(), payload.uuid)
             .await?
@@ -189,14 +189,14 @@ where
             .set_active_tenant(Some(user_tenant.tenant_id));
 
         Ok(NewTokenResponse {
-            token: claims.to_token(self.module().config().auth().jwt_secret().as_bytes())?,
+            token: claims.to_token(self.app_state().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }
 
     async fn delete(&self, uuid: Uuid) -> TenantsServiceResult<NewTokenResponse> {
         let claims = self.claims()?.clone();
-        self.module()
+        self.app_state()
             .tenants_repo()
             .delete(uuid, claims.sub())
             .await?;
@@ -208,10 +208,10 @@ where
             claims
         };
 
-        self.module().delete_tenant_pool(uuid).await?;
+        self.app_state().delete_tenant_pool(uuid).await?;
 
         Ok(NewTokenResponse {
-            token: claims.to_token(self.module().config().auth().jwt_secret().as_bytes())?,
+            token: claims.to_token(self.app_state().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }

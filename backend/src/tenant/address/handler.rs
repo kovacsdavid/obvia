@@ -56,14 +56,14 @@ pub async fn select_list<A: AppStateInterface>(
     let list_param = payload.get("param").map(|v| v.as_str());
 
     let result = (service.get_select_list_items(list_type, list_param).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

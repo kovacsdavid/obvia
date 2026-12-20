@@ -113,7 +113,7 @@ where
 {
     async fn get_full(&self) -> OwnerProfileServiceResult<OwnerProfileFull> {
         Ok(self
-            .module()
+            .app_state()
             .owner_profile_repo(self.active_tenant()?)?
             .get_full()
             .await?)
@@ -128,7 +128,7 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .owner_profile_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)

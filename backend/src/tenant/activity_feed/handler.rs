@@ -51,18 +51,18 @@ pub async fn list<A: AppStateInterface>(
     Query(payload): Query<ActivityFeedRawQuery>,
 ) -> HandlerResult {
     let resource_query = (ResourceQuery::<Empty, Empty>::from_str(payload.q()))
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     let (meta, data) = (service
         .get_all_paged(
             &resource_query,
             payload.resource_id(),
             &(payload.resource_type())
-                .map_to_app_error(service.module())
+                .map_to_app_error(service.app_state())
                 .await?,
         )
         .await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -70,7 +70,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

@@ -192,7 +192,7 @@ where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &InventoryUserInput) -> InventoryServiceResult<Inventory> {
-        self.module()
+        self.app_state()
             .inventory_repo(
                 self.claims()?
                     .active_tenant()
@@ -219,25 +219,25 @@ where
             .ok_or(InventoryServiceError::Unauthorized)?;
         Ok(match InventorySelectLists::from_str(select_list)? {
             InventorySelectLists::Products => {
-                self.module()
+                self.app_state()
                     .products_repo(active_tenant)?
                     .get_select_list_items()
                     .await?
             }
             InventorySelectLists::Currencies => {
-                self.module()
+                self.app_state()
                     .currencies_repo(active_tenant)?
                     .get_all_countries_select_list_items()
                     .await?
             }
             InventorySelectLists::Warehouses => {
-                self.module()
+                self.app_state()
                     .warehouses_repo(active_tenant)?
                     .get_select_list_items()
                     .await?
             }
             InventorySelectLists::Taxes => {
-                self.module()
+                self.app_state()
                     .taxes_repo(active_tenant)?
                     .get_select_list_items()
                     .await?
@@ -246,14 +246,14 @@ where
     }
     async fn get_full(&self, payload: Uuid) -> InventoryServiceResult<InventoryFull> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> InventoryServiceResult<Inventory> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -266,14 +266,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .inventory_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> InventoryServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -283,7 +283,7 @@ where
         get_query: &ResourceQuery<InventoryOrderBy, InventoryFilterBy>,
     ) -> InventoryServiceResult<(PaginatorMeta, Vec<InventoryFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_repo(
                 self.claims()?
                     .active_tenant()
@@ -297,7 +297,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryView,
             InventoryFullPrint::from((
-                self.module()
+                self.app_state()
                     .inventory_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

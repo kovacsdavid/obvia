@@ -102,7 +102,7 @@ where
         resource_type: &ValueObjectRequired<ResourceType>,
     ) -> ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .activity_feed_repo(
                 self.claims()?
                     .active_tenant()

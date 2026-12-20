@@ -68,13 +68,13 @@ pub async fn otp_enable<A: AppStateInterface>(
     AuthenticatedService(service): AuthenticatedService<A>,
 ) -> HandlerResult {
     let response = (service.otp_enable(&client_context).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(response)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -97,7 +97,7 @@ pub async fn otp_verify<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<OtpUserInput, OtpUserInputHelper>,
 ) -> HandlerResult {
     (service.otp_verify(&user_input, &client_context).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
@@ -106,7 +106,7 @@ pub async fn otp_verify<A: AppStateInterface>(
             "A kétlépcsős azonosítás aktiválása megtörtént!",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -129,7 +129,7 @@ pub async fn otp_disable<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<OtpUserInput, OtpUserInputHelper>,
 ) -> HandlerResult {
     (service.otp_disable(&user_input, &client_context).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
@@ -138,7 +138,7 @@ pub async fn otp_disable<A: AppStateInterface>(
             "A kétlépcsős azonosítás kikapcsolása megtörtént!",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

@@ -50,13 +50,13 @@ pub async fn get_full<A: AppStateInterface>(
     _client_context: ClientContext,
 ) -> HandlerResult {
     let result = (service.get_full().await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -79,13 +79,13 @@ pub async fn update<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<OwnerProfileUserInput, OwnerProfileUserInputHelper>,
 ) -> HandlerResult {
     let result = (service.update(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

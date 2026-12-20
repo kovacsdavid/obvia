@@ -83,7 +83,7 @@ where
 {
     async fn post(&self, payload: &CommentUserInput) -> CommentsServiceResult<Comment> {
         Ok(self
-            .module()
+            .app_state()
             .comments_repo(self.active_tenant()?)?
             .post(payload, self.claims()?.sub())
             .await?)
@@ -91,7 +91,7 @@ where
 
     async fn delete(&self, payload: Uuid) -> CommentsServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .comments_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)

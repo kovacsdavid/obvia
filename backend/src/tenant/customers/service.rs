@@ -160,7 +160,7 @@ where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &CustomerUserInput) -> CustomersServiceResult<Customer> {
-        self.module()
+        self.app_state()
             .customers_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
@@ -174,14 +174,14 @@ where
     }
     async fn get_full(&self, payload: Uuid) -> CustomersServiceResult<CustomerFull> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> CustomersServiceResult<Customer> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -193,14 +193,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> CustomersServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -210,7 +210,7 @@ where
         query: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
     ) -> CustomersServiceResult<(PaginatorMeta, Vec<CustomerFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .get_paged(query)
             .await?)
@@ -219,7 +219,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::CustomerView,
             CustomerFullPrint::from((
-                self.module()
+                self.app_state()
                     .customers_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

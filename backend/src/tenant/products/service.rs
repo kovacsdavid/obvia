@@ -179,7 +179,7 @@ where
 {
     async fn insert(&self, payload: &ProductUserInput) -> ProductsServiceResult<Product> {
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await?)
@@ -191,7 +191,7 @@ where
     ) -> ProductsServiceResult<Vec<SelectOption>> {
         match ProductsSelectLists::from_str(select_list)? {
             ProductsSelectLists::UnitsOfMeasure => Ok(self
-                .module()
+                .app_state()
                 .products_repo(self.active_tenant()?)?
                 .get_units_of_measure_select_list()
                 .await?),
@@ -200,7 +200,7 @@ where
 
     async fn get_full(&self, payload: Uuid) -> ProductsServiceResult<ProductFull> {
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -208,7 +208,7 @@ where
 
     async fn get(&self, payload: Uuid) -> ProductsServiceResult<Product> {
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -221,14 +221,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> ProductsServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -238,7 +238,7 @@ where
         get_query: &ResourceQuery<ProductOrderBy, ProductFilterBy>,
     ) -> ProductsServiceResult<(PaginatorMeta, Vec<ProductFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .products_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -248,7 +248,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ProductView,
             ProductsPrint::from((
-                self.module()
+                self.app_state()
                     .products_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

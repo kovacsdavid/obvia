@@ -64,13 +64,13 @@ pub async fn get_full<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let result = (service.get_full(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -95,10 +95,10 @@ pub async fn list<A: AppStateInterface>(
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
     let resource_query = (ResourceQuery::<OrderBy, FilterBy>::from_str(payload.q()))
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     let (meta, data) = (service.get_paged(&resource_query).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::new()
@@ -106,7 +106,7 @@ pub async fn list<A: AppStateInterface>(
         .meta(meta)
         .data(data)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -134,13 +134,13 @@ pub async fn select_list<A: AppStateInterface>(
     let list_param = payload.get("param").map(|v| v.as_str());
 
     let result = (service.get_select_list_items(list_type, list_param).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -166,13 +166,13 @@ pub async fn create<A: AppStateInterface>(
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
     let result = (service.insert(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -199,13 +199,13 @@ pub async fn update<A: AppStateInterface>(
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
     let result = (service.update(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(result)
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -231,7 +231,7 @@ pub async fn delete<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     (service.delete(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -239,7 +239,7 @@ pub async fn delete<A: AppStateInterface>(
             "A vevő törlése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -265,7 +265,7 @@ pub async fn print<A: AppStateInterface>(
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
     let pdf = (service.print(payload.uuid).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     let mut headers = HeaderMap::new();

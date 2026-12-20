@@ -212,7 +212,7 @@ where
         payload: &InventoryMovementUserInput,
     ) -> InventoryMovementsServiceResult<InventoryMovement> {
         match self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
@@ -235,7 +235,7 @@ where
     }
     async fn get(&self, payload: Uuid) -> InventoryMovementsServiceResult<InventoryMovement> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -251,7 +251,7 @@ where
         }
 
         match self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .update(payload)
             .await
@@ -277,7 +277,7 @@ where
         payload: Uuid,
     ) -> InventoryMovementsServiceResult<InventoryMovementFull> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -285,7 +285,7 @@ where
 
     async fn delete(&self, payload: Uuid) -> InventoryMovementsServiceResult<()> {
         match self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await
@@ -313,7 +313,7 @@ where
         inventory_id: Uuid,
     ) -> InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
             .get_paged(get_query, inventory_id)
             .await?)
@@ -326,19 +326,19 @@ where
         Ok(
             match InventoryMovementsSelectLists::from_str(select_list)? {
                 InventoryMovementsSelectLists::Worksheets => {
-                    self.module()
+                    self.app_state()
                         .worksheets_repo(active_tenant)?
                         .get_select_list_items()
                         .await?
                 }
                 InventoryMovementsSelectLists::Taxes => {
-                    self.module()
+                    self.app_state()
                         .taxes_repo(active_tenant)?
                         .get_select_list_items()
                         .await?
                 }
                 InventoryMovementsSelectLists::Inventory => {
-                    self.module()
+                    self.app_state()
                         .inventory_repo(active_tenant)?
                         .get_select_list_items()
                         .await?
@@ -351,7 +351,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
             InventoryMovementPrint::from((
-                self.module()
+                self.app_state()
                     .inventory_movements_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

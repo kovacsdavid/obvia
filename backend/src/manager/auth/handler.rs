@@ -57,26 +57,26 @@ pub async fn login<A: AppStateInterface>(
 ) -> HandlerResult {
     let (access_token, access_claims, refresh_token, _, user_public) =
         (service.try_login(&payload, &client_context).await)
-            .map_to_app_error(service.module())
+            .map_to_app_error(service.app_state())
             .await?;
     let response = (SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(LoginResponse::new(access_claims, user_public, access_token))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response();
 
     let refresh_cookie = (gen_refresh_cookie(
         refresh_token,
-        !matches!(service.module().config().server().environment(), "dev"),
+        !matches!(service.app_state().config().server().environment(), "dev"),
         service
-            .module()
+            .app_state()
             .config()
             .auth()
             .refresh_token_expiration_mins(),
     ))
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?;
     Ok((jar.add(refresh_cookie), response).into_response())
 }
@@ -97,26 +97,26 @@ pub async fn refresh<A: AppStateInterface>(
 ) -> HandlerResult {
     let (access_token, access_claims, refresh_token, _, user_public) =
         (service.refresh(jar.clone(), &client_context).await)
-            .map_to_app_error(service.module())
+            .map_to_app_error(service.app_state())
             .await?;
     let response = (SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(LoginResponse::new(access_claims, user_public, access_token))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response();
 
     let refresh_cookie = (gen_refresh_cookie(
         refresh_token,
-        !matches!(service.module().config().server().environment(), "dev"),
+        !matches!(service.app_state().config().server().environment(), "dev"),
         service
-            .module()
+            .app_state()
             .config()
             .auth()
             .refresh_token_expiration_mins(),
     ))
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?;
     Ok((jar.add(refresh_cookie), response).into_response())
 }
@@ -136,7 +136,7 @@ pub async fn logout<A: AppStateInterface>(
     client_context: ClientContext,
 ) -> HandlerResult {
     (service.logout(jar.clone(), &client_context).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok(jar
@@ -161,7 +161,7 @@ pub async fn register<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<RegisterRequest, RegisterRequestHelper>,
 ) -> HandlerResult {
     (service.try_register(&user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::CREATED)
@@ -169,7 +169,7 @@ pub async fn register<A: AppStateInterface>(
             "A felhasználó sikeresen létrehozva",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -197,7 +197,7 @@ pub async fn verify_email<A: AppStateInterface>(
         .cloned()
         .unwrap_or(String::from("missing_token"));
     (service.verify_email(&token).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -205,7 +205,7 @@ pub async fn verify_email<A: AppStateInterface>(
             "Az e-mail cím megerősítése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -232,7 +232,7 @@ pub async fn resend_email_verification<A: AppStateInterface>(
     >,
 ) -> HandlerResult {
     (service.resend_email_verification(user_input).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
 
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
@@ -241,7 +241,7 @@ pub async fn resend_email_verification<A: AppStateInterface>(
             "A megerősítő e-mail újraküldése sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -267,14 +267,14 @@ pub async fn forgotten_password<A: AppStateInterface>(
     (service
         .forgotten_password(user_input, &client_context)
         .await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(SimpleMessageResponse::new(
             "Ha a megadott e-mail cím helyes, a jelszó helyreállításához szükséges levél elküldésre került.",
         ))
-        .build()).map_to_app_error(service.module()).await?.into_response())
+        .build()).map_to_app_error(service.app_state()).await?.into_response())
 }
 
 #[utoipa::path(
@@ -293,7 +293,7 @@ pub async fn new_password<A: AppStateInterface>(
     UserInput(user_input, _): UserInput<NewPasswordRequest, NewPasswordRequestHelper>,
 ) -> HandlerResult {
     (service.new_password(user_input, &client_context).await)
-        .map_to_app_error(service.module())
+        .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
@@ -301,7 +301,7 @@ pub async fn new_password<A: AppStateInterface>(
             "A jelszó megváltoztatása sikeresen megtörtént",
         ))
         .build())
-    .map_to_app_error(service.module())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

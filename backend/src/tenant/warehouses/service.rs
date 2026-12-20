@@ -152,21 +152,21 @@ where
 {
     async fn insert(&self, payload: &WarehouseUserInput) -> WarehousesServiceResult<Warehouse> {
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .insert(payload.clone(), self.claims()?.sub())
             .await?)
     }
     async fn get_full(&self, payload: Uuid) -> WarehousesServiceResult<WarehouseFull> {
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> WarehousesServiceResult<Warehouse> {
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -179,14 +179,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .update(payload.clone())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> WarehousesServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -196,7 +196,7 @@ where
         get_query: &ResourceQuery<WarehouseOrderBy, WarehouseFilterBy>,
     ) -> WarehousesServiceResult<(PaginatorMeta, Vec<WarehouseFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .warehouses_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -205,7 +205,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WarehouseView,
             WarehousePrint::from((
-                self.module()
+                self.app_state()
                     .warehouses_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

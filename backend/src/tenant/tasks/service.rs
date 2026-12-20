@@ -173,7 +173,7 @@ where
 {
     async fn insert(&self, payload: &TaskUserInput) -> TasksServiceResult<Task> {
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await?)
@@ -184,25 +184,25 @@ where
     ) -> TasksServiceResult<Vec<SelectOption>> {
         Ok(match TasksSelectLists::from_str(select_list)? {
             TasksSelectLists::Worksheets => {
-                self.module()
+                self.app_state()
                     .worksheets_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Services => {
-                self.module()
+                self.app_state()
                     .services_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Taxes => {
-                self.module()
+                self.app_state()
                     .taxes_repo(self.active_tenant()?)?
                     .get_select_list_items()
                     .await?
             }
             TasksSelectLists::Currencies => {
-                self.module()
+                self.app_state()
                     .currencies_repo(self.active_tenant()?)?
                     .get_all_countries_select_list_items()
                     .await?
@@ -211,7 +211,7 @@ where
     }
     async fn get_full(&self, payload: Uuid) -> TasksServiceResult<TaskFull> {
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -219,7 +219,7 @@ where
 
     async fn get(&self, payload: Uuid) -> TasksServiceResult<Task> {
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -231,14 +231,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> TasksServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -248,7 +248,7 @@ where
         get_query: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
     ) -> TasksServiceResult<(PaginatorMeta, Vec<TaskFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .tasks_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
@@ -258,7 +258,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaskView,
             TaskPrint::from((
-                self.module()
+                self.app_state()
                     .tasks_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

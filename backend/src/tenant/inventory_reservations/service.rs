@@ -197,7 +197,7 @@ where
         payload: &InventoryReservationUserInput,
     ) -> InventoryReservationsServiceResult<InventoryReservation> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .insert(payload.clone(), self.claims()?.sub())
             .await?)
@@ -212,14 +212,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> InventoryReservationsServiceResult<InventoryReservation> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .get(payload)
             .await?)
@@ -230,7 +230,7 @@ where
         payload: Uuid,
     ) -> InventoryReservationsServiceResult<InventoryReservationFull> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
@@ -238,7 +238,7 @@ where
 
     async fn delete(&self, payload: Uuid) -> InventoryReservationsServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -250,7 +250,7 @@ where
         inventory_id: Uuid,
     ) -> InventoryReservationsServiceResult<(PaginatorMeta, Vec<InventoryReservationFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .inventory_reservations_repo(self.active_tenant()?)?
             .get_paged(get_query, inventory_id)
             .await?)
@@ -267,13 +267,13 @@ where
         Ok(
             match InventoryReservationsSelectLists::from_str(select_list)? {
                 InventoryReservationsSelectLists::Worksheets => {
-                    self.module()
+                    self.app_state()
                         .worksheets_repo(active_tenant)?
                         .get_select_list_items()
                         .await?
                 }
                 InventoryReservationsSelectLists::Inventory => {
-                    self.module()
+                    self.app_state()
                         .inventory_repo(active_tenant)?
                         .get_select_list_items()
                         .await?
@@ -286,7 +286,7 @@ where
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryReservationView,
             InventoryReservationPrint::from((
-                self.module()
+                self.app_state()
                     .inventory_reservations_repo(self.active_tenant()?)?
                     .get_full(payload)
                     .await?,

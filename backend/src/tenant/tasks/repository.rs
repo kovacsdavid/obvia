@@ -130,6 +130,7 @@ impl TasksRepository for PgPool {
                     r#"
                     SELECT *
                     FROM tasks
+                    LEFT JOIN services ON tasks.service_id = services.id
                     WHERE tasks.deleted_at IS NULL
                         AND ($1::TEXT IS NULL OR {filter_by}::TEXT ILIKE '%' || $1 || '%')
                     {order_by_clause}

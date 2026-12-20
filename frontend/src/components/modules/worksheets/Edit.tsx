@@ -73,7 +73,6 @@ export default function Edit({
     const [form, setForm] = React.useState<WorksheetFormState>({
         description: "",
         customer_id: "",
-        project_id: "",
         status: "open",
     });
     const [customersList, setCustomersList] = React.useState<SelectOptionList>(

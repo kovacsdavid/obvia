@@ -20,7 +20,7 @@
 import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/inventory_movements/lib/slice.ts";
+import { get_full } from "@/components/modules/inventory_movements/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -35,18 +35,17 @@ import {
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
 import { formatDateLocal } from "@/lib/utils.ts";
-import type { InventoryMovementResolved } from "@/components/modules/inventory_movements/lib/interface.ts";
+import type { InventoryMovementFull } from "@/components/modules/inventory_movements/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { Link } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import MovementType from "@/components/modules/inventory_movements/MovementType";
 
 export default function View() {
-    const [data, setData] = React.useState<InventoryMovementResolved | null>(
-        null,
-    );
+    const [data, setData] = React.useState<InventoryMovementFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -54,7 +53,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -86,9 +85,9 @@ export default function View() {
                                         <TableCell>Raktárkészlet</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktarkeszlet/reszletek/${data.inventory_id}`}
+                                                to={`/raktarkeszlet/reszletek/${data.inventory.id}`}
                                             >
-                                                {data.inventory_id}{" "}
+                                                {data.inventory.id}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -132,9 +131,9 @@ export default function View() {
                                         <TableCell>Adó</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/ado/reszletek/${data.tax_id}`}
+                                                to={`/ado/reszletek/${data.tax.id}`}
                                             >
-                                                {data.tax}{" "}
+                                                {data.tax.description}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -154,7 +153,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

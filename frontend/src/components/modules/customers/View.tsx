@@ -41,6 +41,7 @@ import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import Type from "./Type";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import AddressView from "@/components/modules/address/AddressView";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
@@ -140,7 +141,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>

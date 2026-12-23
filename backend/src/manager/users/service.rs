@@ -68,18 +68,20 @@ impl From<UsersServiceError> for AppError {
         match value {
             UsersServiceError::InvalidMfaToken
             | UsersServiceError::TooManyAttempts(_)
-            | UsersServiceError::MfaAlreadyActive => Self::new(
+            | UsersServiceError::MfaAlreadyActive => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -103,13 +105,13 @@ pub trait UserService {
     ) -> impl Future<Output = UsersServiceResult<()>> + Send;
 }
 
-impl<'a, T> UserService for BaseService<'a, T>
+impl<T> UserService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn otp_enable(&self, client_context: &ClientContext) -> UsersServiceResult<String> {
-        let users_repo = self.module().manager_users_repo();
-        let auth_repo = self.module().auth_repo();
+        let users_repo = self.app_state().manager_users_repo();
+        let auth_repo = self.app_state().auth_repo();
         let user = match users_repo.get_user_by_id(self.claims()?.sub()).await {
             Ok(v) => v,
             Err(e) => {
@@ -201,8 +203,8 @@ where
         payload: &OtpUserInput,
         client_context: &ClientContext,
     ) -> UsersServiceResult<()> {
-        let users_repo = self.module().manager_users_repo();
-        let auth_repo = self.module().auth_repo();
+        let users_repo = self.app_state().manager_users_repo();
+        let auth_repo = self.app_state().auth_repo();
         let mut user = match users_repo.get_user_by_id(self.claims()?.sub()).await {
             Ok(v) => v,
             Err(e) => {
@@ -308,15 +310,15 @@ where
         rate_limit_by_event_type(
             120,
             5,
-            self.module(),
+            self.app_state(),
             Some(self.claims()?.sub()),
             Some(self.claims()?.sub().to_string()),
             client_context,
             AccountEventType::MfaDisable,
         )
         .await?;
-        let users_repo = self.module().manager_users_repo();
-        let auth_repo = self.module().auth_repo();
+        let users_repo = self.app_state().manager_users_repo();
+        let auth_repo = self.app_state().auth_repo();
         let mut user = match users_repo.get_user_by_id(self.claims()?.sub()).await {
             Ok(v) => v,
             Err(e) => {

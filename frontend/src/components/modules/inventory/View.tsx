@@ -17,10 +17,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, useParams } from "react-router";
+import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/inventory/lib/slice.ts";
+import { get_full } from "@/components/modules/inventory/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -34,17 +34,31 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal } from "@/lib/utils.ts";
-import type { InventoryResolved } from "@/components/modules/inventory/lib/interface.ts";
+import {
+    formatDateLocal,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
+import type { InventoryFull } from "@/components/modules/inventory/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
-import { Link } from "lucide-react";
+import {
+    Combine,
+    Link as LinkIcon,
+    Pencil,
+    Printer,
+    Timer,
+    Trash,
+} from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { deleteItem, print } from "@/components/modules/inventory/lib/slice.ts";
 
 export default function View() {
-    const [data, setData] = React.useState<InventoryResolved | null>(null);
+    const [data, setData] = React.useState<InventoryFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -52,8 +66,8 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] })).then((response) => {
-                if (get_resolved.fulfilled.match(response)) {
+            dispatch(get_full({ uuid: params["id"] })).then((response) => {
+                if (get_full.fulfilled.match(response)) {
                     handleApiResult(response.payload, {
                         onSuccess: ({ data }) => {
                             if (data) setData(data);
@@ -64,6 +78,41 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handleDelete = (id: string) => {
+        dispatch(deleteItem({ uuid: id })).then((response) => {
+            if (deleteItem.fulfilled.match(response)) {
+                handleApiResult(response.payload, {
+                    onSuccess: () => {
+                        navigate("/raktarkeszlet/lista");
+                    },
+                });
+            }
+        });
+    };
+
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        try {
+            const response = await dispatch(print({ uuid: id }));
+            if (
+                !print.fulfilled.match(response) ||
+                response.payload.kind !== "success" ||
+                !response.payload.data
+            ) {
+                handler.close();
+                return;
+            }
+            updateWindowWithPdfData(handler, response.payload.data);
+        } catch {
+            handler.close();
+        }
+    };
+
     return (
         <>
             {data !== null ? (
@@ -73,6 +122,33 @@ export default function View() {
                             <CardTitle>Raktárkészlet</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link
+                                        to={`/raktarkeszlet/modositas/${data.id}`}
+                                    >
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -83,10 +159,10 @@ export default function View() {
                                         <TableCell>Termék</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/termek/reszletek/${data.product_id}`}
+                                                to={`/termek/reszletek/${data.product.id}`}
                                             >
-                                                {data.product}{" "}
-                                                <Link
+                                                {data.product.name}{" "}
+                                                <LinkIcon
                                                     size={15}
                                                     className="inline"
                                                 />
@@ -97,10 +173,10 @@ export default function View() {
                                         <TableCell>Raktár</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/raktar/reszletek/${data.warehouse_id}`}
+                                                to={`/raktar/reszletek/${data.warehouse.id}`}
                                             >
-                                                {data.warehouse}{" "}
-                                                <Link
+                                                {data.warehouse.name}{" "}
+                                                <LinkIcon
                                                     size={15}
                                                     className="inline"
                                                 />
@@ -149,11 +225,17 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Pénznem</TableCell>
-                                        <TableCell>{data.currency}</TableCell>
+                                        <TableCell>
+                                            {data.currency.code}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>
@@ -177,6 +259,22 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
+                            <ButtonGroup className="mt-8 mx-auto">
+                                <Button size={"sm"} asChild>
+                                    <Link
+                                        to={`/raktarkeszlet-mozgas/lista/${data.id}`}
+                                    >
+                                        <Combine /> Készletmozgatás
+                                    </Link>
+                                </Button>
+                                <Button size={"sm"} asChild>
+                                    <Link
+                                        to={`/raktarkeszlet-foglalas/lista/${data.id}`}
+                                    >
+                                        <Timer /> Készletfoglalás
+                                    </Link>
+                                </Button>
+                            </ButtonGroup>
                             <div className="mt-8">
                                 <Button
                                     className="mr-3"

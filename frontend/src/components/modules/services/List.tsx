@@ -52,7 +52,7 @@ import {
     list,
     print,
 } from "@/components/modules/services/lib/slice.ts";
-import { type ServiceResolvedList } from "@/components/modules/services/lib/interface.ts";
+import { type ServiceFullList } from "@/components/modules/services/lib/interface.ts";
 import {
     formatDateLocal,
     formatNumber,
@@ -76,12 +76,13 @@ import {
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<ServiceResolvedList>([]);
+    const [data, setData] = React.useState<ServiceFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -342,9 +343,9 @@ export default function List() {
                                     <TableCell>
                                         {item.default_tax ? (
                                             <NavLink
-                                                to={`/ado/reszletek/${item.default_tax_id}`}
+                                                to={`/ado/reszletek/${item.default_tax.id}`}
                                             >
-                                                {item.default_tax}{" "}
+                                                {item.default_tax.description}{" "}
                                                 <LinkIcon
                                                     size={15}
                                                     className="inline"
@@ -355,9 +356,9 @@ export default function List() {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {item.currency_code ? (
+                                        {item.currency ? (
                                             <Badge variant="secondary">
-                                                {item.currency_code}
+                                                {item.currency.code}
                                             </Badge>
                                         ) : (
                                             "N/A"
@@ -365,13 +366,18 @@ export default function List() {
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="secondary">
-                                            {item.unit_of_measure}
+                                            {
+                                                item.unit_of_measure
+                                                    .unit_of_measure
+                                            }
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

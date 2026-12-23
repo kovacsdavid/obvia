@@ -20,9 +20,9 @@
 import {
     type CreateTaskResponse,
     type DeleteTaskResponse,
-    type PaginatedTaskResolvedListResponse,
+    type PaginatedTaskFullListResponse,
     type TaskErrors,
-    type TaskResolvedResponse,
+    type TaskFullResponse,
     type TaskResponse,
     type TaskUserInput,
     type UpdateTaskResponse,
@@ -34,9 +34,9 @@ import {
 import {
     isCreateTaskResponse,
     isDeleteTaskResponse,
-    isPaginatedTaskResolvedListResponse,
+    isPaginatedTaskFullListResponse,
     isTaskErrors,
-    isTaskResolvedResponse,
+    isTaskFullResponse,
     isTaskResponse,
     isUpdateTaskResponse,
 } from "@/components/modules/tasks/lib/guards.ts";
@@ -59,18 +59,29 @@ export async function create(
 }
 
 export async function list(
+    worksheetId: string | undefined,
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedTaskResolvedListResponse>> {
-    const uri =
-        query === null ? `/api/tasks/list` : `/api/tasks/list?q=${query}`;
-
-    return apiRequest(uri, {
+): Promise<ApiResult<PaginatedTaskFullListResponse>> {
+    const uri = () => {
+        const withQuery = query !== null;
+        const withWorksheetId = typeof worksheetId !== "undefined";
+        if (withQuery && withWorksheetId) {
+            return `/api/tasks/list?worksheet_id=${worksheetId ?? ""}&q=${query}`;
+        } else if (withQuery) {
+            return `/api/tasks/list?q=${query}`;
+        } else if (withWorksheetId) {
+            return `/api/tasks/list?worksheet_id=${worksheetId ?? ""}`;
+        } else {
+            return "/api/tasks/list";
+        }
+    };
+    return apiRequest(uri(), {
         method: "GET",
         token,
         signal,
-        guard: isPaginatedTaskResolvedListResponse,
+        guard: isPaginatedTaskFullListResponse,
     });
 }
 
@@ -87,16 +98,16 @@ export async function select_list(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<TaskResolvedResponse>> {
-    return apiRequest(`/api/tasks/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<TaskFullResponse>> {
+    return apiRequest(`/api/tasks/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isTaskResolvedResponse,
+        guard: isTaskFullResponse,
     });
 }
 

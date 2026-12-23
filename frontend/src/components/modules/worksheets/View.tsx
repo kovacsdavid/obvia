@@ -20,7 +20,7 @@
 import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/worksheets/lib/slice.ts";
+import { get_full } from "@/components/modules/worksheets/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -34,19 +34,31 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal, formatNumber } from "@/lib/utils.ts";
-import type { WorksheetResolved } from "@/components/modules/worksheets/lib/interface.ts";
+import {
+    formatDateLocal,
+    formatNumber,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
+import type { WorksheetFull } from "@/components/modules/worksheets/lib/interface.ts";
 import { useNavigate } from "react-router";
-import { Plus } from "lucide-react";
+import { Pencil, Printer, Trash } from "lucide-react";
 import { Link as LinkIcon } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "@/components/modules/worksheets/Status";
+import {
+    print,
+    deleteItem,
+} from "@/components/modules/worksheets/lib/slice.ts";
+import TaskList from "@/components/modules/tasks/List";
+import InventoryMovementsList from "@/components/modules/inventory_movements/List";
 
 export default function View() {
-    const [data, setData] = React.useState<WorksheetResolved | null>(null);
+    const [data, setData] = React.useState<WorksheetFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -54,7 +66,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -68,15 +80,81 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        dispatch(print({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: (data) => {
+                        if (data !== null) {
+                            updateWindowWithPdfData(handler, data);
+                        } else {
+                            handler.close();
+                            return;
+                        }
+                    },
+                    onError: () => {
+                        handler.close();
+                        return;
+                    },
+                });
+            })
+            .catch(() => {
+                handler.close();
+                return;
+            });
+    };
+
+    const handleDelete = async (id: string) => {
+        const result = await dispatch(deleteItem({ uuid: id })).unwrap();
+
+        handleApiResult(result, {
+            onSuccess: () => {
+                navigate("/munkalap/lista");
+            },
+        });
+    };
+
     return (
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card>
                         <CardHeader>
                             <CardTitle>Munkalap</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link to={`/munkalap/modositas/${data.id}`}>
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -93,9 +171,9 @@ export default function View() {
                                         <TableCell>Vevő</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/vevo/reszletek/${data.customer_id}`}
+                                                to={`/vevo/reszletek/${data.customer.id}`}
                                             >
-                                                {data.customer}{" "}
+                                                {data.customer.name}{" "}
                                                 <LinkIcon
                                                     size={15}
                                                     className="inline"
@@ -143,7 +221,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>
@@ -167,25 +249,6 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <ButtonGroup
-                                orientation="responsive"
-                                className="mt-5"
-                            >
-                                <Button variant="outline" asChild>
-                                    <Link
-                                        to={`/munkalap/${data.id}/feladat/letrehozas`}
-                                    >
-                                        <Plus /> Munkadíj hozzáadás
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link
-                                        to={`/munkalap/${data.id}/raktarkeszlet-mozgas/letrehozas`}
-                                    >
-                                        <Plus /> Anyagköltség hozzáadás
-                                    </Link>
-                                </Button>
-                            </ButtonGroup>{" "}
                             <div className="mt-8">
                                 <Button
                                     className="mr-3"
@@ -198,6 +261,9 @@ export default function View() {
                             </div>
                         </CardContent>
                     </Card>
+                    <div className="mt-5">
+                        <TaskList worksheetId={data.id} />
+                    </div>
                     <ActivityFeed
                         resourceId={data.id}
                         resourceType="worksheets"

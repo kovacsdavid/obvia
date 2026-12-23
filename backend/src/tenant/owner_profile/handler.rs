@@ -19,18 +19,16 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SuccessResponseBuilder};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
-use crate::common::service::BaseService;
-use crate::manager::auth::middleware::AuthenticatedUser;
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::tenant::owner_profile::dto::user_input::{
     OwnerProfileUserInput, OwnerProfileUserInputHelper,
 };
 use crate::tenant::owner_profile::service::OwnerProfileService;
-use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use std::sync::Arc;
+
 use tracing::instrument;
 
 #[utoipa::path(
@@ -45,22 +43,20 @@ use tracing::instrument;
 )]
 #[instrument(
     name = "obvia::tenant::owner_profile::handler::get_full",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn get_full<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get_full().await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full().await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -76,25 +72,20 @@ pub async fn get_full<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::owner_profile::handler::update",
-    skip(app_state)
-)]
+#[instrument(name = "obvia::tenant::owner_profile::handler::update", skip(service))]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<OwnerProfileUserInput, OwnerProfileUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -109,8 +100,8 @@ mod tests {
         generate_valid_jwt,
     };
     use crate::common::tests::MockAppState;
-    use crate::tenant::address::model::test_address_resolved_builder;
-    use crate::tenant::owner_profile::model::tests::test_owner_profile_full_builder;
+    use crate::tenant::address::model::test_address_full_builder;
+    use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::owner_profile::{self, repository::MockOwnerProfileRepository},
@@ -120,6 +111,7 @@ mod tests {
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
+    use std::sync::Arc;
     use tower::ServiceExt;
     use uuid::Uuid;
 
@@ -127,23 +119,11 @@ mod tests {
     async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let owner_profile_id = Uuid::now_v7();
-        let billing_address_id = Uuid::now_v7();
-        let mailing_address_id = Uuid::now_v7();
 
         let owner_profile_full = test_owner_profile_full_builder()
             .id(owner_profile_id)
-            .billing_address(Some(
-                test_address_resolved_builder()
-                    .id(billing_address_id)
-                    .build()
-                    .unwrap(),
-            ))
-            .mailing_address(Some(
-                test_address_resolved_builder()
-                    .id(mailing_address_id)
-                    .build()
-                    .unwrap(),
-            ))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
+            .mailing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
 

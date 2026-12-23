@@ -17,7 +17,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::common::AppStateInterface;
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::RepositoryError;
 use crate::common::error::v2::{AppError, AppErrorVisibility};
@@ -27,13 +26,14 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::tenant::taxes::dto::print::TaxResolvedPrint;
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
+use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::taxes::dto::print::TaxPrint;
 use crate::tenant::taxes::dto::user_input::TaxUserInput;
-use crate::tenant::taxes::model::{Tax, TaxResolved};
+use crate::tenant::taxes::model::{Tax, TaxFull, test_tax_full_builder};
 use crate::tenant::taxes::types::{TaxFilterBy, TaxOrderBy};
+use crate::tenant::users::model::test_user_builder;
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
 use mockall_double::double;
 use serde_json::json;
 use std::fs::File;
@@ -69,6 +69,12 @@ pub enum TaxesServiceError {
 
     #[error("IO error: {0}")]
     IOError(#[from] std::io::Error),
+
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
+
+    #[error("BuilderError: {0}")]
+    BuilderError(#[from] CommonBuilderError),
 }
 
 impl From<BaseServiceError> for TaxesServiceError {
@@ -82,40 +88,41 @@ impl From<BaseServiceError> for TaxesServiceError {
 impl From<TaxesServiceError> for AppError {
     fn from(value: TaxesServiceError) -> Self {
         match value {
-            TaxesServiceError::Unauthorized => Self::new(
+            TaxesServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            TaxesServiceError::TaxExists => Self::new(
+            )
+                .into(),
+            TaxesServiceError::TaxExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            TaxesServiceError::UnprocessableEntry(_) | TaxesServiceError::InvalidSelectList => {
-                Self::new(
-                    Level::DEBUG,
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    AppErrorVisibility::UserFacing,
-                    json!({"message": value.to_string()}),
-                )
-            }
-            TaxesServiceError::Repository(RepositoryError::Database(sqlx::Error::RowNotFound)) => {
-                Self::new(
-                    Level::DEBUG,
-                    StatusCode::NOT_FOUND,
-                    AppErrorVisibility::UserFacing,
-                    json!({"message": "Nem található"}),
-                )
-            }
-            _ => Self::new(
+            )
+                .into(),
+            TaxesServiceError::UnprocessableEntry(_) | TaxesServiceError::InvalidSelectList => (
+                Level::DEBUG,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                AppErrorVisibility::UserFacing,
+                json!({"message": value.to_string()}),
+            )
+                .into(),
+            TaxesServiceError::Repository(RepositoryError::Database(sqlx::Error::RowNotFound)) => (
+                Level::DEBUG,
+                StatusCode::NOT_FOUND,
+                AppErrorVisibility::UserFacing,
+                json!({"message": "Nem található"}),
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -142,10 +149,7 @@ pub trait TaxService {
         &self,
         payload: &TaxUserInput,
     ) -> impl Future<Output = TaxesServiceResult<Tax>> + Send;
-    fn get_resolved(
-        &self,
-        payload: Uuid,
-    ) -> impl Future<Output = TaxesServiceResult<TaxResolved>> + Send;
+    fn get_full(&self, payload: Uuid) -> impl Future<Output = TaxesServiceResult<TaxFull>> + Send;
     fn get(&self, payload: Uuid) -> impl Future<Output = TaxesServiceResult<Tax>> + Send;
     fn update(
         &self,
@@ -155,30 +159,23 @@ pub trait TaxService {
     fn get_paged(
         &self,
         get_query: &ResourceQuery<TaxOrderBy, TaxFilterBy>,
-    ) -> impl Future<Output = TaxesServiceResult<(PaginatorMeta, Vec<TaxResolved>)>> + Send;
+    ) -> impl Future<Output = TaxesServiceResult<(PaginatorMeta, Vec<TaxFull>)>> + Send;
 
     fn get_select_list_items(
         &self,
         select_list: &str,
     ) -> impl Future<Output = TaxesServiceResult<Vec<SelectOption>>> + Send;
-    fn print(
-        &self,
-        payload: &[TaxResolvedPrint],
-    ) -> impl Future<Output = TaxesServiceResult<Vec<u8>>> + Send;
+    fn print(&self, payload: Uuid) -> impl Future<Output = TaxesServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(&self, path: &Path) -> impl Future<Output = TaxesServiceResult<()>> + Sync;
 }
 
-impl<'a, T> TaxService for BaseService<'a, T>
+impl<T> TaxService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &TaxUserInput) -> TaxesServiceResult<Tax> {
-        self.module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
+        self.app_state()
+            .taxes_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
             .map_err(|e| {
@@ -190,27 +187,19 @@ where
             })
     }
 
-    async fn get_resolved(&self, payload: Uuid) -> TaxesServiceResult<TaxResolved> {
+    async fn get_full(&self, payload: Uuid) -> TaxesServiceResult<TaxFull> {
         Ok(self
-            .module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
-            .get_resolved_by_id(payload)
+            .app_state()
+            .taxes_repo(self.active_tenant()?)?
+            .get_full(payload)
             .await?)
     }
 
     async fn get(&self, payload: Uuid) -> TaxesServiceResult<Tax> {
         Ok(self
-            .module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
-            .get_by_id(payload)
+            .app_state()
+            .taxes_repo(self.active_tenant()?)?
+            .get(payload)
             .await?)
     }
 
@@ -221,23 +210,15 @@ where
             ));
         }
         Ok(self
-            .module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
+            .app_state()
+            .taxes_repo(self.active_tenant()?)?
             .update(payload)
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> TaxesServiceResult<()> {
         Ok(self
-            .module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
+            .app_state()
+            .taxes_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
     }
@@ -245,14 +226,10 @@ where
     async fn get_paged(
         &self,
         get_query: &ResourceQuery<TaxOrderBy, TaxFilterBy>,
-    ) -> TaxesServiceResult<(PaginatorMeta, Vec<TaxResolved>)> {
+    ) -> TaxesServiceResult<(PaginatorMeta, Vec<TaxFull>)> {
         Ok(self
-            .module()
-            .taxes_repo(
-                self.claims()?
-                    .active_tenant()
-                    .ok_or(TaxesServiceError::Unauthorized)?,
-            )?
+            .app_state()
+            .taxes_repo(self.active_tenant()?)?
             .get_paged(get_query)
             .await?)
     }
@@ -261,58 +238,44 @@ where
         &self,
         select_list: &str,
     ) -> TaxesServiceResult<Vec<SelectOption>> {
-        let active_tenant = self
-            .claims()?
-            .active_tenant()
-            .ok_or(TaxesServiceError::Unauthorized)?;
         match TaxesSelectLists::from_str(select_list)? {
             TaxesSelectLists::Countries => Ok(self
-                .module()
-                .address_repo(active_tenant)?
+                .app_state()
+                .address_repo(self.active_tenant()?)?
                 .get_all_countries_select_list_items()
                 .await?),
         }
     }
 
-    async fn print(&self, payload: &[TaxResolvedPrint]) -> TaxesServiceResult<Vec<u8>> {
+    async fn print(&self, payload: Uuid) -> TaxesServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaxView,
-            payload.to_vec(),
+            TaxPrint::from((
+                self.app_state()
+                    .taxes_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> TaxesServiceResult<()> {
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z"
-            .parse()
-            .map_err(|e: chrono::ParseError| TaxesServiceError::ParseError(e.to_string()))?;
-        let tz: Tz = "Europe/Budapest"
-            .parse()
-            .map_err(|e: chrono_tz::ParseError| TaxesServiceError::ParseError(e.to_string()))?;
         let tax_id = "4f321721-37c6-4e91-8e42-6281c36937bc"
             .parse()
             .map_err(|e: uuid::Error| TaxesServiceError::ParseError(e.to_string()))?;
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0"
             .parse()
             .map_err(|e: uuid::Error| TaxesServiceError::ParseError(e.to_string()))?;
-        let tax_resolved = TaxResolved {
-            id: tax_id,
-            rate: Some("10".parse().unwrap()),
-            description: "Test tax".to_string(),
-            country_code: "HU".to_string(),
-            country: "Magyarország".to_string(),
-            tax_category: "AK".to_string(),
-            is_rate_applicable: true,
-            legal_text: None,
-            reporting_code: None,
-            is_default: true,
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-        };
-        let taxes_resolved_print = TaxResolvedPrint::from_tax_resolved(tax_resolved, tz);
-        let pdf = self.print(&[taxes_resolved_print]).await?;
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::TaxView,
+            TaxPrint::from((
+                test_tax_full_builder()
+                    .id(tax_id)
+                    .created_by(test_user_builder().id(created_by_id).build()?)
+                    .build()?,
+                *TEST_TZ,
+            )),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

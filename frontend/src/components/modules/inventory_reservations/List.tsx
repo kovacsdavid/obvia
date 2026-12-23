@@ -24,7 +24,7 @@ import {
     list,
     print,
 } from "@/components/modules/inventory_reservations/lib/slice.ts";
-import type { InventoryReservationResolvedList } from "@/components/modules/inventory_reservations/lib/interface.ts";
+import type { InventoryReservationFullList } from "@/components/modules/inventory_reservations/lib/interface.ts";
 import {
     Card,
     CardContent,
@@ -62,14 +62,13 @@ import {
 import Status from "./Status";
 import ReferenceType from "./ReferenceType";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function InventoryReservationsList() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<InventoryReservationResolvedList>(
-        [],
-    );
+    const [data, setData] = React.useState<InventoryReservationFullList>([]);
     const params = useParams();
     const routeInventoryId = React.useMemo(
         () => params["inventoryId"] ?? "",
@@ -270,7 +269,9 @@ export default function InventoryReservationsList() {
                                     <TableCell>{item.quantity}</TableCell>
                                     <TableCell>
                                         <ReferenceType
-                                            reference_type={item.reference_type}
+                                            reference_type={
+                                                item.reference_type ?? null
+                                            }
                                         />
                                     </TableCell>
                                     <TableCell>
@@ -288,7 +289,9 @@ export default function InventoryReservationsList() {
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

@@ -19,54 +19,45 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
-use crate::common::service::BaseService;
-use crate::manager::auth::middleware::AuthenticatedUser;
-use crate::tenant::services::dto::print::ServicesResolvedPrint;
 use crate::tenant::services::dto::user_input::{ServiceUserInput, ServiceUserInputHelper};
 use crate::tenant::services::service::ServiceService;
 use crate::tenant::services::types::service::{ServiceFilterBy, ServiceOrderBy};
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::IntoResponse;
 use std::collections::HashMap;
 use std::str::FromStr;
-use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/services/get_resolved", tag = "Services",
-    summary = "Get a service with resolved details",
+    get, path = "/api/services/get_full", tag = "Services",
+    summary = "Get a service with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Service ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved service", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::services::model::ServiceResolved>),
+        (status = 200, description = "Full service", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::services::model::ServiceFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Service not found")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::services::handler::get_resolved",
-    skip(app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+#[instrument(name = "obvia::tenant::services::handler::get_full", skip(service))]
+pub async fn get_full<A: AppStateInterface>(
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -82,22 +73,20 @@ pub async fn get_resolved<A: AppStateInterface>(
         (status = 404, description = "Service not found")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::get", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::get", skip(service))]
 pub async fn get<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -114,22 +103,20 @@ pub async fn get<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::create", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::create", skip(service))]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<ServiceUserInput, ServiceUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.insert(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.insert(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -146,22 +133,20 @@ pub async fn create<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::update", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::update", skip(service))]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<ServiceUserInput, ServiceUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -177,24 +162,22 @@ pub async fn update<A: AppStateInterface>(
         (status = 404, description = "Service not found")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::delete", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::delete", skip(service))]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(service.delete(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A szolgáltatás törlése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.delete(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A szolgáltatás törlése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -205,33 +188,28 @@ pub async fn delete<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of services", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::services::model::ServiceResolved>>),
+        (status = 200, description = "Page of services", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::services::model::ServiceFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::list", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<ServiceOrderBy, ServiceFilterBy>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) =
-        map_handler_err(service.get_paged(&resource_query).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    let resource_query = (ResourceQuery::<ServiceOrderBy, ServiceFilterBy>::from_str(payload.q()))
+        .map_to_app_error(service.app_state())
+        .await?;
+    let (meta, data) = (service.get_paged(&resource_query).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -246,34 +224,25 @@ pub async fn list<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::services::handler::select_list",
-    skip(app_state)
-)]
+#[instrument(name = "obvia::tenant::services::handler::select_list", skip(service))]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload
         .get("list")
         .cloned()
         .unwrap_or(String::from("missing_list"));
 
-    let result = map_handler_err(
-        service.get_select_list_items(&list_type).await,
-        app_state.clone(),
-    )
-    .await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_select_list_items(&list_type).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -289,19 +258,15 @@ pub async fn select_list<A: AppStateInterface>(
         (status = 404, description = "Service not found")
     )
 )]
-#[instrument(name = "obvia::tenant::services::handler::print", skip(app_state))]
+#[instrument(name = "obvia::tenant::services::handler::print", skip(service))]
 pub async fn print<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let service_resolved_print = ServicesResolvedPrint::new(
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?,
-        map_handler_err(claims.tz(), app_state.clone()).await?,
-    );
-    let pdf = map_handler_err(service.print(&[service_resolved_print]).await, app_state).await?;
+    let pdf = (service.print(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(
@@ -316,6 +281,7 @@ pub async fn print<A: AppStateInterface>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::TEST_TZ;
     use crate::common::dto::PaginatorMeta;
     use crate::common::error::RepositoryError;
     use crate::common::handler::tests::{
@@ -325,14 +291,15 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::services::model::ServiceResolved;
+    use crate::tenant::services::dto::print::ServicesFullPrint;
+    use crate::tenant::services::model::test_service_full_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::services::{self, model::Service, repository::MockServicesRepository},
     };
     use axum::body::Body;
     use axum::{Router, http::Request};
-    use chrono::{DateTime, Utc};
+    use chrono::Utc;
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -340,6 +307,7 @@ mod tests {
     use std::fs::File;
     use std::io::{Read, Write};
     use std::path::Path;
+    use std::sync::Arc;
     use tower::ServiceExt;
     use uuid::Uuid;
 
@@ -366,13 +334,10 @@ mod tests {
         };
 
         let mut repo = MockServicesRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(service_id))
-            .returning({
-                let service = service.clone();
-                move |_| Ok(service.clone())
-            });
+        repo.expect_get().times(1).with(eq(service_id)).returning({
+            let service = service.clone();
+            move |_| Ok(service.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -529,7 +494,7 @@ mod tests {
         let service_id = Uuid::now_v7();
 
         let mut repo = MockServicesRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(service_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -580,37 +545,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let service_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let unit_of_measure_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let service_resolved = ServiceResolved {
-            id: service_id,
-            name: "Test Service".to_string(),
-            description: Some("Test description".to_string()),
-            default_price: None,
-            default_tax_id: None,
-            default_tax: None,
-            currency_code: Some("HUF".to_string()),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-        };
+        let service_full = test_service_full_builder().id(service_id).build().unwrap();
 
         let mut repo = MockServicesRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(service_id))
             .returning({
-                let service_resolved = service_resolved.clone();
-                move |_| Ok(service_resolved.clone())
+                let service_full = service_full.clone();
+                move |_| Ok(service_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -635,7 +581,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/services/get_resolved?uuid={service_id}"))
+            .uri(format!("/api/services/get_full?uuid={service_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -651,14 +597,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": service_resolved
+            "data": service_full
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let service_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -674,7 +620,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/services/get_resolved?uuid={service_id}"))
+            .uri(format!("/api/services/get_full?uuid={service_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -698,7 +644,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let service_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -714,7 +660,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/services/get_resolved?uuid={service_id}"))
+            .uri(format!("/api/services/get_full?uuid={service_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -738,13 +684,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let service_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/services/get_resolved?uuid={service_id}"))
+            .uri(format!("/api/services/get_full?uuid={service_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -763,12 +709,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let service_id = Uuid::now_v7();
 
         let mut repo = MockServicesRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(service_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -795,7 +741,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/services/get_resolved?uuid={service_id}"))
+            .uri(format!("/api/services/get_full?uuid={service_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -822,31 +768,12 @@ mod tests {
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
         let service_id = Uuid::now_v7();
-        let created_by_id = Uuid::now_v7();
-        let unit_of_measure_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let service_resolved = ServiceResolved {
-            id: service_id,
-            name: "Test Service".to_string(),
-            description: Some("Test description".to_string()),
-            default_price: None,
-            default_tax_id: None,
-            default_tax: None,
-            currency_code: Some("HUF".to_string()),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-        };
+        let service_full = test_service_full_builder().id(service_id).build().unwrap();
 
         let mut repo = MockServicesRepository::new();
         repo.expect_get_paged()
@@ -855,8 +782,8 @@ mod tests {
                 .parse::<ResourceQuery<ServiceOrderBy, ServiceFilterBy>>()
                 .unwrap()))
             .returning({
-                let service_resolved = service_resolved.clone();
-                move |_| Ok((paginator_meta, vec![service_resolved.clone()]))
+                let service_full = service_full.clone();
+                move |_| Ok((paginator_meta, vec![service_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -897,7 +824,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [service_resolved]
+            "data": [service_full]
         });
 
         assert_eq!(response_body, expected_body);
@@ -1959,35 +1886,15 @@ mod tests {
     async fn test_print_success() {
         let active_tenant_id = Uuid::now_v7();
         let service_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
-        let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
-        let unit_of_measure_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7".parse().unwrap();
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z".parse().unwrap();
-
-        let service_resolved = ServiceResolved {
-            id: service_id,
-            name: "Test service".to_string(),
-            description: Some("Test description".to_string()),
-            default_price: Some("10".parse().unwrap()),
-            default_tax_id: Some(Uuid::now_v7()),
-            default_tax: Some("Test tax".to_string()),
-            currency_code: Some("HUF".to_string()),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-        };
+        let service_full = test_service_full_builder().id(service_id).build().unwrap();
 
         let mut repo = MockServicesRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(service_id))
             .returning({
-                let service_resolved = service_resolved.clone();
-                move |_| Ok(service_resolved.clone())
+                let service_full = service_full.clone();
+                move |_| Ok(service_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -2003,15 +1910,12 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected = vec![ServicesResolvedPrint::new(
-            service_resolved,
-            "Europe/Budapest".parse().unwrap(),
-        )];
+        let pdf_gen_payload_expected = ServicesFullPrint::from((service_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<Vec<ServicesResolvedPrint>>()
+            .expect::<ServicesFullPrint>()
             .times(1)
             .with(eq(PdfTemplates::ServiceView), eq(pdf_gen_payload_expected))
             .returning(|template, payload| {

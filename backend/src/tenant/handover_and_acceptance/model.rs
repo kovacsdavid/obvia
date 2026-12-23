@@ -23,6 +23,13 @@
 // HandoverAndAcceptanceFull - row data from handover_and_acceptance table and fully loaded data
 // from every referenced tables
 
+use crate::{
+    common::{CommonBuilderError, TEST_TIME},
+    tenant::{
+        currencies::model::test_currency_builder, customers::model::test_customer_full_builder,
+        users::model::test_user_builder,
+    },
+};
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -58,6 +65,7 @@ pub struct HandoverAndAcceptance {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct HandoverAndAcceptanceFull {
     pub id: Uuid,
     pub display_id: String,
@@ -71,7 +79,7 @@ pub struct HandoverAndAcceptanceFull {
     pub included_accessories: Option<Vec<String>>,
     pub authorized_work: Option<String>,
     pub repair_limit: Option<BigDecimal>,
-    pub currency_code: Option<Currency>,
+    pub currency: Option<Currency>,
     pub terms_version: Option<String>,
     pub accepted_by: User,
     pub received_at: DateTime<Utc>,
@@ -92,7 +100,15 @@ impl
     )> for HandoverAndAcceptanceFull
 {
     fn from(
-        value: (
+        (
+            handover_and_acceptance,
+            customer,
+            item_make,
+            item_model,
+            item_identifier_type,
+            currency,
+            accepted_by,
+        ): (
             HandoverAndAcceptance,
             CustomerFull,
             Option<ItemMake>,
@@ -103,25 +119,25 @@ impl
         ),
     ) -> Self {
         Self {
-            id: value.0.id,
-            display_id: value.0.display_id,
-            customer: value.1,
-            item_make: value.2,
-            item_model: value.3,
-            item_identifier_type: value.4,
-            item_identifier_value: value.0.item_identifier_value,
-            reported_issue: value.0.reported_issue,
-            condition_at_receipt: value.0.condition_at_receipt,
-            included_accessories: value.0.included_accessories,
-            authorized_work: value.0.authorized_work,
-            repair_limit: value.0.repair_limit,
-            currency_code: value.5,
-            terms_version: value.0.terms_version,
-            accepted_by: value.6,
-            received_at: value.0.received_at,
-            created_at: value.0.created_at,
-            updated_at: value.0.updated_at,
-            deleted_at: value.0.deleted_at,
+            id: handover_and_acceptance.id,
+            display_id: handover_and_acceptance.display_id,
+            customer,
+            item_make,
+            item_model,
+            item_identifier_type,
+            item_identifier_value: handover_and_acceptance.item_identifier_value,
+            reported_issue: handover_and_acceptance.reported_issue,
+            condition_at_receipt: handover_and_acceptance.condition_at_receipt,
+            included_accessories: handover_and_acceptance.included_accessories,
+            authorized_work: handover_and_acceptance.authorized_work,
+            repair_limit: handover_and_acceptance.repair_limit,
+            currency,
+            terms_version: handover_and_acceptance.terms_version,
+            accepted_by,
+            received_at: handover_and_acceptance.received_at,
+            created_at: handover_and_acceptance.created_at,
+            updated_at: handover_and_acceptance.updated_at,
+            deleted_at: handover_and_acceptance.deleted_at,
         }
     }
 }
@@ -172,119 +188,103 @@ impl From<(ItemModel, ItemMake)> for ItemModelFull {
     }
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::{
-        common::TEST_TIME,
-        tenant::{
-            currencies::model::tests::test_currency_builder, users::model::tests::test_user_builder,
-        },
-    };
+pub fn test_item_make_builder() -> ItemMakeBuilder {
+    let mut builder = ItemMakeBuilder::default();
 
-    use super::*;
+    builder
+        .id(Uuid::now_v7())
+        .name("TestMake".to_string())
+        .is_active(true)
+        .created_at(*TEST_TIME);
 
-    pub fn test_item_make_builder() -> ItemMakeBuilder {
-        let mut builder = ItemMakeBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .name("TestMake".to_string())
-            .is_active(true)
-            .created_at(*TEST_TIME);
+pub fn test_item_identifier_type_builder() -> ItemIdentifierTypeBuilder {
+    let mut builder = ItemIdentifierTypeBuilder::default();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .name("serial number".to_string())
+        .is_active(true)
+        .created_at(*TEST_TIME);
 
-    pub fn test_item_identifier_type_builder() -> ItemIdentifierTypeBuilder {
-        let mut builder = ItemIdentifierTypeBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .name("serial number".to_string())
-            .is_active(true)
-            .created_at(*TEST_TIME);
+pub fn test_item_model_full_builder(item_make_builder: ItemMakeBuilder) -> ItemModelFullBuilder {
+    let item_make = item_make_builder.build().unwrap();
+    let mut builder = ItemModelFullBuilder::default();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .make(item_make)
+        .name("TestModel".to_string())
+        .is_active(true)
+        .created_at(*TEST_TIME);
 
-    pub fn test_item_model_full_builder(
-        item_make_builder: ItemMakeBuilder,
-    ) -> ItemModelFullBuilder {
-        let item_make = item_make_builder.build().unwrap();
-        let mut builder = ItemModelFullBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .make(item_make)
-            .name("TestModel".to_string())
-            .is_active(true)
-            .created_at(*TEST_TIME);
+pub fn test_handover_and_acceptance_builder() -> HandoverAndAcceptanceBuilder {
+    let mut builder = HandoverAndAcceptanceBuilder::default();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-AT-2026-1".to_string())
+        .customer_id(Uuid::now_v7())
+        .item_make_id(Some(Uuid::now_v7()))
+        .item_model_id(Some(Uuid::now_v7()))
+        .item_identifier_type_id(Uuid::now_v7())
+        .item_identifier_value("ASD123456789".to_string())
+        .reported_issue(Some("Some reported issue".to_string()))
+        .condition_at_receipt(Some("Condition at receipt".to_string()))
+        .included_accessories(Some(vec![
+            "chargeing cable".to_string(),
+            "laptop bag".to_string(),
+        ]))
+        .authorized_work(Some("Some work to do.".to_string()))
+        .repair_limit(Some("1000".parse().unwrap()))
+        .currency_code(Some("HUF".to_string()))
+        .terms_version(Some("v1".to_string()))
+        .accepted_by(Uuid::now_v7())
+        .received_at(*TEST_TIME)
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_handover_and_acceptance_builder() -> HandoverAndAcceptanceBuilder {
-        let mut builder = HandoverAndAcceptanceBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .display_id("KD-AT-2026-1".to_string())
-            .customer_id(Uuid::now_v7())
-            .item_make_id(Some(Uuid::now_v7()))
-            .item_model_id(Some(Uuid::now_v7()))
-            .item_identifier_type_id(Uuid::now_v7())
-            .item_identifier_value("ASD123456789".to_string())
-            .reported_issue(Some("Some reported issue".to_string()))
-            .condition_at_receipt(Some("Condition at receipt".to_string()))
-            .included_accessories(Some(vec![
-                "chargeing cable".to_string(),
-                "laptop bag".to_string(),
-            ]))
-            .authorized_work(Some("Some work to do.".to_string()))
-            .repair_limit(Some("1000".parse().unwrap()))
-            .currency_code(Some("HUF".to_string()))
-            .terms_version(Some("v1".to_string()))
-            .accepted_by(Uuid::now_v7())
-            .received_at(*TEST_TIME)
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
+pub fn test_handover_and_acceptance_full_builder() -> HandoverAndAcceptanceFullBuilder {
+    let mut builder = HandoverAndAcceptanceFullBuilder::default();
+    let item_make = test_item_make_builder();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-AT-2026-1".to_string())
+        .customer(test_customer_full_builder().build().unwrap())
+        .item_make(Some(item_make.build().unwrap()))
+        .item_model(Some(
+            test_item_model_full_builder(item_make).build().unwrap(),
+        ))
+        .item_identifier_type(test_item_identifier_type_builder().build().unwrap())
+        .item_identifier_value("ASD123456789".to_string())
+        .reported_issue(Some("Some reported issue".to_string()))
+        .condition_at_receipt(Some("Condition at receipt".to_string()))
+        .included_accessories(Some(vec![
+            "chargeing cable".to_string(),
+            "laptop bag".to_string(),
+        ]))
+        .authorized_work(Some("Some work to do.".to_string()))
+        .repair_limit(Some("1000".parse().unwrap()))
+        .currency(Some(test_currency_builder().build().unwrap()))
+        .terms_version(Some("v1".to_string()))
+        .accepted_by(test_user_builder().build().unwrap())
+        .received_at(*TEST_TIME)
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_handover_and_acceptance_full_builder(
-        customer_full: CustomerFull,
-    ) -> HandoverAndAcceptanceFullBuilder {
-        let mut builder = HandoverAndAcceptanceFullBuilder::default();
-        let item_make = test_item_make_builder();
-
-        builder
-            .id(Uuid::now_v7())
-            .display_id("KD-AT-2026-1".to_string())
-            .customer(customer_full)
-            .item_make(Some(item_make.build().unwrap()))
-            .item_model(Some(
-                test_item_model_full_builder(item_make).build().unwrap(),
-            ))
-            .item_identifier_type(test_item_identifier_type_builder().build().unwrap())
-            .item_identifier_value("ASD123456789".to_string())
-            .reported_issue(Some("Some reported issue".to_string()))
-            .condition_at_receipt(Some("Condition at receipt".to_string()))
-            .included_accessories(Some(vec![
-                "chargeing cable".to_string(),
-                "laptop bag".to_string(),
-            ]))
-            .authorized_work(Some("Some work to do.".to_string()))
-            .repair_limit(Some("1000".parse().unwrap()))
-            .currency_code(Some(test_currency_builder().build().unwrap()))
-            .terms_version(Some("v1".to_string()))
-            .accepted_by(test_user_builder().build().unwrap())
-            .received_at(*TEST_TIME)
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
-
-        builder
-    }
+    builder
 }

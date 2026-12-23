@@ -77,12 +77,11 @@ export async function activate(
     });
 }
 
-export async function get_resolved(
-    uuid: string,
+export async function get_full(
     token: string | null,
     signal?: AbortSignal,
 ): Promise<ApiResult<DatabaseResponse>> {
-    return apiRequest(`/api/tenants/get_resolved?uuid=${uuid}`, {
+    return apiRequest("/api/tenants/get_full", {
         method: "GET",
         token,
         signal,

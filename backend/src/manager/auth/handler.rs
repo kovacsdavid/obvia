@@ -19,9 +19,8 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder};
-use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
-use crate::common::service::BaseService;
+use crate::common::extractors::{ClientContext, PublicService, UserInput};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::manager::auth::dto::login::LoginResponse;
 use crate::manager::auth::dto::register::{
     ForgottenPasswordRequest, ForgottenPasswordRequestHelper, NewPasswordRequest,
@@ -31,10 +30,9 @@ use crate::manager::auth::dto::register::{
 use crate::manager::auth::dto::{login::LoginRequest, register::RegisterRequest};
 use crate::manager::auth::service::{AuthService, gen_refresh_cookie};
 use axum::extract::Query;
-use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Json, http::StatusCode, response::IntoResponse};
 use axum_extra::extract::cookie::{Cookie, CookieJar};
 use std::collections::HashMap;
-use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
@@ -47,41 +45,38 @@ use tracing::instrument;
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::manager::auth::handler::login", skip(app_state, jar))]
+#[instrument(
+    name = "obvia::manager::auth::handler::login",
+    skip(service, jar, payload)
+)]
 pub async fn login<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     jar: CookieJar,
     client_context: ClientContext,
     Json(payload): Json<LoginRequest>,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    let (access_token, access_claims, refresh_token, _, user_public) = map_handler_err(
-        service.try_login(&payload, &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
-    let response = map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(LoginResponse::new(access_claims, user_public, access_token))
-            .build(),
-        app_state.clone(),
-    )
+    let (access_token, access_claims, refresh_token, _, user_public) =
+        (service.try_login(&payload, &client_context).await)
+            .map_to_app_error(service.app_state())
+            .await?;
+    let response = (SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(LoginResponse::new(access_claims, user_public, access_token))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response();
 
-    let refresh_cookie = map_handler_err(
-        gen_refresh_cookie(
-            refresh_token,
-            !matches!(service.module().config().server().environment(), "dev"),
-            service
-                .module()
-                .config()
-                .auth()
-                .refresh_token_expiration_mins(),
-        ),
-        app_state,
-    )
+    let refresh_cookie = (gen_refresh_cookie(
+        refresh_token,
+        !matches!(service.app_state().config().server().environment(), "dev"),
+        service
+            .app_state()
+            .config()
+            .auth()
+            .refresh_token_expiration_mins(),
+    ))
+    .map_to_app_error(service.app_state())
     .await?;
     Ok((jar.add(refresh_cookie), response).into_response())
 }
@@ -94,40 +89,34 @@ pub async fn login<A: AppStateInterface>(
         (status = 401, description = "Refresh token missing, expired, or invalid")
     )
 )]
-#[instrument(name = "obvia::manager::auth::handler::refresh", skip(app_state, jar))]
+#[instrument(name = "obvia::manager::auth::handler::refresh", skip(service, jar))]
 pub async fn refresh<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     jar: CookieJar,
     client_context: ClientContext,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    let (access_token, access_claims, refresh_token, _, user_public) = map_handler_err(
-        service.refresh(jar.clone(), &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
-    let response = map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(LoginResponse::new(access_claims, user_public, access_token))
-            .build(),
-        app_state.clone(),
-    )
+    let (access_token, access_claims, refresh_token, _, user_public) =
+        (service.refresh(jar.clone(), &client_context).await)
+            .map_to_app_error(service.app_state())
+            .await?;
+    let response = (SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(LoginResponse::new(access_claims, user_public, access_token))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response();
 
-    let refresh_cookie = map_handler_err(
-        gen_refresh_cookie(
-            refresh_token,
-            !matches!(service.module().config().server().environment(), "dev"),
-            service
-                .module()
-                .config()
-                .auth()
-                .refresh_token_expiration_mins(),
-        ),
-        app_state,
-    )
+    let refresh_cookie = (gen_refresh_cookie(
+        refresh_token,
+        !matches!(service.app_state().config().server().environment(), "dev"),
+        service
+            .app_state()
+            .config()
+            .auth()
+            .refresh_token_expiration_mins(),
+    ))
+    .map_to_app_error(service.app_state())
     .await?;
     Ok((jar.add(refresh_cookie), response).into_response())
 }
@@ -140,18 +129,15 @@ pub async fn refresh<A: AppStateInterface>(
         (status = 401, description = "Refresh token missing or invalid")
     )
 )]
-#[instrument(name = "obvia::manager::auth::handler::logout", skip(app_state, jar))]
+#[instrument(name = "obvia::manager::auth::handler::logout", skip(service, jar))]
 pub async fn logout<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     jar: CookieJar,
     client_context: ClientContext,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    map_handler_err(
-        service.logout(jar.clone(), &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
+    (service.logout(jar.clone(), &client_context).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
     Ok(jar
         .remove(Cookie::build("refresh_token").path("/api/auth/t"))
@@ -168,23 +154,22 @@ pub async fn logout<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::manager::auth::handler::register", skip(app_state))]
+#[instrument(name = "obvia::manager::auth::handler::register", skip(service))]
 pub async fn register<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<RegisterRequest, RegisterRequestHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    map_handler_err(service.try_register(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(SimpleMessageResponse::new(
-                "A felhasználó sikeresen létrehozva",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.try_register(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(SimpleMessageResponse::new(
+            "A felhasználó sikeresen létrehozva",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -200,28 +185,27 @@ pub async fn register<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::manager::auth::handler::verify_email",
-    skip(app_state, payload)
+    skip(service, payload)
 )]
 pub async fn verify_email<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     _client_context: ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
     let token = payload
         .get("id")
         .cloned()
         .unwrap_or(String::from("missing_token"));
-    map_handler_err(service.verify_email(&token).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "Az e-mail cím megerősítése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.verify_email(&token).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "Az e-mail cím megerősítése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -237,32 +221,27 @@ pub async fn verify_email<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::manager::auth::handler::resend_email_verification",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn resend_email_verification<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<
         ResendEmailValidationRequest,
         ResendEmailValidationRequestHelper,
     >,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    map_handler_err(
-        service.resend_email_verification(user_input).await,
-        app_state.clone(),
-    )
-    .await?;
+    (service.resend_email_verification(user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A megerősítő e-mail újraküldése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A megerősítő e-mail újraküldése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -278,30 +257,24 @@ pub async fn resend_email_verification<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::manager::auth::handler::forgotten_password",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn forgotten_password<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     client_context: ClientContext,
     UserInput(user_input, _): UserInput<ForgottenPasswordRequest, ForgottenPasswordRequestHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    map_handler_err(
-        service
-            .forgotten_password(user_input, &client_context)
-            .await,
-        app_state.clone(),
-    )
-    .await?;
-    Ok(map_handler_err(
-            SuccessResponseBuilder::<EmptyType, _>::new()
+    (service
+        .forgotten_password(user_input, &client_context)
+        .await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
         .status_code(StatusCode::OK)
         .data(SimpleMessageResponse::new(
             "Ha a megadott e-mail cím helyes, a jelszó helyreállításához szükséges levél elküldésre került.",
         ))
-        .build(),
-        app_state
-        ).await?.into_response())
+        .build()).map_to_app_error(service.app_state()).await?.into_response())
 }
 
 #[utoipa::path(
@@ -313,27 +286,22 @@ pub async fn forgotten_password<A: AppStateInterface>(
         (status = 422, description = "Invalid input or token")
     )
 )]
-#[instrument(name = "obvia::manager::auth::handler::new_password", skip(app_state))]
+#[instrument(name = "obvia::manager::auth::handler::new_password", skip(service))]
 pub async fn new_password<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
+    PublicService(service): PublicService<A>,
     client_context: ClientContext,
     UserInput(user_input, _): UserInput<NewPasswordRequest, NewPasswordRequestHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(None, app_state.clone());
-    map_handler_err(
-        service.new_password(user_input, &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A jelszó megváltoztatása sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.new_password(user_input, &client_context).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A jelszó megváltoztatása sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -510,23 +478,23 @@ mod tests {
         .unwrap();
 
         assert!(
-            Claims::from_token(
+            Claims::try_from((
                 refresh_token.value(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
-                &format!("{}-auth", config.auth().jwt_audience()),
-            )
+                format!("{}-auth", config.auth().jwt_audience()).as_str(),
+            ))
             .is_ok()
         );
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             config.auth().jwt_secret().as_bytes(),
             config.auth().jwt_issuer(),
-            &format!("{}-api", config.auth().jwt_audience()),
-        )
+            format!("{}-api", config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
         let user = UserPublic::from(user);
 
@@ -912,12 +880,12 @@ mod tests {
 
         let data = response_body.get("data").unwrap();
 
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             config.auth().jwt_secret().as_bytes(),
             config.auth().jwt_issuer(),
-            &format!("{}-api", config.auth().jwt_audience()),
-        );
+            format!("{}-api", config.auth().jwt_audience()).as_str(),
+        ));
 
         assert!(claims.is_ok());
 
@@ -1806,12 +1774,12 @@ mod tests {
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
         let user = UserPublic::from(user);
         let expected_body = json!({
@@ -1848,7 +1816,7 @@ mod tests {
                 eq(AccountEventStatus::Blocked),
                 eq(Some("127.0.0.1".parse::<IpAddr>().unwrap())),
                 eq(None),
-                eq(Some(json!({"error": "Invalid token"}))),
+                eq(Some(json!({"error": "JWT Error: ExpiredSignature"}))),
             )
             .returning(
                 |user_id, identifier, event_type, status, ip_address, user_agent, metadata| {
@@ -2107,7 +2075,7 @@ mod tests {
                 eq(AccountEventStatus::Failure),
                 eq(Some("127.0.0.1".parse::<IpAddr>().unwrap())),
                 eq(None),
-                eq(Some(json!({"error": "Invalid token"}))),
+                eq(Some(json!({"error": "JWT Error: InvalidSignature"}))),
             )
             .returning(
                 |user_id, identifier, event_type, status, ip_address, user_agent, metadata| {

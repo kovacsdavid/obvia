@@ -21,12 +21,12 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     createWarehouseResponseSchema,
     deleteWarehouseResponseSchema,
-    paginatedWarehouseResolvedListResponseSchema,
+    paginatedWarehouseFullListResponseSchema,
     updateWarehouseResponseSchema,
     warehouseErrorSchema,
-    warehouseResolvedListSchema,
-    warehouseResolvedResponseSchema,
-    warehouseResolvedSchema,
+    warehouseFullListSchema,
+    warehouseFullResponseSchema,
+    warehouseFullSchema,
     warehouseResponseSchema,
     warehouseSchema,
 } from "./schemas";
@@ -41,13 +41,11 @@ export const isUpdateWarehouseResponse = schemaGuard(
 export const isDeleteWarehouseResponse = schemaGuard(
     deleteWarehouseResponseSchema,
 );
-export const isWarehouseResolved = schemaGuard(warehouseResolvedSchema);
-export const isWarehouseResolvedResponse = schemaGuard(
-    warehouseResolvedResponseSchema,
-);
-export const isWarehouseResolvedList = schemaGuard(warehouseResolvedListSchema);
-export const isPaginatedWarehouseResolvedListResponse = schemaGuard(
-    paginatedWarehouseResolvedListResponseSchema,
+export const isWarehouseFull = schemaGuard(warehouseFullSchema);
+export const isWarehouseFullResponse = schemaGuard(warehouseFullResponseSchema);
+export const isWarehouseFullList = schemaGuard(warehouseFullListSchema);
+export const isPaginatedWarehouseFullListResponse = schemaGuard(
+    paginatedWarehouseFullListResponseSchema,
 );
 export const isWarehouse = schemaGuard(warehouseSchema);
 export const isWarehouseResponse = schemaGuard(warehouseResponseSchema);

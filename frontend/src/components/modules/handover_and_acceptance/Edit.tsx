@@ -231,7 +231,7 @@ export default function Edit({
                                 data.included_accessories ?? [],
                             authorized_work: data.authorized_work ?? "",
                             repair_limit: data.repair_limit ?? "",
-                            currency_code: data.currency_code?.code ?? "",
+                            currency_code: data.currency?.code ?? "",
                             terms_version: data.terms_version ?? "",
                             received_at: "",
                         });
@@ -312,8 +312,11 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    if (typeof onSuccess === "function" && data) {
+                    const isDataSet = data != null;
+                    if (isDataSet && typeof onSuccess === "function") {
                         onSuccess(data);
+                    } else if (isDataSet) {
+                        navigate(`/atadas-atvetel/reszletek/${data.id}`);
                     } else {
                         navigate("/atadas-atvetel/lista");
                     }

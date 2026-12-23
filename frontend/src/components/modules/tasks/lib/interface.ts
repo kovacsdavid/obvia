@@ -21,11 +21,11 @@ import type { z } from "zod";
 import type {
     createTaskResponseSchema,
     deleteTaskResponseSchema,
-    paginatedTaskResolvedListResponseSchema,
+    paginatedTaskFullListResponseSchema,
     taskErrorsSchema,
-    taskResolvedListSchema,
-    taskResolvedResponseSchema,
-    taskResolvedSchema,
+    taskFullListSchema,
+    taskFullResponseSchema,
+    taskFullSchema,
     taskResponseSchema,
     taskSchema,
     taskUserInputSchema,
@@ -35,13 +35,13 @@ import type {
 export type TaskUserInput = z.infer<typeof taskUserInputSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type TaskErrors = z.infer<typeof taskErrorsSchema>;
-export type TaskResolved = z.infer<typeof taskResolvedSchema>;
-export type TaskResolvedList = z.infer<typeof taskResolvedListSchema>;
+export type TaskFull = z.infer<typeof taskFullSchema>;
+export type TaskFullList = z.infer<typeof taskFullListSchema>;
 export type CreateTaskResponse = z.infer<typeof createTaskResponseSchema>;
 export type UpdateTaskResponse = z.infer<typeof updateTaskResponseSchema>;
 export type DeleteTaskResponse = z.infer<typeof deleteTaskResponseSchema>;
 export type TaskResponse = z.infer<typeof taskResponseSchema>;
-export type TaskResolvedResponse = z.infer<typeof taskResolvedResponseSchema>;
-export type PaginatedTaskResolvedListResponse = z.infer<
-    typeof paginatedTaskResolvedListResponseSchema
+export type TaskFullResponse = z.infer<typeof taskFullResponseSchema>;
+export type PaginatedTaskFullListResponse = z.infer<
+    typeof paginatedTaskFullListResponseSchema
 >;

@@ -51,18 +51,20 @@ impl From<ValueObjectError> for ResourceQueryError {
 impl From<ResourceQueryError> for AppError {
     fn from(value: ResourceQueryError) -> Self {
         match value {
-            ResourceQueryError::InvalidInput(_) => Self::new(
+            ResourceQueryError::InvalidInput(_) => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
-            ResourceQueryError::Custom(_) => Self::new(
+            )
+                .into(),
+            ResourceQueryError::Custom(_) => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }

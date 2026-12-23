@@ -20,7 +20,7 @@
 import { schemaGuard } from "@/lib/api/schemas";
 import {
     activityFeedArraySchema,
-    activityFeedResolvedEntrySchema,
+    activityFeedFullEntrySchema,
     commentErrorSchema,
     commentSchema,
     deleteCommentResponseSchema,
@@ -28,7 +28,7 @@ import {
     postCommentResponseSchema,
 } from "./schemas";
 
-export const isActivityFeedEntry = schemaGuard(activityFeedResolvedEntrySchema);
+export const isActivityFeedEntry = schemaGuard(activityFeedFullEntrySchema);
 export const isActivityFeedArray = schemaGuard(activityFeedArraySchema);
 export const isComment = schemaGuard(commentSchema);
 export const isCommentError = schemaGuard(commentErrorSchema);

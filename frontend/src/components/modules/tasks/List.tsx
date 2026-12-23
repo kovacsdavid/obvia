@@ -52,7 +52,7 @@ import {
     list,
     print,
 } from "@/components/modules/tasks/lib/slice.ts";
-import { type TaskResolvedList } from "@/components/modules/tasks/lib/interface.ts";
+import { type TaskFullList } from "@/components/modules/tasks/lib/interface.ts";
 import {
     formatDateLocal,
     formatNumber,
@@ -76,13 +76,18 @@ import {
 import Status from "./Status";
 import Priority from "./Priority";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
-export default function List() {
+interface ListProps {
+    worksheetId?: string;
+}
+
+export default function List({ worksheetId }: ListProps) {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<TaskResolvedList>([]);
+    const [data, setData] = React.useState<TaskFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -102,7 +107,9 @@ export default function List() {
     } = useDataDisplayCommon();
 
     const refresh = useCallback(async () => {
-        const result = await dispatch(list({ query: rawQuery })).unwrap();
+        const result = await dispatch(
+            list({ worksheetId, query: rawQuery }),
+        ).unwrap();
 
         handleApiResult(result, {
             onSuccess: ({ meta, data }) => {
@@ -220,9 +227,17 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/feladat/letrehozas"}>
-                                Új <Plus color="green" />
-                            </Link>
+                            {worksheetId ? (
+                                <Link
+                                    to={`/munkalap/${worksheetId}/feladat/letrehozas`}
+                                >
+                                    Új <Plus color="green" />
+                                </Link>
+                            ) : (
+                                <Link to={"/feladat/letrehozas"}>
+                                    Új <Plus color="green" />
+                                </Link>
+                            )}
                         </Button>
                     </ButtonGroup>
                     <Table>
@@ -364,11 +379,13 @@ export default function List() {
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
-                                    <TableCell>{item.service}</TableCell>
+                                    <TableCell>{item.service.name}</TableCell>
                                     <TableCell>
                                         {item.description ?? ""}
                                     </TableCell>
-                                    <TableCell>{item.worksheet}</TableCell>
+                                    <TableCell>
+                                        {item.worksheet.display_id}
+                                    </TableCell>
                                     <TableCell>
                                         {item.quantity
                                             ? formatNumber(item.quantity)
@@ -381,14 +398,14 @@ export default function List() {
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="secondary">
-                                            {item.currency_code}
+                                            {item.currency.code}
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
                                         <NavLink
-                                            to={`/ado/reszletek/${item.tax_id}`}
+                                            to={`/ado/reszletek/${item.tax.id}`}
                                         >
-                                            {item.tax}{" "}
+                                            {item.tax.description}{" "}
                                             <LinkIcon
                                                 size={15}
                                                 className="inline"
@@ -416,7 +433,9 @@ export default function List() {
                                               )
                                             : "N/A"}
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

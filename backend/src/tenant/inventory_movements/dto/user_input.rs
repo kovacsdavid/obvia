@@ -82,7 +82,7 @@ impl Display for InventoryMovementUserInputError {
 
 impl From<InventoryMovementUserInputError> for AppError {
     fn from(value: InventoryMovementUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -91,6 +91,7 @@ impl From<InventoryMovementUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

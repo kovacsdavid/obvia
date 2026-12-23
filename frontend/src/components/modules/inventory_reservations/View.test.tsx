@@ -22,12 +22,13 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import View from "./View";
+import { apiInventoryFull, apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), get: vi.fn() }));
 vi.mock("@/store/hooks.ts", () => ({ useAppDispatch: () => mocks.dispatch }));
 vi.mock("@/hooks/use_auth", () => ({ useAuth: () => ({ claims: null }) }));
 vi.mock("@/components/modules/inventory_reservations/lib/slice.ts", () => ({
-    get_resolved: (payload: unknown) => ({ kind: "get", payload }),
+    get_full: (payload: unknown) => ({ kind: "get", payload }),
 }));
 vi.mock("@/components/modules/activity_feed/ActivityFeed", () => ({
     default: ({ resourceId }: { resourceId: string }) => (
@@ -37,19 +38,19 @@ vi.mock("@/components/modules/activity_feed/ActivityFeed", () => ({
 afterEach(cleanup);
 
 describe("reservation details", () => {
-    it("loads the resolved reservation and retains the activity feed", async () => {
+    it("loads the full reservation and retains the activity feed", async () => {
         mocks.get.mockResolvedValue({
             kind: "success",
             data: {
                 data: {
                     id: "res-1",
-                    inventory_id: "inv-1",
+                    inventory: apiInventoryFull,
                     quantity: "4",
                     reference_type: null,
                     reference_id: null,
                     reserved_until: null,
                     status: "active",
-                    created_by: "Anna",
+                    created_by: apiUser,
                     created_at: "2026-01-01",
                     updated_at: "2026-01-01",
                 },

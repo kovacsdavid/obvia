@@ -20,10 +20,10 @@
 import {
     type CreateWorksheetResponse,
     type DeleteWorksheetResponse,
-    type PaginatedWorksheetResolvedListResponse,
+    type PaginatedWorksheetFullListResponse,
     type UpdateWorksheetResponse,
     type WorksheetError,
-    type WorksheetResolvedResponse,
+    type WorksheetFullResponse,
     type WorksheetResponse,
     type WorksheetUserInput,
 } from "@/components/modules/worksheets/lib/interface.ts";
@@ -34,10 +34,10 @@ import {
 import {
     isCreateWorksheetResponse,
     isDeleteWorksheetResponse,
-    isPaginatedWorksheetResolvedListResponse,
+    isPaginatedWorksheetFullListResponse,
     isUpdateWorksheetResponse,
     isWorksheetError,
-    isWorksheetResolvedResponse,
+    isWorksheetFullResponse,
     isWorksheetResponse,
 } from "@/components/modules/worksheets/lib/guards.ts";
 import { apiRequest } from "@/lib/api/request";
@@ -62,7 +62,7 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedWorksheetResolvedListResponse>> {
+): Promise<ApiResult<PaginatedWorksheetFullListResponse>> {
     const uri =
         query === null
             ? `/api/worksheets/list`
@@ -71,7 +71,7 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedWorksheetResolvedListResponse,
+        guard: isPaginatedWorksheetFullListResponse,
     });
 }
 
@@ -88,16 +88,16 @@ export async function select_list(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<WorksheetResolvedResponse>> {
-    return apiRequest(`/api/worksheets/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<WorksheetFullResponse>> {
+    return apiRequest(`/api/worksheets/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isWorksheetResolvedResponse,
+        guard: isWorksheetFullResponse,
     });
 }
 

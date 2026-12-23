@@ -121,21 +121,27 @@ export const handoverUserSchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const handoverAndAcceptanceFullSchema = handoverAndAcceptanceSchema
-    .omit({
-        customer_id: true,
-        item_make_id: true,
-        item_model_id: true,
-        item_identifier_type_id: true,
-    })
-    .extend({
-        customer: customerFullSchema,
-        item_make: itemMakeSchema.nullable(),
-        item_model: itemModelFullSchema.nullable(),
-        item_identifier_type: itemIdentifierTypeSchema,
-        currency_code: handoverCurrencySchema.nullable(),
-        accepted_by: handoverUserSchema,
-    });
+export const handoverAndAcceptanceFullSchema = z.looseObject({
+    id: z.string(),
+    display_id: z.string(),
+    customer: customerFullSchema,
+    item_identifier_type: itemIdentifierTypeSchema,
+    item_identifier_value: z.string(),
+    accepted_by: handoverUserSchema,
+    received_at: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    authorized_work: nullableString.optional(),
+    condition_at_receipt: nullableString.optional(),
+    currency: handoverCurrencySchema.nullable().optional(),
+    deleted_at: nullableString.optional(),
+    included_accessories: z.array(z.string()).nullable().optional(),
+    item_make: itemMakeSchema.nullable().optional(),
+    item_model: itemModelFullSchema.nullable().optional(),
+    repair_limit: nullableString.optional(),
+    reported_issue: nullableString.optional(),
+    terms_version: nullableString.optional(),
+});
 
 export const handoverAndAcceptanceFullListSchema = z.array(
     handoverAndAcceptanceFullSchema,

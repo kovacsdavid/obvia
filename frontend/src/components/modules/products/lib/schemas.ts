@@ -22,6 +22,7 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -59,20 +60,34 @@ export const productSchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const productResolvedSchema = productSchema.extend({
+export const unitOfMeasureSchema = z.looseObject({
+    id: z.string(),
     unit_of_measure: z.string(),
-    created_by: z.string(),
+    created_by_id: z.string(),
+    created_at: z.string(),
+    deleted_at: nullableString.optional(),
 });
 
-export const productResolvedListSchema = z.array(productResolvedSchema);
+export const productFullSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    description: nullableString.optional(),
+    unit_of_measure: unitOfMeasureSchema,
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
+});
+
+export const productFullListSchema = z.array(productFullSchema);
 export const productResponseSchema = successResponseSchema(productSchema);
 export const createProductResponseSchema = productResponseSchema;
 export const updateProductResponseSchema = productResponseSchema;
 export const deleteProductResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const productResolvedResponseSchema = successResponseSchema(
-    productResolvedSchema,
-);
-export const paginatedProductResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(productResolvedListSchema);
+export const productFullResponseSchema =
+    successResponseSchema(productFullSchema);
+export const paginatedProductFullListResponseSchema =
+    paginatedSuccessResponseSchema(productFullListSchema);

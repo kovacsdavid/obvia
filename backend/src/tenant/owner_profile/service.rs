@@ -63,32 +63,36 @@ impl From<BaseServiceError> for OwnerProfileServiceError {
 impl From<OwnerProfileServiceError> for AppError {
     fn from(value: OwnerProfileServiceError) -> Self {
         match value {
-            OwnerProfileServiceError::Unauthorized => Self::new(
+            OwnerProfileServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            OwnerProfileServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            OwnerProfileServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             OwnerProfileServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -103,13 +107,13 @@ pub trait OwnerProfileService {
     ) -> impl Future<Output = OwnerProfileServiceResult<OwnerProfileFull>> + Send;
 }
 
-impl<'a, T> OwnerProfileService for BaseService<'a, T>
+impl<T> OwnerProfileService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn get_full(&self) -> OwnerProfileServiceResult<OwnerProfileFull> {
         Ok(self
-            .module()
+            .app_state()
             .owner_profile_repo(self.active_tenant()?)?
             .get_full()
             .await?)
@@ -124,7 +128,7 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .owner_profile_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)

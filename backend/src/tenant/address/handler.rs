@@ -17,25 +17,24 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
+#[cfg(test)]
+use std::sync::Arc;
 
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use tracing::instrument;
 
 use crate::common::AppStateInterface;
 use crate::common::dto::EmptyType;
-use crate::tenant::address::service::AddressService;
-use crate::{
-    common::{
-        dto::SuccessResponseBuilder,
-        extractors::ClientContext,
-        handler::{HandlerResult, map_handler_err},
-        service::BaseService,
-    },
-    manager::auth::middleware::AuthenticatedUser,
+use crate::common::extractors::AuthenticatedService;
+use crate::common::{
+    dto::SuccessResponseBuilder,
+    extractors::ClientContext,
+    handler::{HandlerResult, MapToAppError},
 };
+use crate::tenant::address::service::AddressService;
 
 #[utoipa::path(
     get, path = "/api/address/select_list", tag = "Addresses",
@@ -47,30 +46,24 @@ use crate::{
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::address::handler::select_list", skip(app_state))]
+#[instrument(name = "obvia::tenant::address::handler::select_list", skip(service))]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload.get("list").map(|v| v.as_str());
     let list_param = payload.get("param").map(|v| v.as_str());
 
-    let result = map_handler_err(
-        service.get_select_list_items(list_type, list_param).await,
-        app_state.clone(),
-    )
-    .await?;
+    let result = (service.get_select_list_items(list_type, list_param).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

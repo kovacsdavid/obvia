@@ -66,7 +66,7 @@ impl Display for WorksheetUserInputError {
 
 impl From<WorksheetUserInputError> for AppError {
     fn from(value: WorksheetUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -75,6 +75,7 @@ impl From<WorksheetUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

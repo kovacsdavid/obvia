@@ -49,18 +49,20 @@ impl From<BaseServiceError> for CommentsServiceError {
 impl From<CommentsServiceError> for AppError {
     fn from(value: CommentsServiceError) -> Self {
         match value {
-            CommentsServiceError::Unauthorized => Self::new(
+            CommentsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -75,13 +77,13 @@ pub trait CommentService {
     fn delete(&self, payload: Uuid) -> impl Future<Output = CommentsServiceResult<()>>;
 }
 
-impl<'a, T> CommentService for BaseService<'a, T>
+impl<T> CommentService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn post(&self, payload: &CommentUserInput) -> CommentsServiceResult<Comment> {
         Ok(self
-            .module()
+            .app_state()
             .comments_repo(self.active_tenant()?)?
             .post(payload, self.claims()?.sub())
             .await?)
@@ -89,7 +91,7 @@ where
 
     async fn delete(&self, payload: Uuid) -> CommentsServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .comments_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)

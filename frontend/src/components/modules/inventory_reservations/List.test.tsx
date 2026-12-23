@@ -28,6 +28,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
+import { apiInventoryFull, apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -52,13 +53,13 @@ vi.mock("@/lib/utils.ts", async (original) => ({
 }));
 const reservation = {
     id: "res-1",
-    inventory_id: "inv",
+    inventory: apiInventoryFull,
     quantity: "3",
     reference_type: null,
     reference_id: null,
     reserved_until: null,
     status: "active",
-    created_by: "Anna",
+    created_by: apiUser,
     created_at: "2026-01-01",
     updated_at: "2026-01-01",
 };

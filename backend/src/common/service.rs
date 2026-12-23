@@ -31,26 +31,26 @@ pub enum BaseServiceError {
 
 type BaseServiceResult<T> = Result<T, BaseServiceError>;
 
-pub struct BaseService<'a, T>
+pub struct BaseService<T>
 where
     T: Send + Sync,
 {
-    claims: Option<&'a Claims>,
-    module: Arc<T>,
+    claims: Option<Claims>,
+    app_state: Arc<T>,
 }
 
-impl<'a, T> BaseService<'a, T>
+impl<T> BaseService<T>
 where
     T: Send + Sync,
 {
-    pub fn new(claims: Option<&'a Claims>, module: Arc<T>) -> Self {
-        BaseService { claims, module }
+    pub fn new(claims: Option<Claims>, app_state: Arc<T>) -> Self {
+        BaseService { claims, app_state }
     }
     pub fn claims(&self) -> BaseServiceResult<&Claims> {
-        self.claims.ok_or(BaseServiceError::Unauthorized)
+        self.claims.as_ref().ok_or(BaseServiceError::Unauthorized)
     }
-    pub fn module(&self) -> &T {
-        &self.module
+    pub fn app_state(&self) -> &T {
+        &self.app_state
     }
     pub fn active_tenant(&self) -> BaseServiceResult<Uuid> {
         self.claims()?

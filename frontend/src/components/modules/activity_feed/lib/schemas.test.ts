@@ -25,6 +25,7 @@ import {
     isPaginatedActivityFeedResponse,
 } from "./guards";
 import { delete_comment, list, post_comment } from "./service";
+import { apiUser } from "@/test/fixtures/api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -34,8 +35,7 @@ const entry = {
     resource_type: "worksheets",
     activity_type: "comment",
     content: "Hello",
-    created_by_id: "user",
-    created_by: "User",
+    created_by: apiUser,
     created_at: "2026-01-01",
     updated_at: "2026-01-01",
     deleted_at: null,

@@ -30,6 +30,24 @@
   }
 }
 
+#let address-display(address) = {
+  if address == none {
+    none
+  } else {
+    address.display
+  }
+}
+
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
 #set page(
   margin: (top: 2cm, bottom: 2cm, left: 2cm, right: 2cm),
   numbering: "1 / 1",
@@ -64,7 +82,7 @@
       ]],
       align(right)[#text(9pt, fill: rgb("000000"))[
         #display-value(
-          owner_profile.billing_address,
+          address-display(owner_profile.billing_address),
           fallback: "Beállítások / Saját adatok / Számlázási cím",
         )
       ]],
@@ -110,7 +128,7 @@
 
 #row("Azonosító", handover.display_id)
 #row("Átvétel időpontja", handover.received_at)
-#row("Átvevő", handover.accepted_by)
+#row("Átvevő", user-display(handover.accepted_by))
 
 #section("Ügyfél adatai")
 
@@ -120,13 +138,12 @@
 #row("E-mail cím", customer.email)
 #row("Telefonszám", customer.phone_number)
 #row("Ügyféltípus", customer.customer_type)
-#row("Számlázási cím", customer.billing_address)
-#row("Levelezési cím", customer.mailing_address)
+#row("Számlázási cím", address-display(customer.billing_address))
+#row("Levelezési cím", address-display(customer.mailing_address))
 
 #section("Átvett eszköz adatai")
 
-#row("Gyártó", handover.item_make)
-#row("Modell", handover.item_model)
+#row("Eszköz", handover.item)
 #row("Azonosító típusa", handover.item_identifier_type)
 #row("Azonosító", handover.item_identifier_value)
 #row("Bejelentett hiba", handover.reported_issue)
@@ -146,9 +163,10 @@
 #row("Javítási értékhatár", handover.repair_limit)
 #row("Feltételek verziója", handover.terms_version)
 
-#section("Nyilvántartási adatok")
-
-#row("Létrehozva", handover.created_at)
+#block(breakable: false)[
+  #section("Nyilvántartási adatok")
+  #row("Létrehozva", handover.created_at)
+]
 
 #v(0.8cm)
 

@@ -22,13 +22,13 @@ import type {
     inventoryMovementUserInputSchema,
     inventoryMovementErrorSchema,
     inventoryMovementSchema,
-    inventoryMovementResolvedSchema,
-    inventoryMovementResolvedListSchema,
+    inventoryMovementFullSchema,
+    inventoryMovementFullListSchema,
     inventoryMovementResponseSchema,
-    inventoryMovementResolvedResponseSchema,
+    inventoryMovementFullResponseSchema,
     createInventoryMovementResponseSchema,
     deleteInventoryMovementResponseSchema,
-    paginatedInventoryMovementResolvedListResponseSchema,
+    paginatedInventoryMovementFullListResponseSchema,
 } from "./schemas";
 
 export type InventoryMovementUserInput = z.infer<
@@ -38,17 +38,15 @@ export type InventoryMovementError = z.infer<
     typeof inventoryMovementErrorSchema
 >;
 export type InventoryMovement = z.infer<typeof inventoryMovementSchema>;
-export type InventoryMovementResolved = z.infer<
-    typeof inventoryMovementResolvedSchema
->;
-export type InventoryMovementResolvedList = z.infer<
-    typeof inventoryMovementResolvedListSchema
+export type InventoryMovementFull = z.infer<typeof inventoryMovementFullSchema>;
+export type InventoryMovementFullList = z.infer<
+    typeof inventoryMovementFullListSchema
 >;
 export type InventoryMovementResponse = z.infer<
     typeof inventoryMovementResponseSchema
 >;
-export type InventoryMovementResolvedResponse = z.infer<
-    typeof inventoryMovementResolvedResponseSchema
+export type InventoryMovementFullResponse = z.infer<
+    typeof inventoryMovementFullResponseSchema
 >;
 export type CreateInventoryMovementResponse = z.infer<
     typeof createInventoryMovementResponseSchema
@@ -56,6 +54,6 @@ export type CreateInventoryMovementResponse = z.infer<
 export type DeleteInventoryMovementResponse = z.infer<
     typeof deleteInventoryMovementResponseSchema
 >;
-export type PaginatedInventoryMovementResolvedListResponse = z.infer<
-    typeof paginatedInventoryMovementResolvedListResponseSchema
+export type PaginatedInventoryMovementFullListResponse = z.infer<
+    typeof paginatedInventoryMovementFullListResponseSchema
 >;

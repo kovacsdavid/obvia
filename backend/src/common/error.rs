@@ -59,6 +59,9 @@ pub enum RepositoryError {
 
     #[error("Állítsd be a dokumentum előtagot (Beállítások / Saját adatok / Dokumentum előtag)")]
     DocumentPrefixNotSet,
+
+    #[error("UnexpectedMissingData error: {0}")]
+    UnexpectedMissingData(&'static str),
 }
 
 impl From<ValueObjectError> for RepositoryError {
@@ -98,7 +101,7 @@ pub enum BuilderError {
 
 impl From<BuilderError> for AppError {
     fn from(value: BuilderError) -> Self {
-        Self::new(
+        (
             Level::ERROR,
             StatusCode::INTERNAL_SERVER_ERROR,
             AppErrorVisibility::Internal,
@@ -107,13 +110,13 @@ impl From<BuilderError> for AppError {
                 value.to_string(),
             }),
         )
+            .into()
     }
 }
 
 pub type BuilderResult<T> = Result<T, BuilderError>;
 
 pub mod v2 {
-    use std::sync::Arc;
 
     use axum::{
         http::StatusCode,
@@ -135,26 +138,28 @@ pub mod v2 {
         Internal,
     }
 
-    #[derive(Debug)]
+    #[derive(Debug, PartialEq)]
     pub struct AppError {
-        log_level: Level,
-        http_status: StatusCode,
-        visibility: AppErrorVisibility,
-        json: serde_json::Value,
+        level: Level,
+        status_code: StatusCode,
+        app_error_visibility: AppErrorVisibility,
+        value: serde_json::Value,
     }
 
-    impl AppError {
-        pub fn new(
-            log_level: Level,
-            http_status: StatusCode,
-            visibility: AppErrorVisibility,
-            json: serde_json::Value,
+    impl From<(Level, StatusCode, AppErrorVisibility, serde_json::Value)> for AppError {
+        fn from(
+            (level, status_code, app_error_visibility, value): (
+                Level,
+                StatusCode,
+                AppErrorVisibility,
+                serde_json::Value,
+            ),
         ) -> Self {
             let app_error = Self {
-                log_level,
-                http_status,
-                visibility,
-                json,
+                level,
+                status_code,
+                app_error_visibility,
+                value,
             };
             app_error.trace();
             app_error
@@ -163,8 +168,8 @@ pub mod v2 {
 
     impl AppError {
         fn trace(&self) {
-            match self.visibility {
-                AppErrorVisibility::UserFacing => match self.log_level {
+            match self.app_error_visibility {
+                AppErrorVisibility::UserFacing => match self.level {
                     Level::ERROR => {
                         event!(Level::ERROR, "{:?}", self,);
                     }
@@ -181,7 +186,7 @@ pub mod v2 {
                         event!(Level::TRACE, "{:?}", self,);
                     }
                 },
-                AppErrorVisibility::Internal => match self.log_level {
+                AppErrorVisibility::Internal => match self.level {
                     Level::ERROR => {
                         event!(Level::ERROR, "{:?}", self,);
                     }
@@ -200,9 +205,9 @@ pub mod v2 {
                 },
             }
         }
-        pub async fn notify_admin<M>(&self, mailer: Arc<M>)
+        pub async fn notify_admin<M>(&self, mailer: &M)
         where
-            M: MailTransporter + ConfigProvider<Cfg = AppConfig>,
+            M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
         {
             let config = mailer.config().mail();
             let default_from = config.default_from().parse();
@@ -215,7 +220,7 @@ pub mod v2 {
                     Check this error!\n
                     Internal error: message={{message}}
                     "##,
-                &json!({"message": self.json.to_string()}),
+                &json!({"message": self.value.to_string()}),
             );
 
             if let Ok(default_from) = default_from
@@ -231,11 +236,11 @@ pub mod v2 {
                 let _ = mailer.send(message).await;
             }
         }
-        pub async fn notify_admin_if_internal<M>(&self, mailer: Arc<M>)
+        pub async fn notify_admin_if_internal<M>(&self, mailer: &M)
         where
-            M: MailTransporter + ConfigProvider<Cfg = AppConfig>,
+            M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
         {
-            if self.visibility == AppErrorVisibility::Internal {
+            if self.app_error_visibility == AppErrorVisibility::Internal {
                 self.notify_admin(mailer).await
             }
         }
@@ -243,10 +248,10 @@ pub mod v2 {
 
     impl IntoResponse for AppError {
         fn into_response(self) -> Response {
-            match self.visibility {
+            match self.app_error_visibility {
                 AppErrorVisibility::UserFacing => ErrorResponse {
-                    status_code: self.http_status,
-                    error: self.json,
+                    status_code: self.status_code,
+                    error: self.value,
                 }
                 .into_response(),
                 AppErrorVisibility::Internal => ErrorResponse {
@@ -258,6 +263,18 @@ pub mod v2 {
                 }
                 .into_response(),
             }
+        }
+    }
+
+    impl From<uuid::Error> for AppError {
+        fn from(_: uuid::Error) -> Self {
+            (
+                Level::DEBUG,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                AppErrorVisibility::UserFacing,
+                json!({"message": "Hibás azonosító"}),
+            )
+                .into()
         }
     }
 }

@@ -22,23 +22,21 @@ import {
     createInventoryResponseSchema,
     deleteInventoryResponseSchema,
     inventoryErrorSchema,
-    inventoryResolvedListSchema,
-    inventoryResolvedResponseSchema,
-    inventoryResolvedSchema,
+    inventoryFullListSchema,
+    inventoryFullResponseSchema,
+    inventoryFullSchema,
     inventoryResponseSchema,
     inventorySchema,
-    paginatedInventoryResolvedListResponseSchema,
+    paginatedInventoryFullListResponseSchema,
     updateInventoryResponseSchema,
 } from "./schemas";
 
 export const isInventoryError = schemaGuard(inventoryErrorSchema);
 export const isInventory = schemaGuard(inventorySchema);
-export const isInventoryResolved = schemaGuard(inventoryResolvedSchema);
-export const isInventoryResolvedList = schemaGuard(inventoryResolvedListSchema);
+export const isInventoryFull = schemaGuard(inventoryFullSchema);
+export const isInventoryFullList = schemaGuard(inventoryFullListSchema);
 export const isInventoryResponse = schemaGuard(inventoryResponseSchema);
-export const isInventoryResolvedResponse = schemaGuard(
-    inventoryResolvedResponseSchema,
-);
+export const isInventoryFullResponse = schemaGuard(inventoryFullResponseSchema);
 export const isCreateInventoryResponse = schemaGuard(
     createInventoryResponseSchema,
 );
@@ -48,6 +46,6 @@ export const isUpdateInventoryResponse = schemaGuard(
 export const isDeleteInventoryResponse = schemaGuard(
     deleteInventoryResponseSchema,
 );
-export const isPaginatedInventoryResolvedListResponse = schemaGuard(
-    paginatedInventoryResolvedListResponseSchema,
+export const isPaginatedInventoryFullListResponse = schemaGuard(
+    paginatedInventoryFullListResponseSchema,
 );

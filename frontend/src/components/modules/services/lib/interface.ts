@@ -22,28 +22,26 @@ import type {
     serviceUserInputSchema,
     serviceErrorSchema,
     serviceSchema,
-    serviceResolvedSchema,
-    serviceResolvedListSchema,
+    serviceFullSchema,
+    serviceFullListSchema,
     serviceResponseSchema,
     createServiceResponseSchema,
     updateServiceResponseSchema,
     deleteServiceResponseSchema,
-    serviceResolvedResponseSchema,
-    paginatedServiceResolvedListResponseSchema,
+    serviceFullResponseSchema,
+    paginatedServiceFullListResponseSchema,
 } from "./schemas";
 
 export type ServiceUserInput = z.infer<typeof serviceUserInputSchema>;
 export type ServiceError = z.infer<typeof serviceErrorSchema>;
 export type Service = z.infer<typeof serviceSchema>;
-export type ServiceResolved = z.infer<typeof serviceResolvedSchema>;
-export type ServiceResolvedList = z.infer<typeof serviceResolvedListSchema>;
+export type ServiceFull = z.infer<typeof serviceFullSchema>;
+export type ServiceFullList = z.infer<typeof serviceFullListSchema>;
 export type CreateServiceResponse = z.infer<typeof createServiceResponseSchema>;
 export type UpdateServiceResponse = z.infer<typeof updateServiceResponseSchema>;
 export type DeleteServiceResponse = z.infer<typeof deleteServiceResponseSchema>;
 export type ServiceResponse = z.infer<typeof serviceResponseSchema>;
-export type ServiceResolvedResponse = z.infer<
-    typeof serviceResolvedResponseSchema
->;
-export type PaginatedServiceResolvedListResponse = z.infer<
-    typeof paginatedServiceResolvedListResponseSchema
+export type ServiceFullResponse = z.infer<typeof serviceFullResponseSchema>;
+export type PaginatedServiceFullListResponse = z.infer<
+    typeof paginatedServiceFullListResponseSchema
 >;

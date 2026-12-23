@@ -20,7 +20,7 @@
 import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/tasks/lib/slice.ts";
+import { get_full } from "@/components/modules/tasks/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -35,18 +35,19 @@ import {
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
 import { formatDateLocal } from "@/lib/utils.ts";
-import type { TaskResolved } from "@/components/modules/tasks/lib/interface.ts";
+import type { TaskFull } from "@/components/modules/tasks/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { Link } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "@/components/modules/tasks/Status";
 import Priority from "@/components/modules/tasks/Priority";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function View() {
-    const [data, setData] = React.useState<TaskResolved | null>(null);
+    const [data, setData] = React.useState<TaskFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -54,7 +55,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then(async (result) => {
                     handleApiResult(result, {
@@ -87,9 +88,9 @@ export default function View() {
                                         <TableCell>Munkalap</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/munkalap/reszletek/${data.worksheet_id}`}
+                                                to={`/munkalap/reszletek/${data.worksheet.id}`}
                                             >
-                                                {data.worksheet}{" "}
+                                                {data.worksheet.display_id}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -101,9 +102,9 @@ export default function View() {
                                         <TableCell>Szolgáltatás</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/szolgaltatas/reszletek/${data.service_id}`}
+                                                to={`/szolgaltatas/reszletek/${data.service.id}`}
                                             >
-                                                {data.service}{" "}
+                                                {data.service.name}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -121,7 +122,7 @@ export default function View() {
                                         <TableCell>Pénznem</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
-                                                {data.currency_code}
+                                                {data.currency.code}
                                             </Badge>
                                         </TableCell>
                                     </TableRow>
@@ -141,9 +142,9 @@ export default function View() {
                                         <TableCell>Adó</TableCell>
                                         <TableCell>
                                             <NavLink
-                                                to={`/ado/reszletek/${data.tax_id}`}
+                                                to={`/ado/reszletek/${data.tax.id}`}
                                             >
-                                                {data.tax}{" "}
+                                                {data.tax.description}{" "}
                                                 <Link
                                                     size={15}
                                                     className="inline"
@@ -182,8 +183,10 @@ export default function View() {
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
                                         <TableCell>
-                                            {data.created_by} (
-                                            {data.created_by_id})
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}{" "}
+                                            ({data.created_by.id})
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>

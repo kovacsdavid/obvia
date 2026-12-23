@@ -76,7 +76,7 @@ impl Display for InventoryReservationUserInputError {
 
 impl From<InventoryReservationUserInputError> for AppError {
     fn from(value: InventoryReservationUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -85,6 +85,7 @@ impl From<InventoryReservationUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

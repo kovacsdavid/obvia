@@ -45,7 +45,7 @@ import {
 import { Button, FieldErrorV2 } from "@/components/ui";
 import { MessageCircle, Newspaper, MoreHorizontal, Trash } from "lucide-react";
 import {
-    type ActivityFeedResolvedEntry,
+    type ActivityFeedFullEntry,
     type CommentError,
 } from "@/components/modules/activity_feed/lib/interface";
 import { useAppDispatch } from "@/store/hooks.ts";
@@ -58,6 +58,7 @@ import { useDataDisplayCommon } from "@/hooks/use_data_display_common.ts";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { formatDateLocal } from "@/lib/utils.ts";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 
 interface ActivityProps {
     resourceId: string;
@@ -69,7 +70,7 @@ export default function ActivityFeed({
     resourceType,
 }: ActivityProps) {
     const [activityFeed, setActivityFeed] = React.useState<
-        ActivityFeedResolvedEntry[]
+        ActivityFeedFullEntry[]
     >([]);
     const [newComment, setNewComment] = React.useState("");
     const [errors, setErrors] = React.useState<CommentError | null>(null);
@@ -134,7 +135,7 @@ export default function ActivityFeed({
 
     return (
         <>
-            <Card className={"max-w-5xl mx-auto mt-5"}>
+            <Card className={"mt-5"}>
                 <CardHeader>
                     <CardTitle>Tevékenység</CardTitle>
                 </CardHeader>
@@ -154,7 +155,9 @@ export default function ActivityFeed({
                                             </ItemMedia>
                                             <ItemContent>
                                                 <ItemTitle>
-                                                    {item.created_by}
+                                                    {getUserDisplayName(
+                                                        item.created_by,
+                                                    )}
                                                 </ItemTitle>
                                                 <ItemDescriptionLong className="mb-3">
                                                     {formatDateLocal(

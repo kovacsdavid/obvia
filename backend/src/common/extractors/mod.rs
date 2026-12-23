@@ -18,9 +18,11 @@
  */
 
 pub(crate) mod client_context;
+mod service;
 pub(crate) mod user_input;
 pub(crate) mod valid_json;
 
 pub(crate) use client_context::ClientContext;
+pub use service::{AuthenticatedService, PublicService};
 pub(crate) use user_input::UserInput;
 pub(crate) use valid_json::ValidJson;

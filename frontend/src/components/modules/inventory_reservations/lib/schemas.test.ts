@@ -21,13 +21,14 @@ import { describe, expect, it } from "vitest";
 import {
     inventoryReservationErrorSchema,
     inventoryReservationResponseSchema,
-    paginatedInventoryReservationResolvedListResponseSchema,
+    paginatedInventoryReservationFullListResponseSchema,
 } from "./schemas";
 import {
     isInventoryReservation,
-    isInventoryReservationResolved,
+    isInventoryReservationFull,
     isDeleteInventoryReservationResponse,
 } from "./guards";
+import { apiInventoryReservationFull } from "@/test/fixtures/api";
 
 const reservation = {
     id: "reservation",
@@ -41,7 +42,7 @@ const reservation = {
     created_at: "date",
     updated_at: "date",
 };
-const resolved = { ...reservation, created_by: "User" };
+const full = apiInventoryReservationFull;
 
 describe("inventory reservation schemas", () => {
     it("requires all nullable validation fields and accepts extra fields", () => {
@@ -77,8 +78,8 @@ describe("inventory reservation schemas", () => {
         expect(
             isInventoryReservation({ ...reservation, reserved_until: 3 }),
         ).toBe(false);
-        expect(isInventoryReservationResolved(resolved)).toBe(true);
-        expect(isInventoryReservationResolved(reservation)).toBe(false);
+        expect(isInventoryReservationFull(full)).toBe(true);
+        expect(isInventoryReservationFull(reservation)).toBe(false);
         expect(
             inventoryReservationResponseSchema.safeParse({
                 data: reservation,
@@ -104,24 +105,24 @@ describe("inventory reservation schemas", () => {
                 .success,
         ).toBe(false);
         expect(
-            paginatedInventoryReservationResolvedListResponseSchema.safeParse({
+            paginatedInventoryReservationFullListResponseSchema.safeParse({
                 data: [],
             }).success,
         ).toBe(false);
         expect(
-            paginatedInventoryReservationResolvedListResponseSchema.safeParse({
+            paginatedInventoryReservationFullListResponseSchema.safeParse({
                 meta: { page: 1, limit: 25, total: 0 },
                 data: [],
             }).success,
         ).toBe(true);
         expect(
-            paginatedInventoryReservationResolvedListResponseSchema.safeParse({
+            paginatedInventoryReservationFullListResponseSchema.safeParse({
                 meta: { page: 1, limit: 25, total: 1 },
-                data: [resolved],
+                data: [full],
             }).success,
         ).toBe(true);
         expect(
-            paginatedInventoryReservationResolvedListResponseSchema.safeParse({
+            paginatedInventoryReservationFullListResponseSchema.safeParse({
                 meta: { page: 1, limit: 25, total: 1 },
                 data: [reservation],
             }).success,

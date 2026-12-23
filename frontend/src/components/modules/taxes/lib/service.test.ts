@@ -19,6 +19,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./service";
+import { apiTaxFull } from "@/test/fixtures/api";
 import type { TaxUserInput } from "./interface";
 
 const input: TaxUserInput = {
@@ -89,9 +90,9 @@ describe("tax API", () => {
             "GET",
         ],
         [
-            "resolved",
-            (signal: AbortSignal) => api.get_resolved("tax-1", "token", signal),
-            "/api/taxes/get_resolved?uuid=tax-1",
+            "full",
+            (signal: AbortSignal) => api.get_full("tax-1", "token", signal),
+            "/api/taxes/get_full?uuid=tax-1",
             "GET",
         ],
         [
@@ -204,27 +205,7 @@ describe("tax API", () => {
     });
 
     it("validates paginated responses and preserves 204 behavior", async () => {
-        const data = [
-            {
-                id: "tax-1",
-                rate: null,
-                description: "VAT",
-                country_code: "HU",
-                country: "Hungary",
-                tax_category: "AK",
-                is_rate_applicable: false,
-                legal_text: null,
-                reporting_code: null,
-                is_default: false,
-                status: "active",
-                created_by_id: "user-1",
-                created_by: "User",
-                created_at: "date",
-                updated_at: "date",
-                deleted_at: null,
-                extra: "retained",
-            },
-        ];
+        const data = [{ ...apiTaxFull, extra: "retained" }];
         const meta = { page: 1, limit: 10, total: 1 };
         fetchMock
             .mockResolvedValueOnce(

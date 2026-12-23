@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -24,31 +25,22 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+use crate::{
+    common::TEST_TIME,
+    tenant::{
+        customers::model::{CustomerFull, test_customer_full_builder},
+        users::model::{User, test_user_builder},
+    },
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Worksheet {
     pub id: Uuid,
     pub display_id: String,
     pub description: Option<String>,
     pub customer_id: Uuid,
-    pub project_id: Option<Uuid>,
     pub created_by_id: Uuid,
-    pub status: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub deleted_at: Option<DateTime<Utc>>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct WorksheetResolved {
-    pub id: Uuid,
-    pub display_id: String,
-    pub description: Option<String>,
-    pub customer_id: Uuid,
-    pub customer: String,
-    pub project_id: Option<Uuid>,
-    pub project: Option<String>,
-    pub created_by_id: Uuid,
-    pub created_by: String,
     pub status: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -59,33 +51,80 @@ pub struct WorksheetResolved {
     pub gross_work_cost: BigDecimal,
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::common::TEST_TIME;
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
+pub struct WorksheetFull {
+    pub id: Uuid,
+    pub display_id: String,
+    pub description: Option<String>,
+    pub customer: CustomerFull,
+    pub created_by: User,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub deleted_at: Option<DateTime<Utc>>,
+    pub net_material_cost: BigDecimal,
+    pub gross_material_cost: BigDecimal,
+    pub net_work_cost: BigDecimal,
+    pub gross_work_cost: BigDecimal,
+}
 
-    use super::*;
-
-    pub fn test_worksheet_resolved_builder() -> WorksheetResolvedBuilder {
-        let mut builder = WorksheetResolvedBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .display_id("KD-2026-1".to_string())
-            .description(Some("Test description".to_string()))
-            .customer_id(Uuid::now_v7())
-            .customer("Test Customer".to_string())
-            .project_id(None)
-            .project(None)
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
-            .status("open".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .net_material_cost("10".parse().unwrap())
-            .gross_material_cost("20".parse().unwrap())
-            .net_work_cost("30".parse().unwrap())
-            .gross_work_cost("40".parse().unwrap());
-
-        builder
+impl From<(Worksheet, CustomerFull, User)> for WorksheetFull {
+    fn from((worksheet, customer, created_by): (Worksheet, CustomerFull, User)) -> Self {
+        Self {
+            id: worksheet.id,
+            display_id: worksheet.display_id,
+            description: worksheet.description,
+            customer,
+            created_by,
+            status: worksheet.status,
+            created_at: worksheet.created_at,
+            updated_at: worksheet.updated_at,
+            deleted_at: worksheet.deleted_at,
+            net_material_cost: worksheet.net_material_cost,
+            gross_material_cost: worksheet.gross_material_cost,
+            net_work_cost: worksheet.net_work_cost,
+            gross_work_cost: worksheet.gross_work_cost,
+        }
     }
+}
+
+pub fn test_worksheet_builder() -> WorksheetBuilder {
+    let mut builder = WorksheetBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-2026-1".to_string())
+        .description(Some("Test description".to_string()))
+        .customer_id(Uuid::now_v7())
+        .created_by_id(Uuid::now_v7())
+        .status("open".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .net_material_cost("10".parse().unwrap())
+        .gross_material_cost("20".parse().unwrap())
+        .net_work_cost("30".parse().unwrap())
+        .gross_work_cost("40".parse().unwrap());
+
+    builder
+}
+
+pub fn test_worksheet_full_builder() -> WorksheetFullBuilder {
+    let mut builder = WorksheetFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .display_id("KD-2026-1".to_string())
+        .description(Some("Test description".to_string()))
+        .customer(test_customer_full_builder().build().unwrap())
+        .created_by(test_user_builder().build().unwrap())
+        .status("open".to_string())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .net_material_cost("10".parse().unwrap())
+        .gross_material_cost("20".parse().unwrap())
+        .net_work_cost("30".parse().unwrap())
+        .gross_work_cost("40".parse().unwrap());
+
+    builder
 }

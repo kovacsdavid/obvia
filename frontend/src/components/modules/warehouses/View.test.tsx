@@ -21,6 +21,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
 import View from "./View";
+import { apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), navigate: vi.fn() }));
 vi.mock("react-router", () => ({
@@ -33,11 +34,11 @@ vi.mock("@/components/modules/activity_feed/ActivityFeed", () => ({
     default: () => null,
 }));
 vi.mock("@/components/modules/warehouses/lib/slice.ts", () => ({
-    get_resolved: (payload: unknown) => ({ kind: "get_resolved", payload }),
+    get_full: (payload: unknown) => ({ kind: "get_full", payload }),
 }));
 afterEach(cleanup);
 
-it("loads the resolved warehouse and renders it", async () => {
+it("loads the full warehouse and renders it", async () => {
     mocks.dispatch.mockReturnValue({
         unwrap: async () => ({
             kind: "success",
@@ -48,7 +49,7 @@ it("loads the resolved warehouse and renders it", async () => {
                     contact_name: "Alice",
                     contact_phone: null,
                     status: "active",
-                    created_by: "Anna",
+                    created_by: apiUser,
                     created_at: "2026-01-01T00:00:00Z",
                     updated_at: "2026-01-01T00:00:00Z",
                     deleted_at: null,
@@ -60,7 +61,7 @@ it("loads the resolved warehouse and renders it", async () => {
     expect(await screen.findByText("Main warehouse")).toBeInTheDocument();
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(mocks.dispatch).toHaveBeenCalledWith({
-        kind: "get_resolved",
+        kind: "get_full",
         payload: { uuid: "warehouse-id" },
     });
 });

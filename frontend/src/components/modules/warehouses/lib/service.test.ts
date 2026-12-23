@@ -80,9 +80,9 @@ describe("warehouse API", () => {
             "GET",
         ],
         [
-            "resolved",
-            () => api.get_resolved("warehouse-1", "token", controller.signal),
-            "/api/warehouses/get_resolved?uuid=warehouse-1",
+            "full",
+            () => api.get_full("warehouse-1", "token", controller.signal),
+            "/api/warehouses/get_full?uuid=warehouse-1",
             "GET",
         ],
         [

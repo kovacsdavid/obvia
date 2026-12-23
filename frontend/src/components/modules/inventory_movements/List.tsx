@@ -25,7 +25,7 @@ import {
     list,
     print,
 } from "@/components/modules/inventory_movements/lib/slice.ts";
-import type { InventoryMovementResolvedList } from "@/components/modules/inventory_movements/lib/interface.ts";
+import type { InventoryMovementFullList } from "@/components/modules/inventory_movements/lib/interface.ts";
 import {
     Card,
     CardContent,
@@ -65,12 +65,13 @@ import {
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import type { GetQuery } from "@/lib/get_query";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import MovementType from "@/components/modules/inventory_movements/MovementType";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function InventoryMovementsList() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<InventoryMovementResolvedList>([]);
+    const [data, setData] = React.useState<InventoryMovementFullList>([]);
     const params = useParams();
     const routeInventoryId = React.useMemo(
         () => params["inventoryId"] ?? "",
@@ -301,9 +302,9 @@ export default function InventoryMovementsList() {
                                     </TableCell>
                                     <TableCell>
                                         <NavLink
-                                            to={`/ado/reszletek/${item.tax_id}`}
+                                            to={`/ado/reszletek/${item.tax.id}`}
                                         >
-                                            {item.tax}{" "}
+                                            {item.tax.description}{" "}
                                             <LinkIcon
                                                 size={15}
                                                 className="inline"
@@ -317,7 +318,9 @@ export default function InventoryMovementsList() {
                                             claims?.tz,
                                         )}
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

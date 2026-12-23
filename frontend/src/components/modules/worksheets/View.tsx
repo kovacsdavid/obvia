@@ -262,9 +262,7 @@ export default function View() {
                         </CardContent>
                     </Card>
                     <div className="mt-5">
-                        <TaskList
-                            worksheetId={data.id}
-                        />
+                        <TaskList worksheetId={data.id} />
                     </div>
                     <ActivityFeed
                         resourceId={data.id}

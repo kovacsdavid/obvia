@@ -167,14 +167,12 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (
-                    typeof onSuccess === "function"
-                ) {
+                if (typeof onSuccess === "function") {
                     onSuccess(data);
                 } else if (typeof worksheetId !== "undefined") {
                     navigate(`/munkalap/reszletek/${worksheetId}`);
                 } else {
-                    navigate(`/feladat/reszletek/${data.id}`)
+                    navigate(`/feladat/reszletek/${data.id}`);
                 }
             },
             onFieldErrors: setErrors,

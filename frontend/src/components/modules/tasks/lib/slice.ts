@@ -68,11 +68,14 @@ export const create = createAsyncThunk<
 
 export const list = createAsyncThunk<
     ApiResult<PaginatedTaskFullListResponse>,
-    { worksheetId: string | undefined, query: string | null; silent?: boolean },
+    { worksheetId: string | undefined; query: string | null; silent?: boolean },
     { state: RootState }
 >(
     "tasks/list",
-    async ({ worksheetId, query, silent = false }, { getState, dispatch, signal }) => {
+    async (
+        { worksheetId, query, silent = false },
+        { getState, dispatch, signal },
+    ) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
             return { kind: "aborted" };

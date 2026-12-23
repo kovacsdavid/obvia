@@ -82,7 +82,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 interface ListProps {
-    worksheetId?: string
+    worksheetId?: string;
 }
 
 export default function List({ worksheetId }: ListProps) {
@@ -107,7 +107,9 @@ export default function List({ worksheetId }: ListProps) {
     } = useDataDisplayCommon();
 
     const refresh = useCallback(async () => {
-        const result = await dispatch(list({ worksheetId, query: rawQuery })).unwrap();
+        const result = await dispatch(
+            list({ worksheetId, query: rawQuery }),
+        ).unwrap();
 
         handleApiResult(result, {
             onSuccess: ({ meta, data }) => {
@@ -226,7 +228,9 @@ export default function List({ worksheetId }: ListProps) {
                             asChild
                         >
                             {worksheetId ? (
-                                <Link to={`/munkalap/${worksheetId}/feladat/letrehozas`}>
+                                <Link
+                                    to={`/munkalap/${worksheetId}/feladat/letrehozas`}
+                                >
                                     Új <Plus color="green" />
                                 </Link>
                             ) : (
@@ -423,10 +427,10 @@ export default function List({ worksheetId }: ListProps) {
                                     <TableCell>
                                         {item.due_date
                                             ? formatDateLocal(
-                                                item.due_date,
-                                                claims?.loc,
-                                                claims?.tz,
-                                            )
+                                                  item.due_date,
+                                                  claims?.loc,
+                                                  claims?.tz,
+                                              )
                                             : "N/A"}
                                     </TableCell>
                                     <TableCell>

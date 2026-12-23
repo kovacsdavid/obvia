@@ -218,11 +218,32 @@ pub async fn select_list<A: AppStateInterface>(
 #[utoipa::path(
     get, path = "/api/tasks/list", tag = "Tasks",
     summary = "List tasks",
-    params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
+    params(
+        (
+            "worksheet_id" = Option<Uuid>,
+            Query,
+            description = "Optional filter by worksheet_id"
+        ),
+        (
+            "q" = Option<String>,
+            Query,
+            description = "Optional filtering, ordering, and paging expression"
+        )
+    ),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of tasks", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::tasks::model::TaskFull>>),
-        (status = 401, description = "Authentication required")
+        (
+            status = 200,
+            description = "Page of tasks",
+            body = crate::common::dto::SuccessResponse<
+                crate::common::dto::PaginatorMeta,
+                Vec<crate::tenant::tasks::model::TaskFull>
+            >
+        ),
+        (
+            status = 401,
+            description = "Authentication required"
+        )
     )
 )]
 #[instrument(name = "obvia::tenant::tasks::handler::list", skip(service))]

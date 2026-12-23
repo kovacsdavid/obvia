@@ -42,7 +42,7 @@ import {
 } from "@/lib/utils.ts";
 import type { WorksheetFull } from "@/components/modules/worksheets/lib/interface.ts";
 import { useNavigate } from "react-router";
-import { Pencil, Plus, Printer, Trash } from "lucide-react";
+import { Pencil, Printer, Trash } from "lucide-react";
 import { Link as LinkIcon } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
@@ -54,6 +54,8 @@ import {
     print,
     deleteItem,
 } from "@/components/modules/worksheets/lib/slice.ts";
+import TaskList from "@/components/modules/tasks/List";
+import InventoryMovementsList from "@/components/modules/inventory_movements/List";
 
 export default function View() {
     const [data, setData] = React.useState<WorksheetFull | null>(null);
@@ -123,7 +125,7 @@ export default function View() {
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card>
                         <CardHeader>
                             <CardTitle>Munkalap</CardTitle>
                         </CardHeader>
@@ -247,22 +249,6 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <ButtonGroup className="mt-8 mx-auto">
-                                <Button asChild>
-                                    <Link
-                                        to={`/munkalap/${data.id}/feladat/letrehozas`}
-                                    >
-                                        <Plus /> Feladat
-                                    </Link>
-                                </Button>
-                                <Button asChild>
-                                    <Link
-                                        to={`/munkalap/${data.id}/raktarkeszlet-mozgas/letrehozas`}
-                                    >
-                                        <Plus /> Anyag
-                                    </Link>
-                                </Button>
-                            </ButtonGroup>
                             <div className="mt-8">
                                 <Button
                                     className="mr-3"
@@ -275,6 +261,11 @@ export default function View() {
                             </div>
                         </CardContent>
                     </Card>
+                    <div className="mt-5">
+                        <TaskList
+                            worksheetId={data.id}
+                        />
+                    </div>
                     <ActivityFeed
                         resourceId={data.id}
                         resourceType="worksheets"

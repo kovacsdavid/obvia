@@ -265,4 +265,16 @@ pub mod v2 {
             }
         }
     }
+
+    impl From<uuid::Error> for AppError {
+        fn from(_: uuid::Error) -> Self {
+            (
+                Level::DEBUG,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                AppErrorVisibility::UserFacing,
+                json!({"message": "Hibás azonosító"}),
+            )
+                .into()
+        }
+    }
 }

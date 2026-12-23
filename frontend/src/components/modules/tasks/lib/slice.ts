@@ -68,11 +68,11 @@ export const create = createAsyncThunk<
 
 export const list = createAsyncThunk<
     ApiResult<PaginatedTaskFullListResponse>,
-    { query: string | null; silent?: boolean },
+    { worksheetId: string | undefined, query: string | null; silent?: boolean },
     { state: RootState }
 >(
     "tasks/list",
-    async ({ query, silent = false }, { getState, dispatch, signal }) => {
+    async ({ worksheetId, query, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
             return { kind: "aborted" };
@@ -80,7 +80,7 @@ export const list = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await tasksApi.list(query, token, signal);
+        const result = await tasksApi.list(worksheetId, query, token, signal);
         if (!silent) notifyApiError(result);
         return result;
     },

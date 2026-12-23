@@ -236,7 +236,7 @@ const ROUTE_CONFIGS: RouteConfig[] = [
     },
 
     {
-        path: "/munkalap/:referenceId/feladat/letrehozas",
+        path: "/munkalap/:worksheetId/feladat/letrehozas",
         element: () => <TasksEdit />,
         isPrivate: true,
     },

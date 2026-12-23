@@ -62,6 +62,6 @@ where
             .get::<Claims>()
             .cloned()
             .map(AuthenticatedUser)
-            .ok_or(ClaimsError::MissingClaims.into())
+            .ok_or_else(|| ClaimsError::MissingClaims.into())
     }
 }

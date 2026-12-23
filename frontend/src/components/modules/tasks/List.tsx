@@ -81,7 +81,11 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
-export default function List() {
+interface ListProps {
+    worksheetId?: string
+}
+
+export default function List({ worksheetId }: ListProps) {
     const dispatch = useAppDispatch();
     const [data, setData] = React.useState<TaskFullList>([]);
     const { claims } = useAuth();
@@ -103,7 +107,7 @@ export default function List() {
     } = useDataDisplayCommon();
 
     const refresh = useCallback(async () => {
-        const result = await dispatch(list({ query: rawQuery })).unwrap();
+        const result = await dispatch(list({ worksheetId, query: rawQuery })).unwrap();
 
         handleApiResult(result, {
             onSuccess: ({ meta, data }) => {
@@ -221,9 +225,15 @@ export default function List() {
                             variant="outline"
                             asChild
                         >
-                            <Link to={"/feladat/letrehozas"}>
-                                Új <Plus color="green" />
-                            </Link>
+                            {worksheetId ? (
+                                <Link to={`/munkalap/${worksheetId}/feladat/letrehozas`}>
+                                    Új <Plus color="green" />
+                                </Link>
+                            ) : (
+                                <Link to={"/feladat/letrehozas"}>
+                                    Új <Plus color="green" />
+                                </Link>
+                            )}
                         </Button>
                     </ButtonGroup>
                     <Table>
@@ -413,10 +423,10 @@ export default function List() {
                                     <TableCell>
                                         {item.due_date
                                             ? formatDateLocal(
-                                                  item.due_date,
-                                                  claims?.loc,
-                                                  claims?.tz,
-                                              )
+                                                item.due_date,
+                                                claims?.loc,
+                                                claims?.tz,
+                                            )
                                             : "N/A"}
                                     </TableCell>
                                     <TableCell>

@@ -59,14 +59,25 @@ export async function create(
 }
 
 export async function list(
+    worksheetId: string | undefined,
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
 ): Promise<ApiResult<PaginatedTaskFullListResponse>> {
-    const uri =
-        query === null ? `/api/tasks/list` : `/api/tasks/list?q=${query}`;
-
-    return apiRequest(uri, {
+    const uri = () => {
+        const withQuery = query !== null;
+        const withWorksheetId = typeof worksheetId !== "undefined";
+        if (withQuery && withWorksheetId) {
+            return `/api/tasks/list?worksheet_id=${worksheetId ?? ""}&q=${query}`;
+        } else if (withQuery) {
+            return `/api/tasks/list?q=${query}`;
+        } else if (withWorksheetId) {
+            return `/api/tasks/list?worksheet_id=${worksheetId ?? ""}`;
+        } else {
+            return "/api/tasks/list";
+        }
+    };
+    return apiRequest(uri(), {
         method: "GET",
         token,
         signal,

@@ -362,14 +362,21 @@ pub async fn get_vec(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<Worksheet>> {
-    Ok(sqlx::query_as::<_, Worksheet>(
+    Ok(sqlx::query_as::<_, Worksheet>(AssertSqlSafe(format!(
         r#"
-            SELECT *
+            {MC_WC_CTE}
+            SELECT *,
+            COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+            COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+            COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+            COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
             FROM worksheets
+            LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+            LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
             WHERE worksheets.deleted_at IS NULL
                 AND worksheets.id = ANY($1)
         "#,
-    )
+    )))
     .bind(ids)
     .fetch_all(conn)
     .await?)
@@ -379,13 +386,20 @@ pub async fn get_vec_archive(
     conn: &mut sqlx::PgConnection,
     ids: &[Uuid],
 ) -> RepositoryResult<Vec<Worksheet>> {
-    Ok(sqlx::query_as::<_, Worksheet>(
+    Ok(sqlx::query_as::<_, Worksheet>(AssertSqlSafe(format!(
         r#"
-            SELECT *
+            {MC_WC_CTE}
+            SELECT *,
+            COALESCE(mc.net_material_cost, 0)          as net_material_cost,
+            COALESCE(mc.gross_material_cost, 0)        as gross_material_cost,
+            COALESCE(wc.net_work_cost, 0)              as net_work_cost,
+            COALESCE(wc.gross_work_cost, 0)            as gross_work_cost
             FROM worksheets
+            LEFT JOIN material_costs mc ON mc.worksheet_id = worksheets.id
+            LEFT JOIN work_costs wc ON wc.worksheet_id = worksheets.id
             WHERE worksheets.id = ANY($1)
         "#,
-    )
+    )))
     .bind(ids)
     .fetch_all(conn)
     .await?)

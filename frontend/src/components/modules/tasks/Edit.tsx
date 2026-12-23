@@ -72,9 +72,9 @@ export default function Edit({
     onSuccess = undefined,
 }: EditProps) {
     const params = useParams();
-    const referenceId = React.useMemo(() => params["referenceId"], [params]);
+    const worksheetId = React.useMemo(() => params["worksheetId"], [params]);
     const [form, setForm] = React.useState<TaskFormState>({
-        worksheet_id: referenceId ?? "",
+        worksheet_id: worksheetId ?? "",
         service_id: "",
         currency_code: "HUF",
         tax_id: "",
@@ -168,12 +168,13 @@ export default function Edit({
                     title: "A mentés sikeresen megtörtént!",
                 });
                 if (
-                    typeof onSuccess === "function" &&
-                    typeof data !== "undefined"
+                    typeof onSuccess === "function"
                 ) {
                     onSuccess(data);
+                } else if (typeof worksheetId !== "undefined") {
+                    navigate(`/munkalap/reszletek/${worksheetId}`);
                 } else {
-                    navigate("/feladat/lista");
+                    navigate(`/feladat/reszletek/${data.id}`)
                 }
             },
             onFieldErrors: setErrors,
@@ -361,7 +362,7 @@ export default function Edit({
                             {`Feladat ${id ? "módosítás" : "létrehozás"}`}
                         </FieldLegend>
                         <FieldGroup>
-                            {typeof referenceId !== "string" ? (
+                            {typeof worksheetId !== "string" ? (
                                 <Field
                                     data-invalid={isInvalidField(
                                         "worksheet_id",

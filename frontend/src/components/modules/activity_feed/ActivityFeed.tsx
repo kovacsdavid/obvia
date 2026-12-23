@@ -135,7 +135,7 @@ export default function ActivityFeed({
 
     return (
         <>
-            <Card className={"max-w-5xl mx-auto mt-5"}>
+            <Card className={"mt-5"}>
                 <CardHeader>
                     <CardTitle>Tevékenység</CardTitle>
                 </CardHeader>

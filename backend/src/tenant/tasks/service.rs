@@ -161,6 +161,7 @@ pub trait TaskService {
     fn delete(&self, payload: Uuid) -> impl Future<Output = TasksServiceResult<()>> + Send;
     fn get_paged(
         &self,
+        worksheet_id: Option<Uuid>,
         get_query: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
     ) -> impl Future<Output = TasksServiceResult<(PaginatorMeta, Vec<TaskFull>)>> + Send;
     fn print(&self, payload: Uuid) -> impl Future<Output = TasksServiceResult<Vec<u8>>> + Send;
@@ -245,12 +246,13 @@ where
     }
     async fn get_paged(
         &self,
+        worksheet_id: Option<Uuid>,
         get_query: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
     ) -> TasksServiceResult<(PaginatorMeta, Vec<TaskFull>)> {
         Ok(self
             .app_state()
             .tasks_repo(self.active_tenant()?)?
-            .get_paged(get_query)
+            .get_paged(worksheet_id, get_query)
             .await?)
     }
 

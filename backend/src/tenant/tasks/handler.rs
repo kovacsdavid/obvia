@@ -21,7 +21,7 @@ use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam};
 use crate::common::extractors::{AuthenticatedService, ClientContext, UserInput};
 use crate::common::handler::{HandlerResult, MapToAppError};
-use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
+use crate::common::query_parser::ResourceQuery;
 use crate::tenant::tasks::dto::user_input::{TaskUserInput, TaskUserInputHelper};
 use crate::tenant::tasks::service::TaskService;
 use crate::tenant::tasks::types::task::{TaskFilterBy, TaskOrderBy};
@@ -31,6 +31,7 @@ use axum::response::IntoResponse;
 use std::collections::HashMap;
 use std::str::FromStr;
 use tracing::instrument;
+use uuid::Uuid;
 
 #[utoipa::path(
     get, path = "/api/tasks/get_full", tag = "Tasks",
@@ -228,12 +229,23 @@ pub async fn select_list<A: AppStateInterface>(
 pub async fn list<A: AppStateInterface>(
     AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
-    Query(payload): Query<CommonRawQuery>,
+    Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let resource_query = (ResourceQuery::<TaskOrderBy, TaskFilterBy>::from_str(payload.q()))
-        .map_to_app_error(service.app_state())
-        .await?;
-    let (meta, data) = (service.get_paged(&resource_query).await)
+    let resource_query = (ResourceQuery::<TaskOrderBy, TaskFilterBy>::from_str(
+        payload.get("q").map_or("", |v| v.as_str()),
+    ))
+    .map_to_app_error(service.app_state())
+    .await?;
+    let worksheet_id = match payload.get("worksheet_id") {
+        Some(worksheet_id) => Some(
+            worksheet_id
+                .parse::<Uuid>()
+                .map_to_app_error(service.app_state())
+                .await?,
+        ),
+        None => None,
+    };
+    let (meta, data) = (service.get_paged(worksheet_id, &resource_query).await)
         .map_to_app_error(service.app_state())
         .await?;
     Ok((SuccessResponseBuilder::new()
@@ -801,6 +813,7 @@ mod tests {
     async fn test_list_success() {
         let active_tenant_id = Uuid::now_v7();
         let task_id = Uuid::now_v7();
+        let worksheet_id = Uuid::now_v7();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
@@ -811,12 +824,15 @@ mod tests {
         let mut repo = MockTasksRepository::new();
         repo.expect_get_paged()
             .times(1)
-            .with(eq(""
-                .parse::<ResourceQuery<TaskOrderBy, TaskFilterBy>>()
-                .unwrap()))
+            .with(
+                eq(Some(worksheet_id)),
+                eq(""
+                    .parse::<ResourceQuery<TaskOrderBy, TaskFilterBy>>()
+                    .unwrap()),
+            )
             .returning({
                 let task_full = task_full.clone();
-                move |_| Ok((paginator_meta, vec![task_full.clone()]))
+                move |_, _| Ok((paginator_meta, vec![task_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -841,7 +857,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri("/api/tasks/list")
+            .uri(format!("/api/tasks/list?worksheet_id={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -865,6 +881,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_list_unauthorized_expired() {
+        let worksheet_id = Uuid::now_v7();
         let mut app_state = MockAppState::new();
         let test_config = test_app_config_builder().build().unwrap();
         app_state
@@ -878,7 +895,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri("/api/tasks/list")
+            .uri(format!("/api/tasks/list?worksheet_id={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -903,6 +920,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_list_unauthorized_invalid_signature() {
+        let worksheet_id = Uuid::now_v7();
         let mut app_state = MockAppState::new();
         let test_config = test_app_config_builder().build().unwrap();
         app_state
@@ -916,7 +934,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri("/api/tasks/list")
+            .uri(format!("/api/tasks/list?worksheet_id={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -941,11 +959,12 @@ mod tests {
 
     #[tokio::test]
     async fn test_list_unauthorized_missing() {
+        let worksheet_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri("/api/tasks/list")
+            .uri(format!("/api/tasks/list?worksheet_id={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -965,15 +984,19 @@ mod tests {
     }
     #[tokio::test]
     async fn test_list_not_found() {
+        let worksheet_id = Uuid::now_v7();
         let active_tenant_id = Uuid::now_v7();
 
         let mut repo = MockTasksRepository::new();
         repo.expect_get_paged()
             .times(1)
-            .with(eq(""
-                .parse::<ResourceQuery<TaskOrderBy, TaskFilterBy>>()
-                .unwrap()))
-            .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
+            .with(
+                eq(Some(worksheet_id)),
+                eq(""
+                    .parse::<ResourceQuery<TaskOrderBy, TaskFilterBy>>()
+                    .unwrap()),
+            )
+            .returning(|_, _| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -997,7 +1020,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri("/api/tasks/list")
+            .uri(format!("/api/tasks/list?worksheet_id={worksheet_id}"))
             .body("".to_string())
             .unwrap();
 

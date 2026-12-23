@@ -21,7 +21,7 @@ use std::collections::HashMap;
 
 use crate::common::dto::PaginatorMeta;
 use crate::common::error::{RepositoryError, RepositoryResult};
-use crate::common::query_parser::ResourceQuery;
+use crate::common::query_parser::{Filtering, Ordering, ResourceQuery};
 use crate::tenant::currencies::model::Currency;
 use crate::tenant::currencies::repository as currencies_repository;
 use crate::tenant::services::model::ServiceFull;
@@ -39,6 +39,7 @@ use async_trait::async_trait;
 #[cfg(test)]
 use mockall::automock;
 use sqlx::{AssertSqlSafe, PgPool};
+use tracing::debug;
 use uuid::Uuid;
 
 #[cfg_attr(test, automock)]
@@ -50,6 +51,7 @@ pub trait TasksRepository: Send + Sync {
     -> RepositoryResult<Vec<TaskFull>>;
     async fn get_paged(
         &self,
+        worksheet_id: Option<Uuid>,
         query_params: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
     ) -> RepositoryResult<(PaginatorMeta, Vec<TaskFull>)>;
     async fn insert(&self, task_user_input: &TaskUserInput, sub: Uuid) -> RepositoryResult<Task>;
@@ -76,57 +78,86 @@ impl TasksRepository for PgPool {
     }
     async fn get_paged(
         &self,
+        worksheet_id: Option<Uuid>,
         query_params: &ResourceQuery<TaskOrderBy, TaskFilterBy>,
     ) -> RepositoryResult<(PaginatorMeta, Vec<TaskFull>)> {
         let mut conn = self.acquire().await?;
-        let total: (i64,) = match (
-            query_params.filtering().filter_by(), // Security: ValueObject
-            query_params.filtering().value_unchecked(), // Security: bind
-        ) {
-            (Some(filter_by), Some(value_unchecked)) => {
-                let filter_by = match filter_by {
-                    "name" => "services.name",
-                    _ => return Err(RepositoryError::InvalidInput("filter_by".to_string())),
-                };
-                sqlx::query_as(AssertSqlSafe(format!(
-                    r#"SELECT COUNT(*) FROM tasks
-                        LEFT JOIN services ON tasks.service_id = services.id
-                        WHERE tasks.deleted_at IS NULL
-                            AND ($1::TEXT IS NULL OR {filter_by}::TEXT ILIKE '%' || $1 || '%')"#
-                )))
-                .bind(value_unchecked)
-                .fetch_one(&mut *conn)
-                .await?
-            }
-            (_, _) => {
-                sqlx::query_as("SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL")
-                    .fetch_one(&mut *conn)
-                    .await?
-            }
-        };
-
-        let order_by_clause = match (
-            query_params.ordering().order_by(), // Security: ValueObject
-            query_params.ordering().order(),    // Security: enum
-        ) {
-            (Some(order_by), Some(order)) => format!("ORDER BY tasks.{order_by} {order}"),
-            (_, _) => "ORDER BY tasks.updated_at DESC".to_string(),
-        };
-
+        let total: i64 = total(&mut conn, worksheet_id, query_params.filtering()).await?;
+        let order_by_clause = order_by_clause(query_params.ordering());
         let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
+        let offset = i32::try_from(query_params.paging().offset().unwrap_or(0))?;
 
+        debug!("worksheet_id before call: {:?}", worksheet_id);
         let tasks = match (
+            worksheet_id,
             query_params.filtering().filter_by(), // Security: ValueObject
             query_params.filtering().value_unchecked(), // Security: bind
         ) {
-            (Some(filter_by), Some(value_unchecked)) => {
+            (Some(worksheet_id), Some(filter_by), Some(value_unchecked)) => {
                 let filter_by = match filter_by {
                     "name" => "services.name",
                     _ => return Err(RepositoryError::InvalidInput("filter_by".to_string())),
                 };
                 let sql = format!(
                     r#"
-                    SELECT *
+                    SELECT
+                        tasks.id,
+                        tasks.worksheet_id,
+                        tasks.service_id,
+                        tasks.currency_code,
+                        tasks.quantity,
+                        tasks.price,
+                        tasks.tax_id,
+                        tasks.created_by_id,
+                        tasks.status,
+                        tasks.priority,
+                        tasks.due_date,
+                        tasks.created_at,
+                        tasks.updated_at,
+                        tasks.deleted_at,
+                        tasks.description
+                    FROM tasks
+                    LEFT JOIN services ON tasks.service_id = services.id
+                    WHERE tasks.deleted_at IS NULL
+                        AND tasks.worksheet_id = $1
+                        AND ($1::TEXT IS NULL OR {filter_by}::TEXT ILIKE '%' || $2 || '%')
+                    {order_by_clause}
+                    LIMIT $3
+                    OFFSET $4
+                    "#
+                );
+
+                sqlx::query_as::<_, Task>(AssertSqlSafe(sql))
+                    .bind(worksheet_id)
+                    .bind(value_unchecked)
+                    .bind(limit)
+                    .bind(offset)
+                    .fetch_all(&mut *conn)
+                    .await?
+            }
+            (None, Some(filter_by), Some(value_unchecked)) => {
+                let filter_by = match filter_by {
+                    "name" => "services.name",
+                    _ => return Err(RepositoryError::InvalidInput("filter_by".to_string())),
+                };
+                let sql = format!(
+                    r#"
+                    SELECT
+                        tasks.id,
+                        tasks.worksheet_id,
+                        tasks.service_id,
+                        tasks.currency_code,
+                        tasks.quantity,
+                        tasks.price,
+                        tasks.tax_id,
+                        tasks.created_by_id,
+                        tasks.status,
+                        tasks.priority,
+                        tasks.due_date,
+                        tasks.created_at,
+                        tasks.updated_at,
+                        tasks.deleted_at,
+                        tasks.description
                     FROM tasks
                     LEFT JOIN services ON tasks.service_id = services.id
                     WHERE tasks.deleted_at IS NULL
@@ -140,11 +171,31 @@ impl TasksRepository for PgPool {
                 sqlx::query_as::<_, Task>(AssertSqlSafe(sql))
                     .bind(value_unchecked)
                     .bind(limit)
-                    .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
+                    .bind(offset)
                     .fetch_all(&mut *conn)
                     .await?
             }
-            (_, _) => {
+            (Some(worksheet_id), None, None) => {
+                let sql = format!(
+                    r#"
+                    SELECT *
+                    FROM tasks
+                    WHERE tasks.deleted_at IS NULL
+                        AND tasks.worksheet_id = $1
+                    {order_by_clause}
+                    LIMIT $2
+                    OFFSET $3
+                    "#
+                );
+
+                sqlx::query_as::<_, Task>(AssertSqlSafe(sql))
+                    .bind(worksheet_id)
+                    .bind(limit)
+                    .bind(offset)
+                    .fetch_all(&mut *conn)
+                    .await?
+            }
+            (_, _, _) => {
                 let sql = format!(
                     r#"
                     SELECT *
@@ -158,7 +209,7 @@ impl TasksRepository for PgPool {
 
                 sqlx::query_as::<_, Task>(AssertSqlSafe(sql))
                     .bind(limit)
-                    .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
+                    .bind(offset)
                     .fetch_all(&mut *conn)
                     .await?
             }
@@ -168,30 +219,56 @@ impl TasksRepository for PgPool {
             PaginatorMeta {
                 page: query_params.paging().page().unwrap_or(1).try_into()?,
                 limit,
-                total: total.0,
+                total,
             },
             load_related_vec(&mut conn, tasks).await?,
         ))
     }
     async fn insert(&self, task_user_input: &TaskUserInput, sub: Uuid) -> RepositoryResult<Task> {
         Ok(sqlx::query_as::<_, Task>(
-            "INSERT INTO tasks (worksheet_id, service_id, currency_code, quantity, price, tax_id, created_by_id, status, priority, due_date, description)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *"
+            "
+            INSERT INTO tasks
+                (
+                    worksheet_id,
+                    service_id,
+                    currency_code,
+                    quantity,
+                    price,
+                    tax_id,
+                    created_by_id,
+                    status,
+                    priority,
+                    due_date,
+                    description
+                )
+            VALUES
+                (
+                     $1,
+                     $2,
+                     $3,
+                     $4,
+                     $5,
+                     $6,
+                     $7,
+                     $8,
+                     $9,
+                     $10,
+                     $11
+                ) RETURNING *",
         )
-            .bind(task_user_input.worksheet_id.as_uuid()?)
-            .bind(task_user_input.service_id.as_uuid()?)
-            .bind(task_user_input.currency_code.as_str()?)
-            .bind(task_user_input.quantity.as_f64())
-            .bind(task_user_input.price.as_f64())
-            .bind(task_user_input.tax_id.as_uuid()?)
-            .bind(sub)
-            .bind(task_user_input.status.as_str()? )
-            .bind(task_user_input.priority.as_str())
-            .bind(task_user_input.due_date.as_date_naive())
-            .bind(task_user_input.description.as_str())
-            .fetch_one(self)
-            .await?
-        )
+        .bind(task_user_input.worksheet_id.as_uuid()?)
+        .bind(task_user_input.service_id.as_uuid()?)
+        .bind(task_user_input.currency_code.as_str()?)
+        .bind(task_user_input.quantity.as_f64())
+        .bind(task_user_input.price.as_f64())
+        .bind(task_user_input.tax_id.as_uuid()?)
+        .bind(sub)
+        .bind(task_user_input.status.as_str()?)
+        .bind(task_user_input.priority.as_str())
+        .bind(task_user_input.due_date.as_date_naive())
+        .bind(task_user_input.description.as_str())
+        .fetch_one(self)
+        .await?)
     }
 
     async fn update(&self, task_user_input: &TaskUserInput) -> RepositoryResult<Task> {
@@ -279,6 +356,80 @@ pub async fn get_by_worksheet_id(
     .bind(worksheet_id)
     .fetch_all(conn)
     .await?)
+}
+
+pub async fn total(
+    conn: &mut sqlx::PgConnection,
+    worksheet_id: Option<Uuid>,
+    filter: &Filtering<TaskFilterBy>,
+) -> RepositoryResult<i64> {
+    let total = match (
+        worksheet_id,
+        filter.filter_by(),       // Security: ValueObject
+        filter.value_unchecked(), // Security: bind
+    ) {
+        (Some(worksheet_id), Some(filter_by), Some(value_unchecked)) => {
+            let filter_by = match filter_by {
+                "name" => "services.name",
+                _ => return Err(RepositoryError::InvalidInput("filter_by".to_string())),
+            };
+            sqlx::query_scalar(AssertSqlSafe(format!(
+                r#"SELECT COUNT(*) FROM tasks
+                        LEFT JOIN services ON tasks.service_id = services.id
+                        WHERE tasks.deleted_at IS NULL
+                            AND tasks.worksheet_id = $1
+                            AND ($1::TEXT IS NULL OR {filter_by}::TEXT ILIKE '%' || $2 || '%')"#
+            )))
+            .bind(worksheet_id)
+            .bind(value_unchecked)
+            .fetch_one(&mut *conn)
+            .await?
+        }
+        (None, Some(filter_by), Some(value_unchecked)) => {
+            let filter_by = match filter_by {
+                "name" => "services.name",
+                _ => return Err(RepositoryError::InvalidInput("filter_by".to_string())),
+            };
+            sqlx::query_scalar(AssertSqlSafe(format!(
+                r#"SELECT COUNT(*) FROM tasks
+                        LEFT JOIN services ON tasks.service_id = services.id
+                        WHERE tasks.deleted_at IS NULL
+                            AND ($1::TEXT IS NULL OR {filter_by}::TEXT ILIKE '%' || $1 || '%')"#
+            )))
+            .bind(value_unchecked)
+            .fetch_one(&mut *conn)
+            .await?
+        }
+        (Some(worksheet_id), None, None) => {
+            sqlx::query_scalar(
+                r#"SELECT COUNT(*) FROM tasks
+                        LEFT JOIN services ON tasks.service_id = services.id
+                        WHERE tasks.deleted_at IS NULL
+                            AND tasks.worksheet_id = $1
+                "#,
+            )
+            .bind(worksheet_id)
+            .fetch_one(&mut *conn)
+            .await?
+        }
+        (_, _, _) => {
+            sqlx::query_scalar("SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL")
+                .fetch_one(&mut *conn)
+                .await?
+        }
+    };
+
+    Ok(total)
+}
+
+pub fn order_by_clause(ordering: &Ordering<TaskOrderBy>) -> String {
+    match (
+        ordering.order_by(), // Security: ValueObject
+        ordering.order(),    // Security: enum
+    ) {
+        (Some(order_by), Some(order)) => format!("ORDER BY tasks.{order_by} {order}"),
+        (_, _) => "ORDER BY tasks.updated_at DESC".to_string(),
+    }
 }
 
 pub async fn get_full(conn: &mut sqlx::PgConnection, id: Uuid) -> RepositoryResult<TaskFull> {

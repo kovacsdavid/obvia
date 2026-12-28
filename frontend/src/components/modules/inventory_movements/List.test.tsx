@@ -29,7 +29,6 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
 import { apiInventoryMovementFull, apiUser } from "@/test/fixtures/api";
-import ReferenceId from "@/components/modules/inventory_reservations/ReferenceId";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),

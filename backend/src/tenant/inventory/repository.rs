@@ -352,7 +352,7 @@ async fn load_related(
 ) -> RepositoryResult<InventoryFull> {
     let product = products_repository::get_full_archive(&mut *conn, inventory.product_id).await?;
     let warehouse =
-        warehouses_repository::get_full_archive(&mut *conn, inventory.product_id).await?;
+        warehouses_repository::get_full_archive(&mut *conn, inventory.warehouse_id).await?;
     let currency = currency_repository::get(&mut *conn, &inventory.currency_code).await?;
     let created_by = users_repository::get_archive(&mut *conn, inventory.created_by_id).await?;
 
@@ -380,7 +380,7 @@ async fn load_related_vec(
         &mut *conn,
         &inventory_vec
             .iter()
-            .map(|v| v.product_id)
+            .map(|v| v.warehouse_id)
             .collect::<Vec<Uuid>>(),
     )
     .await?

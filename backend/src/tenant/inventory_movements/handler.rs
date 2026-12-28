@@ -19,12 +19,13 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam};
+use crate::common::error::v2::AppErrorVisibility;
 use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
 use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::ResourceQuery;
 use crate::tenant::inventory_movements::dto::user_input::{
-    InventoryMovementUserInput, InventoryMovementUserInputHelper, InventoryMovementsRawQuery,
+    InventoryMovementUserInput, InventoryMovementUserInputHelper,
 };
 use crate::tenant::inventory_movements::service::InventoryMovementService;
 use crate::tenant::inventory_movements::types::{
@@ -33,11 +34,13 @@ use crate::tenant::inventory_movements::types::{
 use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::IntoResponse;
+use serde_json::json;
 use std::collections::HashMap;
 use std::str::FromStr;
 #[cfg(test)]
 use std::sync::Arc;
-use tracing::instrument;
+use tracing::{Level, instrument};
+use uuid::Uuid;
 
 #[utoipa::path(
     get, path = "/api/inventory_movements/get", tag = "Inventory Movements",
@@ -212,11 +215,28 @@ pub async fn delete<A: AppStateInterface>(
 #[utoipa::path(
     get, path = "/api/inventory_movements/list", tag = "Inventory Movements",
     summary = "List inventory movements",
-    params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression"), ("inventory_id" = uuid::Uuid, Query, description = "Inventory ID whose movements to list")),
+    params(
+        (
+            "q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression"
+        ),
+        (
+            "inventory_id" = uuid::Uuid, Query, description = "Inventory ID whose movements to list (can not be present with workheet_id)"
+        ),
+        (
+            "worksheet_id" = uuid::Uuid, Query, description = "Worksheet related inventory movements (can not be present with inventory_id)"
+        )
+    ),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of inventory movements", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::inventory_movements::model::InventoryMovementFull>>),
-        (status = 401, description = "Authentication required")
+        (
+            status = 200,
+            description = "Page of inventory movements",
+            body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::inventory_movements::model::InventoryMovementFull>>
+        ),
+        (
+            status = 401,
+            description = "Authentication required"
+        )
     )
 )]
 #[instrument(
@@ -226,19 +246,64 @@ pub async fn delete<A: AppStateInterface>(
 pub async fn list<A: AppStateInterface>(
     AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
-    Query(payload): Query<InventoryMovementsRawQuery>,
+    Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
+    let q = payload.get("q").map_or("", String::as_str);
+    let inventory_id = match payload.get("inventory_id") {
+        Some(inventory_id) => Some(
+            inventory_id
+                .parse::<Uuid>()
+                .map_to_app_error(service.app_state())
+                .await?,
+        ),
+        None => None,
+    };
+    let worksheet_id = match payload.get("worksheet_id") {
+        Some(worksheet_id) => Some(
+            worksheet_id
+                .parse::<Uuid>()
+                .map_to_app_error(service.app_state())
+                .await?,
+        ),
+        None => None,
+    };
+
     let resource_query =
-        (ResourceQuery::<InventoryMovementOrderBy, InventoryMovementFilterBy>::from_str(
-            payload.q(),
-        ))
-        .map_to_app_error(service.app_state())
-        .await?;
-    let (meta, data) = (service
-        .get_paged(&resource_query, payload.inventory_id())
-        .await)
-        .map_to_app_error(service.app_state())
-        .await?;
+        (ResourceQuery::<InventoryMovementOrderBy, InventoryMovementFilterBy>::from_str(q))
+            .map_to_app_error(service.app_state())
+            .await?;
+
+    let (meta, data) = match (inventory_id, worksheet_id) {
+        (None, None) => {
+            return Err((
+                Level::DEBUG,
+                StatusCode::BAD_REQUEST,
+                AppErrorVisibility::UserFacing,
+                json!({"message": "Add meg a raktárkészlet vagy a munkalap azonosítót"}),
+            )
+                .into());
+        }
+        (None, Some(worksheet_id)) => {
+            service
+                .get_paged_by_worksheet_id(&resource_query, worksheet_id)
+                .await?
+        }
+        (Some(inventory_id), None) => {
+            service
+                .get_paged_by_inventory_id(&resource_query, inventory_id)
+                .await?
+        }
+        (Some(_), Some(_)) => return Err((
+            Level::DEBUG,
+            StatusCode::BAD_REQUEST,
+            AppErrorVisibility::UserFacing,
+            json!({
+                "message":
+                    "Egyszerre csak a raktárkészlet vagy a munkalap azonosító megadása lehetséges!"
+            }),
+        )
+            .into()),
+    };
 
     Ok((SuccessResponseBuilder::new()
         .status_code(StatusCode::OK)
@@ -901,7 +966,7 @@ mod tests {
         let inventory_id = inventory_movement_full.inventory.id;
 
         let mut repo = MockInventoryMovementsRepository::new();
-        repo.expect_get_paged()
+        repo.expect_get_paged_by_inventory_id()
             .times(1)
             .with(
                 eq(""
@@ -1077,7 +1142,7 @@ mod tests {
         let inventory_id = Uuid::now_v7();
 
         let mut repo = MockInventoryMovementsRepository::new();
-        repo.expect_get_paged()
+        repo.expect_get_paged_by_inventory_id()
             .times(1)
             .withf(|resource_query, _| {
                 *resource_query == ""

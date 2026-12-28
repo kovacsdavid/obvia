@@ -45,10 +45,16 @@ pub trait InventoryMovementsRepository: Send + Sync {
         &self,
         worksheet_id: Uuid,
     ) -> RepositoryResult<Vec<InventoryMovementFull>>;
-    async fn get_paged(
+    async fn get_paged_by_inventory_id(
         &self,
         query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementFull>)>;
+
+    async fn get_paged_by_worksheet_id(
+        &self,
+        query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
+        worksheet_id: Uuid,
     ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementFull>)>;
     async fn insert(
         &self,
@@ -80,7 +86,7 @@ impl InventoryMovementsRepository for PgPool {
         let mut conn = self.acquire().await?;
         get_full_vec_by_worksheet_id(&mut conn, worksheet_id).await
     }
-    async fn get_paged(
+    async fn get_paged_by_inventory_id(
         &self,
         query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
@@ -163,6 +169,110 @@ impl InventoryMovementsRepository for PgPool {
 
                 sqlx::query_as::<_, InventoryMovement>(AssertSqlSafe(query))
                     .bind(inventory_id)
+                    .bind(limit)
+                    .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
+                    .fetch_all(&mut *conn)
+                    .await?
+            }
+        };
+
+        Ok((
+            PaginatorMeta {
+                page: query_params.paging().page().unwrap_or(1).try_into()?,
+                limit,
+                total: total.0,
+            },
+            load_related_vec(&mut conn, inventory_movement_vec).await?,
+        ))
+    }
+    async fn get_paged_by_worksheet_id(
+        &self,
+        query_params: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
+        worksheet_id: Uuid,
+    ) -> RepositoryResult<(PaginatorMeta, Vec<InventoryMovementFull>)> {
+        let mut conn = self.acquire().await?;
+        let total: (i64,) = match (
+            query_params.filtering().filter_by(), // Security: ValueObject
+            query_params.filtering().value_unchecked(), // Security: bind
+        ) {
+            (Some(filter_by), Some(value_unchecked)) => {
+                sqlx::query_as(AssertSqlSafe(format!(
+                    r#"SELECT COUNT(*) FROM inventory_movements
+                        WHERE reference_id = $1
+                            AND reference_type = 'worksheets'
+                            AND ($2::TEXT IS NULL OR inventory_movements.{filter_by}::TEXT ILIKE '%' || $2 || '%')"#,
+                )))
+                    .bind(worksheet_id)
+                    .bind(value_unchecked)
+                    .fetch_one(&mut *conn)
+                    .await?
+            },
+            (_, _) => {
+                sqlx::query_as(
+                    r#"SELECT COUNT(*) FROM inventory_movements
+                        WHERE reference_id = $1
+                            AND reference_type = 'worksheets'
+                    "#,
+                )
+                    .bind(worksheet_id)
+                    .fetch_one(&mut *conn)
+                    .await?
+            }
+        };
+
+        let order_by_clause = match (
+            query_params.ordering().order_by(), // Security: ValueObject
+            query_params.ordering().order(),    // Security: enum
+        ) {
+            (Some(order_by), Some(order)) => {
+                format!("ORDER BY inventory_movements.{order_by} {order}")
+            }
+            (_, _) => "ORDER BY inventory_movements.created_at DESC".to_string(),
+        };
+
+        let limit = i32::try_from(query_params.paging().limit().unwrap_or(25))?;
+
+        let inventory_movement_vec = match (
+            query_params.filtering().filter_by(), // Security: ValueObject
+            query_params.filtering().value_unchecked(), // Security: bind
+        ) {
+            (Some(filter_by), Some(value_unchecked)) => {
+                let query = format!(
+                    r#"
+                    SELECT *
+                    FROM inventory_movements
+                    WHERE inventory_movements.reference_id = $1
+                        AND inventory_movements.reference_type = 'worksheets'
+                        AND ($2::TEXT IS NULL OR inventory_movements.{filter_by}::TEXT ILIKE '%' || $2 || '%')
+                    {order_by_clause}
+                    LIMIT $3
+                    OFFSET $4
+                    "#
+                );
+
+                sqlx::query_as::<_, InventoryMovement>(AssertSqlSafe(query))
+                    .bind(worksheet_id)
+                    .bind(value_unchecked)
+                    .bind(limit)
+                    .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
+                    .fetch_all(&mut *conn)
+                    .await?
+            }
+            (_, _) => {
+                let query = format!(
+                    r#"
+                    SELECT *
+                    FROM inventory_movements
+                    WHERE inventory_movements.reference_id = $1
+                        AND inventory_movements.reference_type = 'worksheets'
+                    {order_by_clause}
+                    LIMIT $2
+                    OFFSET $3
+                    "#
+                );
+
+                sqlx::query_as::<_, InventoryMovement>(AssertSqlSafe(query))
+                    .bind(worksheet_id)
                     .bind(limit)
                     .bind(i32::try_from(query_params.paging().offset().unwrap_or(0))?)
                     .fetch_all(&mut *conn)

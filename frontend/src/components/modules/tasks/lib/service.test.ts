@@ -167,12 +167,12 @@ describe("task service", () => {
 
     it("accepts paginated list responses and rejects invalid metadata", async () => {
         fetchMock.mockResolvedValueOnce(json({ data: [full], meta }));
-        expect(await api.list(null, null)).toMatchObject({
+        expect(await api.list(undefined, null, null)).toMatchObject({
             kind: "success",
             data: { data: [full], meta },
         });
         fetchMock.mockResolvedValueOnce(json({ data: [], meta: null }));
-        expect(await api.list(null, null)).toEqual({
+        expect(await api.list(undefined, null, null)).toEqual({
             kind: "invalid_response",
             status: 200,
         });
@@ -242,7 +242,7 @@ describe("task service", () => {
             status: 200,
         });
         fetchMock.mockResolvedValueOnce(json({ data: [] }));
-        expect(await api.list(null, null)).toEqual({
+        expect(await api.list(undefined, null, null)).toEqual({
             kind: "invalid_response",
             status: 200,
         });

@@ -31,7 +31,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fmt::{Display, Formatter};
 use tracing::Level;
-use uuid::Uuid;
 
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct InventoryMovementUserInputHelper {
@@ -203,26 +202,10 @@ impl TryFrom<InventoryMovementUserInputHelper> for InventoryMovementUserInput {
     }
 }
 
-#[derive(Deserialize, Debug)]
-pub struct InventoryMovementsRawQuery {
-    inventory_id: Uuid,
-    q: Option<String>,
-}
-
-impl InventoryMovementsRawQuery {
-    pub fn inventory_id(&self) -> Uuid {
-        self.inventory_id
-    }
-    pub fn q(&self) -> &str {
-        match &self.q {
-            Some(v) => v,
-            None => "",
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use uuid::Uuid;
+
     use super::*;
 
     #[test]

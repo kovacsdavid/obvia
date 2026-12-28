@@ -59,7 +59,7 @@ import {
 interface EditProps {
     showCard?: boolean;
     onSuccess?: (inventory_movement: InventoryMovement) => void;
-    referenceType?: string | null;
+    referenceType?: "worksheets" | "inventory";
 }
 
 type InventoryMovementFormState = z.infer<typeof inventoryMovementFormSchema>;
@@ -67,17 +67,16 @@ type InventoryMovementFormState = z.infer<typeof inventoryMovementFormSchema>;
 export default function Edit({
     showCard = true,
     onSuccess = undefined,
-    referenceType = null,
+    referenceType,
 }: EditProps) {
     const params = useParams();
-    const routeInventoryId = React.useMemo(
-        () => params["inventoryId"] ?? "",
+    const referenceId = React.useMemo(
+        () => params["referenceId"] ?? "",
         [params],
     );
-    const referenceId = React.useMemo(() => params["referenceId"], [params]);
     const [form, setForm] = React.useState<InventoryMovementFormState>({
-        inventory_id: routeInventoryId,
-        movement_type: typeof referenceId === "string" ? "out" : "",
+        inventory_id: referenceType === "inventory" ? referenceId : "",
+        movement_type: referenceType === "worksheets" ? "out" : "",
         tax_id: "",
     });
     const [taxList, setTaxList] = React.useState<SelectOptionList>([]);
@@ -128,7 +127,7 @@ export default function Edit({
 
     const loadLists = useCallback(() => {
         return Promise.all([
-            !routeInventoryId &&
+            referenceType !== "inventory" &&
                 dispatch(select_list({ list: "inventory" }))
                     .unwrap()
                     .then((result) =>
@@ -147,7 +146,7 @@ export default function Edit({
                 )
                 .catch(() => undefined),
         ]);
-    }, [dispatch, routeInventoryId]);
+    }, [dispatch, referenceType]);
 
     const handleEditInventorySuccess = async (inventory: Inventory) => {
         return loadLists().then(() => {
@@ -273,7 +272,7 @@ export default function Edit({
                             {`Készletmozgás ${id ? "módosítás" : "létrehozás"}`}
                         </FieldLegend>
                         <FieldGroup>
-                            {!routeInventoryId && (
+                            {referenceType !== "inventory" && (
                                 <>
                                     <Field
                                         data-invalid={isInvalidField(

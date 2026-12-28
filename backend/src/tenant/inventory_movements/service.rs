@@ -186,10 +186,17 @@ pub trait InventoryMovementService {
         &self,
         payload: Uuid,
     ) -> impl Future<Output = InventoryMovementsServiceResult<()>> + Send;
-    fn get_paged(
+    fn get_paged_by_inventory_id(
         &self,
         get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
+    ) -> impl Future<
+        Output = InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)>,
+    > + Send;
+    fn get_paged_by_worksheet_id(
+        &self,
+        get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
+        worksheet_id: Uuid,
     ) -> impl Future<
         Output = InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)>,
     > + Send;
@@ -307,7 +314,7 @@ where
         }
     }
 
-    async fn get_paged(
+    async fn get_paged_by_inventory_id(
         &self,
         get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
         inventory_id: Uuid,
@@ -315,7 +322,18 @@ where
         Ok(self
             .app_state()
             .inventory_movements_repo(self.active_tenant()?)?
-            .get_paged(get_query, inventory_id)
+            .get_paged_by_inventory_id(get_query, inventory_id)
+            .await?)
+    }
+    async fn get_paged_by_worksheet_id(
+        &self,
+        get_query: &ResourceQuery<InventoryMovementOrderBy, InventoryMovementFilterBy>,
+        worksheet_id: Uuid,
+    ) -> InventoryMovementsServiceResult<(PaginatorMeta, Vec<InventoryMovementFull>)> {
+        Ok(self
+            .app_state()
+            .inventory_movements_repo(self.active_tenant()?)?
+            .get_paged_by_worksheet_id(get_query, worksheet_id)
             .await?)
     }
     async fn get_select_list_items(

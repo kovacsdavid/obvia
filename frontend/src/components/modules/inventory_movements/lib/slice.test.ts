@@ -86,11 +86,16 @@ const cases = [
     },
     {
         api: api.list,
-        argument: { inventoryId: "inventory-1", query: "page=2" },
+        argument: {
+            referenceType: "inventory",
+            referenceId: "inventory_id",
+            query: "page=2",
+        },
         run: (dispatch: Dispatch, silent: boolean) =>
             dispatch(
                 movements.list({
-                    inventoryId: "inventory-1",
+                    referenceType: "inventory",
+                    referenceId: "inventory_id",
                     query: "page=2",
                     silent,
                 }),

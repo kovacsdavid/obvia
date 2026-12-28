@@ -51,9 +51,6 @@ const InventoryView = lazy(() => import("@/components/modules/inventory/View"));
 const InventoryMovementsEdit = lazy(
     () => import("@/components/modules/inventory_movements/Edit"),
 );
-const InventoryMovementsList = lazy(
-    () => import("@/components/modules/inventory_movements/List"),
-);
 const InventoryMovementsView = lazy(
     () => import("@/components/modules/inventory_movements/View"),
 );
@@ -189,18 +186,13 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/letrehozas/:inventoryId",
-        element: InventoryMovementsEdit,
+        path: "/raktarkeszlet/:referenceId/raktarkeszlet-mozgas/letrehozas",
+        element: () => <InventoryMovementsEdit referenceType={"inventory"} />,
         isPrivate: true,
     },
     {
         path: "/raktarkeszlet-mozgas/modositas/:id",
         element: InventoryMovementsEdit,
-        isPrivate: true,
-    },
-    {
-        path: "/raktarkeszlet-mozgas/lista/:inventoryId",
-        element: InventoryMovementsList,
         isPrivate: true,
     },
     {
@@ -234,7 +226,6 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         element: InventoryReservationsView,
         isPrivate: true,
     },
-
     {
         path: "/munkalap/:worksheetId/feladat/letrehozas",
         element: () => <TasksEdit />,

@@ -123,7 +123,7 @@ export default function List({ worksheetId }: ListProps) {
                 }
             },
         });
-    }, [dispatch, rawQuery, setLimit, setPage, setTotal]);
+    }, [dispatch, rawQuery, setLimit, setPage, setTotal, worksheetId]);
 
     const handleDelete = async (id: string) => {
         const result = await dispatch(deleteItem({ uuid: id })).unwrap();

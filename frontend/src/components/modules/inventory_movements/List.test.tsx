@@ -63,7 +63,15 @@ async function openList() {
     render(
         <MemoryRouter initialEntries={["/inventory/inventory-1"]}>
             <Routes>
-                <Route path="/inventory/:inventoryId" element={<List />} />
+                <Route
+                    path="/inventory/:inventoryId"
+                    element={
+                        <List
+                            referenceType="inventory"
+                            referenceId="inventory-1"
+                        />
+                    }
+                />
             </Routes>
         </MemoryRouter>,
     );

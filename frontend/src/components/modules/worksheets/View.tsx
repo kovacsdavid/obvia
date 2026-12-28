@@ -264,6 +264,13 @@ export default function View() {
                     <div className="mt-5">
                         <TaskList worksheetId={data.id} />
                     </div>
+                    <div className="mt-5">
+                        <InventoryMovementsList
+                            title={"Anyagok"}
+                            referenceType={"worksheets"}
+                            referenceId={data.id}
+                        />
+                    </div>
                     <ActivityFeed
                         resourceId={data.id}
                         resourceType="worksheets"

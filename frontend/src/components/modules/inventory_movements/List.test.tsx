@@ -29,6 +29,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
 import { apiInventoryMovementFull, apiUser } from "@/test/fixtures/api";
+import ReferenceId from "@/components/modules/inventory_reservations/ReferenceId";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -105,8 +106,9 @@ describe("movement list", () => {
     it("loads by inventory and refreshes after a successful delete", async () => {
         await openList();
         expect(mocks.list).toHaveBeenCalledWith({
-            inventoryId: "inventory-1",
             query: null,
+            referenceId: "inventory-1",
+            referenceType: "inventory",
         });
         await chooseAction("Törlés");
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));

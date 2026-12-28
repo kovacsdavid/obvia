@@ -84,11 +84,16 @@ const cases = [
     },
     {
         api: api.list,
-        argument: { inventoryId: "inv", query: "page=2" },
+        argument: {
+            referenceType: "inventory",
+            referenceId: "inv",
+            query: "page=2",
+        },
         run: (dispatch: Dispatch, silent?: boolean) =>
             dispatch(
                 reservations.list({
-                    inventoryId: "inv",
+                    referenceType: "inventory",
+                    referenceId: "inv",
                     query: "page=2",
                     silent,
                 }),

@@ -162,12 +162,17 @@ export const select_list = createAsyncThunk<
 
 export const list = createAsyncThunk<
     ApiResult<PaginatedInventoryReservationFullListResponse>,
-    { inventoryId: string; query: string | null; silent?: boolean },
+    {
+        referenceType: "inventory";
+        referenceId: string;
+        query: string | null;
+        silent?: boolean;
+    },
     { state: RootState }
 >(
     "inventory_reservations/list",
     async (
-        { inventoryId, query, silent = false },
+        { referenceType, referenceId, query, silent = false },
         { getState, dispatch, signal },
     ) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
@@ -177,7 +182,7 @@ export const list = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const result = await InventoryReservationsApi.list(
-            { inventoryId, query },
+            { referenceType, referenceId, query },
             getState().auth.login.token,
             signal,
         );

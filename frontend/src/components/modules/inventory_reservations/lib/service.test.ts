@@ -63,7 +63,11 @@ describe("inventory reservation API", () => {
             "list",
             () =>
                 api.list(
-                    { inventoryId: "inv", query: null },
+                    {
+                        referenceType: "inventory",
+                        referenceId: "inv",
+                        query: null,
+                    },
                     "token",
                     controller.signal,
                 ),
@@ -74,7 +78,11 @@ describe("inventory reservation API", () => {
             "filtered list",
             () =>
                 api.list(
-                    { inventoryId: "inv", query: "page=2&order=asc" },
+                    {
+                        referenceType: "inventory",
+                        referenceId: "inv",
+                        query: "page=2&order=asc",
+                    },
                     "token",
                     controller.signal,
                 ),

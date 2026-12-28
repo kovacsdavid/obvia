@@ -202,11 +202,9 @@ export default function Edit({
                             ? quantity.getNumericValue().toString()
                             : "",
                         reference_type:
-                            typeof referenceType === "string"
-                                ? referenceType
-                                : "",
+                            referenceType === "worksheets" ? referenceType : "",
                         reference_id:
-                            typeof referenceId === "string" ? referenceId : "",
+                            referenceType === "worksheets" ? referenceId : "",
                         unit_price: !isNaN(unitPrice.getNumericValue())
                             ? unitPrice.getNumericValue().toString()
                             : "",
@@ -442,7 +440,7 @@ export default function Edit({
                                         resetError("movement_type");
                                         setFormField("movement_type", val);
                                     }}
-                                    disabled={typeof referenceId === "string"}
+                                    disabled={referenceType === "worksheets"}
                                 >
                                     <SelectTrigger
                                         className={"w-full"}

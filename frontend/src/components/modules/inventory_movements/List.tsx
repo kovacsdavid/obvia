@@ -79,7 +79,7 @@ interface ListProps {
 }
 
 export default function InventoryMovementsList({
-    title = "Készletmozgások",
+    title = "Készletmozgatások",
     referenceType,
     referenceId,
 }: ListProps) {

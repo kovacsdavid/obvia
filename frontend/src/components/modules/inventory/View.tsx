@@ -42,20 +42,15 @@ import {
 import type { InventoryFull } from "@/components/modules/inventory/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
-import {
-    Combine,
-    Link as LinkIcon,
-    Pencil,
-    Printer,
-    Timer,
-    Trash,
-} from "lucide-react";
+import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { deleteItem, print } from "@/components/modules/inventory/lib/slice.ts";
+import InventoryMovementsList from "@/components/modules/inventory_movements/List";
+import InventoryReservationsList from "@/components/modules/inventory_reservations/List";
 
 export default function View() {
     const [data, setData] = React.useState<InventoryFull | null>(null);
@@ -117,7 +112,7 @@ export default function View() {
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card className={"mx-auto"}>
                         <CardHeader>
                             <CardTitle>Raktárkészlet</CardTitle>
                         </CardHeader>
@@ -259,22 +254,6 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <ButtonGroup className="mt-8 mx-auto">
-                                <Button size={"sm"} asChild>
-                                    <Link
-                                        to={`/raktarkeszlet-mozgas/lista/${data.id}`}
-                                    >
-                                        <Combine /> Készletmozgatás
-                                    </Link>
-                                </Button>
-                                <Button size={"sm"} asChild>
-                                    <Link
-                                        to={`/raktarkeszlet-foglalas/lista/${data.id}`}
-                                    >
-                                        <Timer /> Készletfoglalás
-                                    </Link>
-                                </Button>
-                            </ButtonGroup>
                             <div className="mt-8">
                                 <Button
                                     className="mr-3"
@@ -287,6 +266,18 @@ export default function View() {
                             </div>
                         </CardContent>
                     </Card>
+                    <div className="mt-5">
+                        <InventoryMovementsList
+                            referenceType={"inventory"}
+                            referenceId={data.id}
+                        />
+                    </div>
+                    <div className="mt-5">
+                        <InventoryReservationsList
+                            referenceType={"inventory"}
+                            referenceId={data.id}
+                        />
+                    </div>
                     <ActivityFeed
                         resourceId={data.id}
                         resourceType="inventory"

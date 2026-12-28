@@ -68,7 +68,15 @@ async function renderList() {
     render(
         <MemoryRouter initialEntries={["/inventory/inv"]}>
             <Routes>
-                <Route path="/inventory/:inventoryId" element={<List />} />
+                <Route
+                    path="/inventory/:inventoryId"
+                    element={
+                        <List
+                            referenceType="inventory"
+                            referenceId="inventory-1"
+                        />
+                    }
+                />
             </Routes>
         </MemoryRouter>,
     );
@@ -105,7 +113,8 @@ describe("reservation list", () => {
     it("loads by inventory and refreshes after a successful delete", async () => {
         await renderList();
         expect(mocks.list).toHaveBeenCalledWith({
-            inventoryId: "inv",
+            referenceType: "inventory",
+            referenceId: "inventory-1",
             query: null,
         });
         await chooseAction("Törlés");

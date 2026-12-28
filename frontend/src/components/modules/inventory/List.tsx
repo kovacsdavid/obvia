@@ -24,13 +24,11 @@ import {
 } from "@/components/ui/popover.tsx";
 import { Button, Input, Label } from "@/components/ui";
 import {
-    Combine,
     Eye,
     Funnel,
     MoreHorizontal,
     Pencil,
     Plus,
-    Timer,
     Trash,
     Printer,
 } from "lucide-react";
@@ -349,23 +347,6 @@ export default function List() {
                                                 >
                                                     <Printer /> Nyomtatás
                                                 </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <Link
-                                                    to={`/raktarkeszlet-mozgas/lista/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Combine />{" "}
-                                                        Készletmozgatás
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <Link
-                                                    to={`/raktarkeszlet-foglalas/lista/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Timer />{" "}
-                                                        Készletfoglalás
-                                                    </DropdownMenuItem>
-                                                </Link>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
                                                     className={"cursor-pointer"}

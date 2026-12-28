@@ -59,14 +59,31 @@ export async function create(
 }
 
 export async function list(
-    params: { inventoryId: string; query: string | null },
+    {
+        referenceType,
+        referenceId,
+        query,
+    }: {
+        referenceType: "inventory";
+        referenceId: string;
+        query: string | null;
+    },
     token: string | null,
     signal?: AbortSignal,
 ): Promise<ApiResult<PaginatedInventoryReservationFullListResponse>> {
+    let identifier;
+    switch (referenceType) {
+        case "inventory":
+            identifier = "inventory_id";
+            break;
+        default:
+            identifier = "unknown";
+            break;
+    }
     const uri =
-        params.query === null
-            ? `/api/inventory_reservations/list?inventory_id=${params.inventoryId}`
-            : `/api/inventory_reservations/list?inventory_id=${params.inventoryId}&q=${params.query}`;
+        query === null
+            ? `/api/inventory_reservations/list?${identifier}=${referenceId}`
+            : `/api/inventory_reservations/list?${identifier}=${referenceId}&q=${query}`;
     return apiRequest(uri, {
         method: "GET",
         token,

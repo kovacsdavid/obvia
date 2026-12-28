@@ -58,9 +58,6 @@ const InventoryMovementsView = lazy(
 const InventoryReservationsEdit = lazy(
     () => import("@/components/modules/inventory_reservations/Edit"),
 );
-const InventoryReservationsList = lazy(
-    () => import("@/components/modules/inventory_reservations/List"),
-);
 const InventoryReservationsView = lazy(
     () => import("@/components/modules/inventory_reservations/View"),
 );
@@ -207,18 +204,13 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/letrehozas/:inventoryId",
-        element: InventoryReservationsEdit,
+        path: "/raktarkeszlet/:inventoryId/raktarkeszlet-foglalas/letrehozas",
+        element: () => <InventoryReservationsEdit />,
         isPrivate: true,
     },
     {
         path: "/raktarkeszlet-foglalas/modositas/:id",
         element: InventoryReservationsEdit,
-        isPrivate: true,
-    },
-    {
-        path: "/raktarkeszlet-foglalas/lista/:inventoryId",
-        element: InventoryReservationsList,
         isPrivate: true,
     },
     {

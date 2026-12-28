@@ -49,7 +49,6 @@ import {
     openPopup,
     updateWindowWithPdfData,
 } from "@/lib/utils.ts";
-import { useParams } from "react-router";
 import { Link } from "react-router";
 import {
     DropdownMenu,
@@ -66,14 +65,17 @@ import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
-export default function InventoryReservationsList() {
+interface ListProps {
+    referenceType: "inventory";
+    referenceId: string;
+}
+
+export default function InventoryReservationsList({
+    referenceType,
+    referenceId,
+}: ListProps) {
     const dispatch = useAppDispatch();
     const [data, setData] = React.useState<InventoryReservationFullList>([]);
-    const params = useParams();
-    const routeInventoryId = React.useMemo(
-        () => params["inventoryId"] ?? "",
-        [params],
-    );
     const { claims } = useAuth();
 
     const {
@@ -90,7 +92,7 @@ export default function InventoryReservationsList() {
     } = useDataDisplayCommon();
 
     const refresh = useCallback(() => {
-        dispatch(list({ inventoryId: routeInventoryId, query: rawQuery }))
+        dispatch(list({ referenceType, referenceId, query: rawQuery }))
             .unwrap()
             .then((result) =>
                 handleApiResult(result, {
@@ -105,7 +107,15 @@ export default function InventoryReservationsList() {
                 }),
             )
             .catch(() => undefined);
-    }, [dispatch, rawQuery, setPage, setLimit, setTotal, routeInventoryId]);
+    }, [
+        dispatch,
+        rawQuery,
+        setPage,
+        setLimit,
+        setTotal,
+        referenceType,
+        referenceId,
+    ]);
 
     const handlePrint = async (id: string) => {
         const handler = openPopup();
@@ -133,6 +143,15 @@ export default function InventoryReservationsList() {
             .catch(() => undefined);
     };
 
+    const newLink = (): string => {
+        switch (referenceType) {
+            case "inventory":
+                return `/raktarkeszlet/${referenceId}/raktarkeszlet-foglalas/letrehozas`;
+            default:
+                return "/raktarkeszlet-foglalas/letrehozas";
+        }
+    };
+
     useEffect(() => {
         refresh();
     }, [refresh]);
@@ -153,9 +172,7 @@ export default function InventoryReservationsList() {
                             variant="outline"
                             asChild
                         >
-                            <Link
-                                to={`/raktarkeszlet-foglalas/letrehozas/${routeInventoryId}`}
-                            >
+                            <Link to={newLink()}>
                                 Új <Plus color="green" />
                             </Link>
                         </Button>

@@ -1006,7 +1006,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: customer_id.to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
         let user_input = WorksheetUserInput::try_from(user_input_helper.clone()).unwrap();
@@ -1019,7 +1018,6 @@ mod tests {
                 move |user_input, user_id_inner| {
                     user_input.description == user_input_expected.description
                         && user_input.customer_id == user_input_expected.customer_id
-                        && user_input.project_id == user_input_expected.project_id
                         && user_input.status == user_input_expected.status
                         && user_id == *user_id_inner
                 }
@@ -1084,7 +1082,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: customer_id.to_string(),
-            project_id: "".to_string(),
             status: "activee".to_string(),
         };
 
@@ -1137,7 +1134,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1184,7 +1180,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1231,7 +1226,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1270,7 +1264,6 @@ mod tests {
             id: Some(worksheet_id.to_string()),
             description: "".to_string(),
             customer_id: customer_id.to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
         let user_input = WorksheetUserInput::try_from(user_input_helper.clone()).unwrap();
@@ -1338,7 +1331,6 @@ mod tests {
             id: None,
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1388,7 +1380,6 @@ mod tests {
             id: Some(worksheet_id.to_string()),
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1436,7 +1427,6 @@ mod tests {
             id: Some(worksheet_id.to_string()),
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 
@@ -1484,7 +1474,6 @@ mod tests {
             id: Some(worksheet_id.to_string()),
             description: "".to_string(),
             customer_id: Uuid::now_v7().to_string(),
-            project_id: "".to_string(),
             status: "open".to_string(),
         };
 

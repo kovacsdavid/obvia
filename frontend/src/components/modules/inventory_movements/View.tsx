@@ -70,7 +70,7 @@ export default function View() {
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card className={"mx-auto"}>
                         <CardHeader>
                             <CardTitle>Készletmozgás részletei</CardTitle>
                         </CardHeader>
@@ -191,7 +191,7 @@ export default function View() {
                                     )}
                                 </TableBody>
                             </Table>
-                            <div className="mt-8">
+                            <div className="mt-8 text-right">
                                 <Button
                                     className="mr-3"
                                     type="submit"

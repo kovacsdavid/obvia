@@ -73,7 +73,7 @@ export default function View() {
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card className={"mx-auto"}>
                         <CardHeader>
                             <CardTitle>Feladat</CardTitle>
                         </CardHeader>

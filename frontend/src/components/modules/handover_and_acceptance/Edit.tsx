@@ -397,7 +397,7 @@ export default function Edit({
                     />
                 </DialogContent>
             </Dialog>
-            <ConditionalCard showCard={showCard} className="max-w-3xl mx-auto">
+            <ConditionalCard showCard={showCard} className="mx-auto">
                 <form
                     onSubmit={handleSubmit}
                     className="space-y-4"

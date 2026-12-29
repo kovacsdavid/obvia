@@ -44,7 +44,7 @@ export default function Dashboard() {
     const navigate = useNavigate();
     return (
         <>
-            <Card className="mb-5 max-w-3xl mx-auto">
+            <Card className="mb-5 mx-auto">
                 <CardHeader>
                     <CardTitle>Munkafolyamat</CardTitle>
                 </CardHeader>
@@ -67,7 +67,7 @@ export default function Dashboard() {
                     </Button>
                 </CardContent>
             </Card>
-            <Card className="mb-5 max-w-3xl mx-auto">
+            <Card className="mb-5 mx-auto">
                 <CardHeader>
                     <CardTitle>Készlet</CardTitle>
                 </CardHeader>
@@ -82,7 +82,7 @@ export default function Dashboard() {
                     </Button>
                 </CardContent>
             </Card>
-            <Card className="mb-5 max-w-3xl mx-auto">
+            <Card className="mb-5 mx-auto">
                 <CardHeader>
                     <CardTitle>Törzsadatok</CardTitle>
                 </CardHeader>
@@ -129,7 +129,7 @@ export default function Dashboard() {
                     </Button>
                 </CardContent>
             </Card>
-            <Card className="max-w-3xl mx-auto">
+            <Card className="mx-auto">
                 <CardHeader>
                     <CardTitle>Adatbázis</CardTitle>
                 </CardHeader>

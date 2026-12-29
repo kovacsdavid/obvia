@@ -20,11 +20,15 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import View from "./View";
 import { apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), navigate: vi.fn() }));
 vi.mock("react-router", () => ({
+    Link: ({ to, children }: { to: string; children: ReactNode }) => (
+        <a href={to}>{children}</a>
+    ),
     useNavigate: () => mocks.navigate,
     useParams: () => ({ id: "warehouse-id" }),
 }));

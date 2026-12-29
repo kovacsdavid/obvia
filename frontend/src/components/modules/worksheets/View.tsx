@@ -249,7 +249,7 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <div className="mt-8">
+                            <div className="mt-8 text-right">
                                 <Button
                                     className="mr-3"
                                     type="submit"

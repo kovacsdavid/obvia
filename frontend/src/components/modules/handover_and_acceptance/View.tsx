@@ -115,7 +115,7 @@ export default function View() {
 
     return (
         <>
-            <Card className="max-w-3xl mx-auto">
+            <Card className="mx-auto">
                 <CardHeader>
                     <CardTitle>Átadás-átvételi dokumentum</CardTitle>
                 </CardHeader>
@@ -267,14 +267,7 @@ export default function View() {
                             </TableRow>
                         </TableBody>
                     </Table>
-                    <ButtonGroup className="mt-8 mx-auto">
-                        <Button asChild>
-                            <Link to={`/munkalap/letrehozas`}>
-                                <Plus /> Munkalap
-                            </Link>
-                        </Button>
-                    </ButtonGroup>
-                    <div className="mt-8">
+                    <div className="mt-8 text-right">
                         <Button variant="outline" onClick={() => navigate(-1)}>
                             Vissza
                         </Button>

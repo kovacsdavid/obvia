@@ -260,7 +260,9 @@ export default function ActivityFeed({
                         <FieldErrorV2 error={errors?.id} />
                         <FieldErrorV2 error={errors?.commentable_id} />
                         <FieldErrorV2 error={errors?.commentable_type} />
-                        <Button type="submit">Küldés</Button>
+                        <div className="text-right">
+                            <Button type="submit">Küldés</Button>
+                        </div>
                     </form>
                 </CardContent>
             </Card>

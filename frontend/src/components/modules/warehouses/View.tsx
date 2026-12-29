@@ -17,10 +17,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_full } from "@/components/modules/warehouses/lib/slice.ts";
+import {
+    deleteItem,
+    get_full,
+    print,
+} from "@/components/modules/warehouses/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -34,7 +38,11 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import type { WarehouseFull } from "@/components/modules/warehouses/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
@@ -42,6 +50,8 @@ import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Pencil, Printer, Trash } from "lucide-react";
 
 export default function View() {
     const [data, setData] = React.useState<WarehouseFull | null>(null);
@@ -65,6 +75,38 @@ export default function View() {
         }
     }, [dispatch, id]);
 
+    const handleDelete = (id: string) => {
+        dispatch(deleteItem({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: () => {
+                        navigate(-1);
+                    },
+                });
+            })
+            .catch(() => undefined);
+    };
+
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        try {
+            const result = await dispatch(print({ uuid: id })).unwrap();
+            if (result.kind === "success" && result.data) {
+                updateWindowWithPdfData(handler, result.data);
+            } else {
+                handler.close();
+            }
+        } catch {
+            handler.close();
+        }
+    };
+
     return (
         <>
             {data !== null ? (
@@ -74,6 +116,31 @@ export default function View() {
                             <CardTitle>Raktár</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link to={`/raktar/modositas/${data.id}`}>
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>

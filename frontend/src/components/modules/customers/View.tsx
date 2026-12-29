@@ -134,9 +134,7 @@ export default function View() {
                                     asChild
                                     size={"sm"}
                                 >
-                                    <Link
-                                        to={`/raktarkeszlet/modositas/${data.id}`}
-                                    >
+                                    <Link to={`/vevo/modositas/${data.id}`}>
                                         <Pencil />
                                     </Link>
                                 </Button>

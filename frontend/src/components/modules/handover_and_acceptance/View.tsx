@@ -18,7 +18,7 @@
  */
 
 import React, { useEffect } from "react";
-import { Link as LinkIcon, Pencil, Plus, Printer, Trash } from "lucide-react";
+import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
 import { NavLink, Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui";
 import {

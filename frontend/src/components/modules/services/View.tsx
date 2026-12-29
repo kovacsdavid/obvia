@@ -17,10 +17,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, useParams } from "react-router";
+import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_full } from "@/components/modules/services/lib/slice.ts";
+import {
+    deleteItem,
+    get_full,
+    print,
+} from "@/components/modules/services/lib/slice.ts";
 import { type ServiceFull } from "@/components/modules/services/lib/interface.ts";
 import {
     Table,
@@ -35,15 +39,21 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal, formatNumber } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    formatNumber,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import { useNavigate } from "react-router";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "lucide-react";
+import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
 import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function View() {
     const [data, setData] = React.useState<ServiceFull | null>(null);
@@ -69,6 +79,39 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handleDelete = (id: string) => {
+        dispatch(deleteItem({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: () => {
+                        navigate(-1);
+                    },
+                });
+            })
+            .catch(() => undefined);
+    };
+
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        try {
+            const result = await dispatch(print({ uuid: id })).unwrap();
+            if (result.kind !== "success" || result.data === null) {
+                handler.close();
+                return;
+            }
+
+            updateWindowWithPdfData(handler, result.data);
+        } catch {
+            handler.close();
+        }
+    };
+
     return (
         <>
             {data !== null ? (
@@ -78,6 +121,33 @@ export default function View() {
                             <CardTitle>Szolgáltatás</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link
+                                        to={`/szolgaltatas/modositas/${data.id}`}
+                                    >
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -119,7 +189,7 @@ export default function View() {
                                                         data.default_tax
                                                             .description
                                                     }{" "}
-                                                    <Link
+                                                    <LinkIcon
                                                         size={15}
                                                         className="inline"
                                                     />

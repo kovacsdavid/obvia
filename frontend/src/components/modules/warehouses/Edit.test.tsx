@@ -108,7 +108,7 @@ describe("warehouse editor", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/raktar/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith("/raktar/reszletek/warehouse-id"),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

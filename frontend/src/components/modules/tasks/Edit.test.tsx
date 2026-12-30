@@ -108,7 +108,9 @@ beforeEach(() => {
                     : action.kind === "service/get" ||
                         action.kind === "service/create"
                       ? service
-                      : [];
+                      : action.kind === "service/update"
+                        ? { ...service, id: "existing-id" }
+                        : [];
         return {
             unwrap: async () => ({ kind: "success", data: { data } }),
         };
@@ -135,8 +137,8 @@ describe.each([
         dialog: "Szolgáltatás létrehozása",
         nameField: "Megnevezés",
         initial: "Existing service",
-        path: "/szolgaltatas/lista",
-        updatePath: "/szolgaltatas/lista",
+        path: "/szolgaltatas/reszletek/new-service",
+        updatePath: "/szolgaltatas/reszletek/existing-id",
         field: "service_id",
         index: 1,
         record: service,

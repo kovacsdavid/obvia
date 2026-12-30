@@ -100,10 +100,10 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (typeof onSuccess === "function" && data) {
+                if (typeof onSuccess === "function") {
                     onSuccess(data);
                 } else {
-                    navigate("/raktar/lista");
+                    navigate(`/raktar/reszletek/${data.id}`);
                 }
             },
             onFieldErrors: setErrors,
@@ -129,12 +129,12 @@ export default function Edit({
             }),
         ).unwrap();
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/raktar/lista");
+                navigate(`/raktar/reszletek/${data.id}`);
             },
             onFieldErrors: setErrors,
         });

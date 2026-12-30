@@ -89,7 +89,7 @@ export default function InventoryReservationsList({
         paginatorSelect,
         orderSelect,
         totalPages,
-    } = useDataDisplayCommon();
+    } = useDataDisplayCommon({ queryKey: "reservations_q" });
 
     const refresh = useCallback(() => {
         dispatch(list({ referenceType, referenceId, query: rawQuery }))

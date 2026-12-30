@@ -104,7 +104,9 @@ export default function List({ worksheetId }: ListProps) {
         totalPages,
         filterValue,
         setFilterValue,
-    } = useDataDisplayCommon();
+    } = useDataDisplayCommon({
+        queryKey: worksheetId ? "tasks_q" : "q",
+    });
 
     const refresh = useCallback(async () => {
         const result = await dispatch(

@@ -105,6 +105,7 @@ export default function InventoryMovementsList({
     } = useDataDisplayCommon({
         updateSpecialQueryParams,
         defaultOrderBy: "created_at",
+        queryKey: "movements_q",
     });
 
     const refresh = useCallback(() => {

@@ -26,7 +26,19 @@ interface AddressViewProps {
     value: Address | AddressFull | null | undefined;
 }
 
-export default function AddressView({ value }: AddressViewProps) {
+export default function AddressView({ value: input }: AddressViewProps) {
+    const value = input == null ? input : {
+        ...input,
+        mailbox: input.mailbox ?? null,
+        topographic_number: input.topographic_number ?? null,
+        name_of_public_space: input.name_of_public_space ?? null,
+        type_of_public_space: input.type_of_public_space ?? null,
+        house_number: input.house_number ?? null,
+        building: input.building ?? null,
+        stairway: input.stairway ?? null,
+        floor: input.floor ?? null,
+        door: input.door ?? null,
+    };
     const displayAddress = (): string => {
         let address = "";
         if (value !== null && typeof value !== "undefined") {

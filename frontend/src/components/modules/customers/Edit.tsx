@@ -383,6 +383,7 @@ export default function Edit({
                                 <PhoneInput
                                     id="phone_number"
                                     value={form.phone_number}
+                                    defaultCountryCode={id ? undefined : "+36"}
                                     onChange={(value) => {
                                         clearError("phone_number");
                                         setFormField("phone_number", value);

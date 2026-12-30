@@ -27,14 +27,21 @@ afterEach(cleanup);
 
 function ControlledPhoneInput({
     initialValue = "",
+    defaultCountryCode,
 }: {
     initialValue?: string;
+    defaultCountryCode?: string;
 }) {
     const [value, setValue] = useState(initialValue);
     return (
         <>
             <label htmlFor="phone">Telefonszám</label>
-            <PhoneInput id="phone" value={value} onChange={setValue} />
+            <PhoneInput
+                id="phone"
+                value={value}
+                onChange={setValue}
+                defaultCountryCode={defaultCountryCode}
+            />
             <output>{value}</output>
         </>
     );
@@ -98,5 +105,18 @@ describe("PhoneInput", () => {
         });
         expect(screen.getByRole("status")).toHaveTextContent("");
         expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    });
+
+    it("keeps the default code visible when the optional number is cleared", () => {
+        render(<ControlledPhoneInput defaultCountryCode="+36" />);
+        fireEvent.change(screen.getByLabelText("Telefonszám"), {
+            target: { value: "301234567" },
+        });
+        expect(screen.getByRole("status")).toHaveTextContent("+36301234567");
+        fireEvent.change(screen.getByLabelText("Telefonszám"), {
+            target: { value: "" },
+        });
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("+36");
     });
 });

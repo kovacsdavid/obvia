@@ -78,12 +78,10 @@ describe("customer editor mode", () => {
         render(<Edit createOnly onSuccess={onSuccess} />);
 
         expect(screen.getByText("Vevő létrehozás")).toBeInTheDocument();
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("+36");
         expect(mocks.dispatch).not.toHaveBeenCalled();
         fireEvent.change(screen.getByLabelText("Név"), {
             target: { value: "New customer" },
-        });
-        fireEvent.change(screen.getByLabelText("Országhívószám"), {
-            target: { value: "+36" },
         });
         fireEvent.change(screen.getByLabelText("Telefonszám"), {
             target: { value: "301234567" },
@@ -127,6 +125,7 @@ describe("customer editor mode", () => {
         await waitFor(() =>
             expect(screen.getByLabelText("Név")).toHaveValue("Customer"),
         );
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("");
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "get",
             payload: { uuid: "customer-id" },
@@ -154,7 +153,24 @@ describe("customer editor mode", () => {
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
-            payload: { input: expect.objectContaining({ id: null }) },
+            payload: {
+                input: expect.objectContaining({ id: null, phone_number: "" }),
+            },
         });
+    });
+
+    it("loads an existing international phone number", async () => {
+        mocks.id = "customer-id";
+        mocks.dispatch.mockImplementation(() => ({
+            unwrap: async () => ({
+                kind: "success",
+                data: { data: { ...customer, phone_number: "+43123456789" } },
+            }),
+        }));
+        render(<Edit />);
+        await waitFor(() =>
+            expect(screen.getByLabelText("Országhívószám")).toHaveValue("+43"),
+        );
+        expect(screen.getByLabelText("Telefonszám")).toHaveValue("123456789");
     });
 });

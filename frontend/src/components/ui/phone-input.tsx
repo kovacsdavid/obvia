@@ -62,10 +62,22 @@ interface PhoneInputProps {
     value: string;
     onChange: (value: string) => void;
     invalid?: boolean;
+    defaultCountryCode?: string;
 }
 
-export function PhoneInput({ id, value, onChange, invalid }: PhoneInputProps) {
-    const [parts, setParts] = useState(() => splitPhoneNumber(value));
+export function PhoneInput({
+    id,
+    value,
+    onChange,
+    invalid,
+    defaultCountryCode,
+}: PhoneInputProps) {
+    const [parts, setParts] = useState(() => ({
+        ...splitPhoneNumber(value),
+        ...(!value && defaultCountryCode
+            ? { countryCode: defaultCountryCode }
+            : {}),
+    }));
     if (parts.lastValue !== value) {
         setParts(splitPhoneNumber(value));
     }
@@ -82,7 +94,10 @@ export function PhoneInput({ id, value, onChange, invalid }: PhoneInputProps) {
               : undefined;
 
     function updateParts(countryCode: string, number: string) {
-        const nextValue = countryCode + number;
+        const nextValue =
+            !number && countryCode === defaultCountryCode
+                ? ""
+                : countryCode + number;
         setParts({ countryCode, number, lastValue: nextValue });
         onChange(nextValue);
     }

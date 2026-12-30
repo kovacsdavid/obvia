@@ -44,6 +44,8 @@
 }
 
 #let service = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let default_tax = service.default_tax
+#let currency = service.currency
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -67,8 +69,8 @@
   ..row("Megnevezés", field(service, "name")),
   ..row("Leírás", field(service, "description")),
   ..row("Alapértelmezett ár", field(service, "default_price")),
-  ..row("Alapértelmezett adózás", field(service, "default_tax")),
-  ..row("Alapértelmezett pénznem", field(service, "currency_code")),
+  ..row("Alapértelmezett adózás", if service.default_tax == none { "-" } else { field(service.default_tax, "description") }),
+  ..row("Alapértelmezett pénznem", field(service, "currency")),
   ..row("Státusz", field(service, "status")),
   ..row("Létrehozta", user-display(service.created_by)),
   ..row("Létrehozva", field(service, "created_at")),

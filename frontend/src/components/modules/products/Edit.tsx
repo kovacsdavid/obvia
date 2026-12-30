@@ -102,8 +102,11 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (onSuccess && data !== undefined) onSuccess(data);
-                else navigate("/termek/lista");
+                if (onSuccess) {
+                    onSuccess(data);
+                } else {
+                    navigate(`/termek/reszletek/${data.id}`);
+                }
             },
             onFieldErrors: setErrors,
         });
@@ -131,12 +134,12 @@ export default function Edit({
             }),
         ).unwrap();
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/termek/lista");
+                navigate(`/termek/reszletek/${data.id}`);
             },
             onFieldErrors: setErrors,
         });

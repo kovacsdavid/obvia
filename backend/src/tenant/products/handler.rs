@@ -19,54 +19,47 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
-use crate::common::service::BaseService;
-use crate::manager::auth::middleware::AuthenticatedUser;
-use crate::tenant::products::dto::print::ProductsResolvedPrint;
 use crate::tenant::products::dto::user_input::{ProductUserInput, ProductUserInputHelper};
 use crate::tenant::products::service::ProductService;
 use crate::tenant::products::types::product::{ProductFilterBy, ProductOrderBy};
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::IntoResponse;
 use std::collections::HashMap;
 use std::str::FromStr;
+#[cfg(test)]
 use std::sync::Arc;
 use tracing::instrument;
 
 #[utoipa::path(
-    get, path = "/api/products/get_resolved", tag = "Products",
-    summary = "Get a product with resolved details",
+    get, path = "/api/products/get_full", tag = "Products",
+    summary = "Get a product with full details",
     params(("uuid" = uuid::Uuid, Query, description = "Product ID")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Resolved product", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::products::model::ProductResolved>),
+        (status = 200, description = "Full product", body = crate::common::dto::SuccessResponse<crate::common::dto::EmptyType, crate::tenant::products::model::ProductFull>),
         (status = 401, description = "Authentication required"),
         (status = 404, description = "Product not found")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::products::handler::get_resolved",
-    skip(app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+#[instrument(name = "obvia::tenant::products::handler::get_full", skip(service))]
+pub async fn get_full<A: AppStateInterface>(
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -82,22 +75,20 @@ pub async fn get_resolved<A: AppStateInterface>(
         (status = 404, description = "Product not found")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::get", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::get", skip(service))]
 pub async fn get<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -114,22 +105,20 @@ pub async fn get<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::update", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::update", skip(service))]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<ProductUserInput, ProductUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -145,24 +134,22 @@ pub async fn update<A: AppStateInterface>(
         (status = 404, description = "Product not found")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::delete", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::delete", skip(service))]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(service.delete(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A termék törlése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.delete(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A termék törlése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -179,22 +166,20 @@ pub async fn delete<A: AppStateInterface>(
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::create", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::create", skip(service))]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<ProductUserInput, ProductUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.insert(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.insert(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -205,33 +190,28 @@ pub async fn create<A: AppStateInterface>(
     params(("q" = Option<String>, Query, description = "Optional filtering, ordering, and paging expression")),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Page of products", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::products::model::ProductResolved>>),
+        (status = 200, description = "Page of products", body = crate::common::dto::SuccessResponse<crate::common::dto::PaginatorMeta, Vec<crate::tenant::products::model::ProductFull>>),
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::list", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<ProductOrderBy, ProductFilterBy>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) =
-        map_handler_err(service.get_paged(&resource_query).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    let resource_query = (ResourceQuery::<ProductOrderBy, ProductFilterBy>::from_str(payload.q()))
+        .map_to_app_error(service.app_state())
+        .await?;
+    let (meta, data) = (service.get_paged(&resource_query).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -246,35 +226,26 @@ pub async fn list<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(
-    name = "obvia::tenant::products::handler::select_list",
-    skip(app_state)
-)]
+#[instrument(name = "obvia::tenant::products::handler::select_list", skip(service))]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload
         .get("list")
         .cloned()
         .unwrap_or(String::from("missing_list"));
 
-    let result = map_handler_err(
-        service.get_select_list_items(&list_type).await,
-        app_state.clone(),
-    )
-    .await?;
+    let result = (service.get_select_list_items(&list_type).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -290,24 +261,21 @@ pub async fn select_list<A: AppStateInterface>(
         (status = 404, description = "Product not found")
     )
 )]
-#[instrument(name = "obvia::tenant::products::handler::print", skip(app_state))]
+#[instrument(name = "obvia::tenant::products::handler::print", skip(service))]
 pub async fn print<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let product_resolved_print = ProductsResolvedPrint::new(
-        map_handler_err(service.get_resolved(payload.uuid).await, app_state.clone()).await?,
-        map_handler_err(claims.tz(), app_state.clone()).await?,
-    );
-    let pdf = map_handler_err(service.print(&[product_resolved_print]).await, app_state).await?;
+    let product_id = payload.uuid;
+    let pdf = (service.print(product_id).await)
+        .map_to_app_error(service.app_state())
+        .await?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
     headers.insert(
         header::CONTENT_DISPOSITION,
-        format!(r#"inline; filename="{}""#, payload.uuid)
+        format!(r#"inline; filename="termek_{}""#, product_id)
             .parse()
             .unwrap(),
     );
@@ -330,14 +298,16 @@ mod tests {
     use crate::common::pdf::tests::{PDF_GENERATOR_TEST_SYNC, extract_pdf_text};
     use crate::common::pdf::{MockPdfGenerator, PdfGenerator, PdfTemplates};
     use crate::common::tests::MockAppState;
-    use crate::tenant::products::model::ProductResolved;
+    use crate::common::{TEST_TIME, TEST_TZ};
+    use crate::tenant::products::dto::print::ProductsPrint;
+    use crate::tenant::products::model::{test_product_full_builder, test_unit_of_measure_builder};
+    use crate::tenant::users::model::test_user_builder;
     use crate::{
         common::config::tests::test_app_config_builder,
         tenant::products::{self, model::Product, repository::MockProductsRepository},
     };
     use axum::body::Body;
     use axum::{Router, http::Request};
-    use chrono::{DateTime, Utc};
     use mockall::predicate::eq;
     use pretty_assertions::assert_eq;
     use serde_json::json;
@@ -350,7 +320,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -358,19 +327,16 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_by_id()
-            .times(1)
-            .with(eq(product_id))
-            .returning({
-                let product = product.clone();
-                move |_| Ok(product.clone())
-            });
+        repo.expect_get().times(1).with(eq(product_id)).returning({
+            let product = product.clone();
+            move |_| Ok(product.clone())
+        });
 
         let mut app_state = MockAppState::new();
         let repo = Arc::new(repo);
@@ -527,7 +493,7 @@ mod tests {
         let product_id = Uuid::now_v7();
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_by_id()
+        repo.expect_get()
             .times(1)
             .with(eq(product_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -578,33 +544,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_success() {
+    async fn test_get_full_success() {
         let active_tenant_id = Uuid::now_v7();
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
-        let product_resolved = ProductResolved {
-            id: product_id,
-            name: "Test product".to_string(),
-            description: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
-
+        let product_full = test_product_full_builder()
+            .id(product_id)
+            .unit_of_measure(
+                test_unit_of_measure_builder()
+                    .id(unit_of_measure_id)
+                    .build()
+                    .unwrap(),
+            )
+            .created_by(test_user_builder().id(created_by_id).build().unwrap())
+            .build()
+            .unwrap();
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(product_id))
             .returning({
-                let product_resolved = product_resolved.clone();
-                move |_| Ok(product_resolved.clone())
+                let product_full = product_full.clone();
+                move |_| Ok(product_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -629,7 +591,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/products/get_resolved?uuid={product_id}"))
+            .uri(format!("/api/products/get_full?uuid={product_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -645,14 +607,14 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": null,
-            "data": product_resolved
+            "data": product_full
         });
 
         assert_eq!(response_body, expected_body);
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let product_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -668,7 +630,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/products/get_resolved?uuid={product_id}"))
+            .uri(format!("/api/products/get_full?uuid={product_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -692,7 +654,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let product_id = Uuid::now_v7();
 
         let mut app_state = MockAppState::new();
@@ -708,7 +670,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/products/get_resolved?uuid={product_id}"))
+            .uri(format!("/api/products/get_full?uuid={product_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -732,13 +694,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let product_id = Uuid::now_v7();
         let app_state = MockAppState::new();
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/products/get_resolved?uuid={product_id}"))
+            .uri(format!("/api/products/get_full?uuid={product_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -757,12 +719,12 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
     #[tokio::test]
-    async fn test_get_resolved_not_found() {
+    async fn test_get_full_not_found() {
         let active_tenant_id = Uuid::now_v7();
         let product_id = Uuid::now_v7();
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(product_id))
             .returning(|_| Err(RepositoryError::Database(sqlx::Error::RowNotFound)));
@@ -789,7 +751,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/products/get_resolved?uuid={product_id}"))
+            .uri(format!("/api/products/get_full?uuid={product_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -818,25 +780,22 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let paginator_meta = PaginatorMeta {
             page: 1,
             limit: 25,
             total: 100,
         };
-        let product_resolved = ProductResolved {
-            id: product_id,
-            name: "Test product".to_string(),
-            description: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: utc_now,
-            updated_at: utc_now,
-            deleted_at: None,
-        };
+        let product_full = test_product_full_builder()
+            .id(product_id)
+            .unit_of_measure(
+                test_unit_of_measure_builder()
+                    .id(unit_of_measure_id)
+                    .build()
+                    .unwrap(),
+            )
+            .created_by(test_user_builder().id(created_by_id).build().unwrap())
+            .build()
+            .unwrap();
 
         let mut repo = MockProductsRepository::new();
         repo.expect_get_paged()
@@ -845,8 +804,8 @@ mod tests {
                 .parse::<ResourceQuery<ProductOrderBy, ProductFilterBy>>()
                 .unwrap()))
             .returning({
-                let product_resolved = product_resolved.clone();
-                move |_| Ok((paginator_meta, vec![product_resolved.clone()]))
+                let product_full = product_full.clone();
+                move |_| Ok((paginator_meta, vec![product_full.clone()]))
             });
 
         let mut app_state = MockAppState::new();
@@ -887,7 +846,7 @@ mod tests {
         let response_body = extract_json_response(response).await;
         let expected_body = json!({
             "meta": paginator_meta,
-            "data": [product_resolved]
+            "data": [product_full]
         });
 
         assert_eq!(response_body, expected_body);
@@ -1057,7 +1016,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -1065,8 +1023,8 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
@@ -1345,7 +1303,6 @@ mod tests {
         let product_id = Uuid::now_v7();
         let unit_of_measure_id = Uuid::now_v7();
         let created_by_id = Uuid::now_v7();
-        let utc_now = Utc::now();
         let product = Product {
             id: product_id,
             name: "Test product".to_string(),
@@ -1353,8 +1310,8 @@ mod tests {
             unit_of_measure_id,
             status: "active".to_string(),
             created_by_id,
-            created_at: utc_now,
-            updated_at: utc_now,
+            created_at: *TEST_TIME,
+            updated_at: *TEST_TIME,
             deleted_at: None,
         };
 
@@ -1827,29 +1784,26 @@ mod tests {
         let product_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse().unwrap();
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse().unwrap();
         let unit_of_measure_id = "0237354a-21ab-46f4-a4ca-b21cb08561d7".parse().unwrap();
-        let test_time: DateTime<Utc> = "2026-01-02T11:11:11Z".parse().unwrap();
 
-        let product_resolved = ProductResolved {
-            id: product_id,
-            name: "Test product".to_string(),
-            description: None,
-            unit_of_measure_id,
-            unit_of_measure: "cm".to_string(),
-            status: "active".to_string(),
-            created_by_id,
-            created_by: "Test User".to_string(),
-            created_at: test_time,
-            updated_at: test_time,
-            deleted_at: None,
-        };
+        let product_full = test_product_full_builder()
+            .id(product_id)
+            .unit_of_measure(
+                test_unit_of_measure_builder()
+                    .id(unit_of_measure_id)
+                    .build()
+                    .unwrap(),
+            )
+            .created_by(test_user_builder().id(created_by_id).build().unwrap())
+            .build()
+            .unwrap();
 
         let mut repo = MockProductsRepository::new();
-        repo.expect_get_resolved_by_id()
+        repo.expect_get_full()
             .times(1)
             .with(eq(product_id))
             .returning({
-                let product_resolved = product_resolved.clone();
-                move |_| Ok(product_resolved.clone())
+                let product_full = product_full.clone();
+                move |_| Ok(product_full.clone())
             });
 
         let mut app_state = MockAppState::new();
@@ -1865,15 +1819,12 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected = vec![ProductsResolvedPrint::new(
-            product_resolved,
-            "Europe/Budapest".parse().unwrap(),
-        )];
+        let pdf_gen_payload_expected = ProductsPrint::from((product_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<Vec<ProductsResolvedPrint>>()
+            .expect::<ProductsPrint>()
             .times(1)
             .with(eq(PdfTemplates::ProductView), eq(pdf_gen_payload_expected))
             .returning(|template, payload| {

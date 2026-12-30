@@ -22,6 +22,9 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { inventoryFullSchema } from "@/components/modules/inventory/lib/schemas";
+import { taxFullSchema } from "@/components/modules/taxes/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -75,23 +78,33 @@ export const inventoryMovementSchema = z.looseObject({
     created_at: z.string(),
 });
 
-export const inventoryMovementResolvedSchema = inventoryMovementSchema.extend({
-    tax: nullableString,
-    created_by: z.string(),
+export const inventoryMovementFullSchema = z.looseObject({
+    id: z.string(),
+    inventory: inventoryFullSchema,
+    movement_type: z.string(),
+    quantity: z.string(),
+    reference_type: nullableString.optional(),
+    reference_id: nullableString.optional(),
+    unit_price: nullableString.optional(),
+    total_price: nullableString.optional(),
+    tax: taxFullSchema,
+    movement_date: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
 });
-export const inventoryMovementResolvedListSchema = z.array(
-    inventoryMovementResolvedSchema,
+export const inventoryMovementFullListSchema = z.array(
+    inventoryMovementFullSchema,
 );
 export const inventoryMovementResponseSchema = successResponseSchema(
     inventoryMovementSchema,
 );
-export const inventoryMovementResolvedResponseSchema = successResponseSchema(
-    inventoryMovementResolvedSchema,
+export const inventoryMovementFullResponseSchema = successResponseSchema(
+    inventoryMovementFullSchema,
 );
 export const createInventoryMovementResponseSchema =
     inventoryMovementResponseSchema;
 export const deleteInventoryMovementResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const paginatedInventoryMovementResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(inventoryMovementResolvedListSchema);
+export const paginatedInventoryMovementFullListResponseSchema =
+    paginatedSuccessResponseSchema(inventoryMovementFullListSchema);

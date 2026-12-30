@@ -18,22 +18,33 @@
  */
 
 use axum::response::Response;
-use std::sync::Arc;
 
 use crate::common::{ConfigProvider, MailTransporter, config::AppConfig, error::v2::AppError};
 
-pub async fn map_handler_err<R, E, M>(result: Result<R, E>, mailer: Arc<M>) -> Result<R, AppError>
-where
-    R: Send + Sync,
-    E: Into<AppError> + Send + Sync,
-    M: MailTransporter + ConfigProvider<Cfg = AppConfig>,
-{
-    match result {
-        Ok(v) => Ok(v),
-        Err(e) => {
-            let app_error: AppError = e.into();
-            app_error.notify_admin_if_internal(mailer).await;
-            Err(app_error)
+#[async_trait::async_trait]
+pub trait MapToAppError<T, E> {
+    async fn map_to_app_error<M>(self, mailer: &M) -> Result<T, AppError>
+    where
+        T: Send + Sync,
+        E: Into<AppError> + Send + Sync,
+        M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync;
+}
+
+#[async_trait::async_trait]
+impl<T, E> MapToAppError<T, E> for Result<T, E> {
+    async fn map_to_app_error<M>(self, mailer: &M) -> Result<T, AppError>
+    where
+        T: Send + Sync,
+        E: Into<AppError> + Send + Sync,
+        M: MailTransporter + ConfigProvider<Cfg = AppConfig> + Sync,
+    {
+        match self {
+            Ok(value) => Ok(value),
+            Err(error) => {
+                let app_error = error.into();
+                app_error.notify_admin_if_internal(mailer).await;
+                Err(app_error)
+            }
         }
     }
 }

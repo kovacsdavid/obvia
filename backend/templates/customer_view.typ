@@ -33,7 +33,8 @@
   if value == none or value == "" { default } else { value }
 }
 
-#let customers = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let customer = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let created_by = customer.created_by
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -41,30 +42,28 @@
   inset: 8pt,
 )
 
-#for customer in customers [
-  #v(0.5cm)
+#v(0.5cm)
 
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Vevő adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(customer, "id")),
-    ..row("Név", field(customer, "name")),
-    ..row("Típus", field(customer, "customer_type")),
-    ..row("Kapcsolattartó neve", field(customer, "contact_name")),
-    ..row("E-mail cím", field(customer, "email")),
-    ..row("Telefonszám", field(customer, "phone_number")),
-    ..row("Státusz", field(customer, "status")),
-    ..row("Létrehozta", field(customer, "created_by")),
-    ..row("Létrehozva", field(customer, "created_at")),
-    ..row("Frissítve", field(customer, "updated_at")),
-  )
-
-  #pagebreak(weak: true)
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Vevő adatai]
 ]
+
+#v(0.5cm)
+
+#table(
+  columns: (1fr, 2fr),
+  table.header([*Mező*], [*Érték*]),
+
+  ..row("Azonosító", field(customer, "id")),
+  ..row("Név", field(customer, "name")),
+  ..row("Típus", field(customer, "customer_type")),
+  ..row("Kapcsolattartó neve", field(customer, "contact_name")),
+  ..row("E-mail cím", field(customer, "email")),
+  ..row("Telefonszám", field(customer, "phone_number")),
+  ..row("Státusz", field(customer, "status")),
+  ..row("Létrehozta", field(created_by, "last_name") + " " + field(created_by, "first_name")),
+  ..row("Létrehozva", field(customer, "created_at")),
+  ..row("Frissítve", field(customer, "updated_at")),
+)
+
+#pagebreak(weak: true)

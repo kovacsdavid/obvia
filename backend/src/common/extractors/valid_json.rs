@@ -39,12 +39,12 @@ where
         let Json(payload) = Json::<T>::from_request(req, state).await.map_err(|e| {
             debug!("{:?}", e);
 
-            AppError::new(
+            AppError::from((
                 Level::DEBUG,
                 StatusCode::BAD_REQUEST,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Hibás JSON formátum!"}),
-            )
+            ))
         })?;
 
         Ok(ValidJson(payload))

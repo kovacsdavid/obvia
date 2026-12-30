@@ -17,22 +17,55 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import type { Address } from "@/components/modules/address/lib/interface";
+import type {
+    Address,
+    AddressFull,
+} from "@/components/modules/address/lib/interface";
 
-export function normalizeAddress(address: Address | null): Address | null {
-    if (address === null) return null;
+export function normalizeAddress(
+    address: Address | AddressFull | null | undefined,
+): Address | null {
+    if (address == null) return null;
+
+    let formAddress: Address;
+    if (
+        "country" in address &&
+        typeof address.country === "object" &&
+        address.country !== null &&
+        "code" in address.country
+    ) {
+        const fullAddress = address as AddressFull;
+        formAddress = {
+            id: fullAddress.id,
+            type: fullAddress.type,
+            country_code: fullAddress.country.code,
+            postal_code: fullAddress.postal_code,
+            settlement: fullAddress.settlement,
+            mailbox: fullAddress.mailbox ?? null,
+            topographic_number: fullAddress.topographic_number ?? null,
+            name_of_public_space: fullAddress.name_of_public_space ?? null,
+            type_of_public_space: fullAddress.type_of_public_space ?? null,
+            house_number: fullAddress.house_number ?? null,
+            building: fullAddress.building ?? null,
+            stairway: fullAddress.stairway ?? null,
+            floor: fullAddress.floor ?? null,
+            door: fullAddress.door ?? null,
+        };
+    } else {
+        formAddress = address as Address;
+    }
 
     return {
-        ...address,
-        mailbox: address.mailbox ?? "",
-        topographic_number: address.topographic_number ?? "",
-        name_of_public_space: address.name_of_public_space ?? "",
-        type_of_public_space: address.type_of_public_space ?? "",
-        house_number: address.house_number ?? "",
-        building: address.building ?? "",
-        stairway: address.stairway ?? "",
-        floor: address.floor ?? "",
-        door: address.door ?? "",
+        ...formAddress,
+        mailbox: formAddress.mailbox ?? "",
+        topographic_number: formAddress.topographic_number ?? "",
+        name_of_public_space: formAddress.name_of_public_space ?? "",
+        type_of_public_space: formAddress.type_of_public_space ?? "",
+        house_number: formAddress.house_number ?? "",
+        building: formAddress.building ?? "",
+        stairway: formAddress.stairway ?? "",
+        floor: formAddress.floor ?? "",
+        door: formAddress.door ?? "",
     };
 }
 

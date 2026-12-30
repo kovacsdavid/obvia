@@ -80,7 +80,7 @@ impl Display for CommentUserInputError {
 
 impl From<CommentUserInputError> for AppError {
     fn from(value: CommentUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -89,6 +89,7 @@ impl From<CommentUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

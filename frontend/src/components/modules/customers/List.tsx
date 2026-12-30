@@ -51,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/customers/lib/slice.ts";
-import { type CustomerResolvedList } from "@/components/modules/customers/lib/interface.ts";
+import { type CustomerFullList } from "@/components/modules/customers/lib/interface.ts";
 import {
     formatDateLocal,
     openPopup,
@@ -74,12 +74,13 @@ import {
 import Status from "./Status";
 import Type from "./Type";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<CustomerResolvedList>([]);
+    const [data, setData] = React.useState<CustomerFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -347,7 +348,9 @@ export default function List() {
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

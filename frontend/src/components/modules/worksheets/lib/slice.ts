@@ -24,8 +24,8 @@ import type {
     WorksheetUserInput,
     WorksheetError,
     CreateWorksheetResponse,
-    PaginatedWorksheetResolvedListResponse,
-    WorksheetResolvedResponse,
+    PaginatedWorksheetFullListResponse,
+    WorksheetFullResponse,
     WorksheetResponse,
     UpdateWorksheetResponse,
     DeleteWorksheetResponse,
@@ -87,7 +87,7 @@ export const select_list = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedWorksheetResolvedListResponse>,
+    ApiResult<PaginatedWorksheetFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(
@@ -106,12 +106,12 @@ export const list = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<WorksheetResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<WorksheetFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "worksheets/get_resolved",
+    "worksheets/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -120,7 +120,7 @@ export const get_resolved = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await worksheetsApi.get_resolved(uuid, token, signal);
+        const result = await worksheetsApi.get_full(uuid, token, signal);
         if (!silent) notifyApiError(result);
         return result;
     },

@@ -27,6 +27,7 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::utils::generate_string_csprng;
 use crate::common::value_object::ValueObjectError;
+use crate::manager::auth::dto::claims::ClaimsError;
 use crate::manager::tenants::dto::{CreateTenant, NewTokenResponse, PublicTenant, TenantIdRequest};
 use crate::manager::tenants::model::Tenant;
 use crate::manager::tenants::types::{TenantFilterBy, TenantOrderBy};
@@ -47,8 +48,8 @@ pub enum TenantsServiceError {
     #[error("Hozzáférés megtagadva!")]
     Unauthorized,
 
-    #[error("Token error: {0}")]
-    Token(String),
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 
     #[error("rng error")]
     RngError,
@@ -68,18 +69,20 @@ impl From<BaseServiceError> for TenantsServiceError {
 impl From<TenantsServiceError> for AppError {
     fn from(value: TenantsServiceError) -> Self {
         match value {
-            TenantsServiceError::Unauthorized => Self::new(
+            TenantsServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -105,12 +108,12 @@ pub trait TenantService {
     ) -> impl Future<Output = TenantsServiceResult<NewTokenResponse>> + Send;
 }
 
-impl<'a, T> TenantService for BaseService<'a, T>
+impl<T> TenantService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn create_managed(&self, payload: &CreateTenant) -> TenantsServiceResult<Tenant> {
-        let config = self.module().config();
+        let config = self.app_state().config();
         let uuid = Uuid::now_v7();
         let db_config = BasicDatabaseConfig {
             host: config.main_database().host.clone(),
@@ -123,7 +126,7 @@ where
         };
 
         let tenant = self
-            .module()
+            .app_state()
             .tenants_repo()
             .setup_managed(
                 uuid,
@@ -135,21 +138,21 @@ where
             .await?;
 
         PoolManager::add_tenant_pool(
-            self.module(),
+            self.app_state(),
             tenant.id,
             &BasicDatabaseConfig::try_from(&tenant).map_err(TenantsServiceError::Config)?,
         )
         .await?;
 
-        DatabaseMigrator::migrate_tenant_db(self.module(), tenant.id).await?;
+        DatabaseMigrator::migrate_tenant_db(self.app_state(), tenant.id).await?;
 
         let manager_user = self
-            .module()
+            .app_state()
             .manager_users_repo()
             .get_by_uuid(self.claims()?.sub())
             .await?;
 
-        self.module()
+        self.app_state()
             .tenant_users_repo(tenant.id)?
             .insert_from_manager(manager_user.into())
             .await?;
@@ -162,7 +165,7 @@ where
         get_query: &ResourceQuery<TenantOrderBy, TenantFilterBy>,
     ) -> TenantsServiceResult<(PaginatorMeta, Vec<PublicTenant>)> {
         let (meta, data) = self
-            .module()
+            .app_state()
             .tenants_repo()
             .get_all_by_user_id(self.claims()?.sub(), get_query)
             .await?;
@@ -175,7 +178,7 @@ where
 
     async fn activate(&self, payload: &TenantIdRequest) -> TenantsServiceResult<NewTokenResponse> {
         let user_tenant = self
-            .module()
+            .app_state()
             .tenants_repo()
             .get_user_active_tenant_by_id(self.claims()?.sub(), payload.uuid)
             .await?
@@ -186,16 +189,14 @@ where
             .set_active_tenant(Some(user_tenant.tenant_id));
 
         Ok(NewTokenResponse {
-            token: claims
-                .to_token(self.module().config().auth().jwt_secret().as_bytes())
-                .map_err(TenantsServiceError::Token)?,
+            token: claims.to_token(self.app_state().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }
 
     async fn delete(&self, uuid: Uuid) -> TenantsServiceResult<NewTokenResponse> {
         let claims = self.claims()?.clone();
-        self.module()
+        self.app_state()
             .tenants_repo()
             .delete(uuid, claims.sub())
             .await?;
@@ -207,12 +208,10 @@ where
             claims
         };
 
-        self.module().delete_tenant_pool(uuid).await?;
+        self.app_state().delete_tenant_pool(uuid).await?;
 
         Ok(NewTokenResponse {
-            token: claims
-                .to_token(self.module().config().auth().jwt_secret().as_bytes())
-                .map_err(TenantsServiceError::Token)?,
+            token: claims.to_token(self.app_state().config().auth().jwt_secret().as_bytes())?,
             claims,
         })
     }

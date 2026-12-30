@@ -30,7 +30,7 @@ vi.mock("./service", () => ({
     update: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     select_list: vi.fn(),
     print: vi.fn(),
@@ -116,11 +116,11 @@ const cases = [
             dispatch(services.get({ uuid: "service-1", silent })),
     },
     {
-        name: "get_resolved",
-        api: servicesApi.get_resolved,
+        name: "get_full",
+        api: servicesApi.get_full,
         argument: "service-1",
         run: (dispatch: Dispatch, silent?: boolean) =>
-            dispatch(services.get_resolved({ uuid: "service-1", silent })),
+            dispatch(services.get_full({ uuid: "service-1", silent })),
     },
     {
         name: "deleteItem",
@@ -149,7 +149,10 @@ describe("service thunks", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         for (const testCase of cases) {
-            vi.mocked(testCase.api).mockResolvedValue(result);
+            const apiMock = testCase.api as unknown as {
+                mockResolvedValue(value: unknown): unknown;
+            };
+            apiMock.mockResolvedValue(result);
         }
     });
 

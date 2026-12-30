@@ -51,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/taxes/lib/slice.ts";
-import { type TaxResolvedList } from "@/components/modules/taxes/lib/interface.ts";
+import { type TaxFullList } from "@/components/modules/taxes/lib/interface.ts";
 import {
     formatDateLocal,
     openPopup,
@@ -75,12 +75,13 @@ import { handleApiResult } from "@/lib/api/handleApiResult";
 import type { GetQuery } from "@/lib/get_query";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import TaxCategory from "@/components/modules/taxes/Category";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<TaxResolvedList>([]);
+    const [data, setData] = React.useState<TaxFullList>([]);
     const updateSpecialQueryParams = useCallback((parsedQuery: GetQuery) => {
         console.log(parsedQuery);
     }, []);
@@ -339,7 +340,7 @@ export default function List() {
                                     </TableCell>
                                     <TableCell>{item.rate}</TableCell>
                                     <TableCell>{item.description}</TableCell>
-                                    <TableCell>{item.country}</TableCell>
+                                    <TableCell>{item.country.name}</TableCell>
                                     <TableCell>
                                         <TaxCategory
                                             taxCategory={item.tax_category}
@@ -349,7 +350,9 @@ export default function List() {
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

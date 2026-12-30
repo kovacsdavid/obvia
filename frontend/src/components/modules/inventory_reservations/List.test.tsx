@@ -28,6 +28,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
+import { apiInventoryFull, apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -52,13 +53,13 @@ vi.mock("@/lib/utils.ts", async (original) => ({
 }));
 const reservation = {
     id: "res-1",
-    inventory_id: "inv",
+    inventory: apiInventoryFull,
     quantity: "3",
     reference_type: null,
     reference_id: null,
     reserved_until: null,
     status: "active",
-    created_by: "Anna",
+    created_by: apiUser,
     created_at: "2026-01-01",
     updated_at: "2026-01-01",
 };
@@ -67,7 +68,15 @@ async function renderList() {
     render(
         <MemoryRouter initialEntries={["/inventory/inv"]}>
             <Routes>
-                <Route path="/inventory/:inventoryId" element={<List />} />
+                <Route
+                    path="/inventory/:inventoryId"
+                    element={
+                        <List
+                            referenceType="inventory"
+                            referenceId="inventory-1"
+                        />
+                    }
+                />
             </Routes>
         </MemoryRouter>,
     );
@@ -104,7 +113,8 @@ describe("reservation list", () => {
     it("loads by inventory and refreshes after a successful delete", async () => {
         await renderList();
         expect(mocks.list).toHaveBeenCalledWith({
-            inventoryId: "inv",
+            referenceType: "inventory",
+            referenceId: "inventory-1",
             query: null,
         });
         await chooseAction("Törlés");

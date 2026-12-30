@@ -17,25 +17,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::{collections::HashMap, str::FromStr, sync::Arc};
+#[cfg(test)]
+use std::sync::Arc;
+use std::{collections::HashMap, str::FromStr};
 
 use axum::{
-    extract::{Query, State},
+    extract::Query,
     http::{HeaderMap, StatusCode, header},
     response::IntoResponse,
 };
 use tracing::instrument;
 
+use crate::common::extractors::AuthenticatedService;
 use crate::{
     common::{
         AppStateInterface,
         dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder, UuidParam},
         extractors,
-        handler::{HandlerResult, map_handler_err},
+        handler::{HandlerResult, MapToAppError},
         query_parser::{CommonRawQuery, ResourceQuery},
-        service::BaseService,
     },
-    manager::auth::middleware::AuthenticatedUser,
     tenant::handover_and_acceptance::{
         Service, UserInput, UserInputHelper,
         types::{FilterBy, OrderBy},
@@ -55,23 +56,21 @@ use crate::{
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::get_full",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn get_full<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.get_full(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_full(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -88,31 +87,26 @@ pub async fn get_full<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::list",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<OrderBy, FilterBy>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) =
-        map_handler_err(service.get_paged(&resource_query).await, app_state.clone()).await?;
+    let resource_query = (ResourceQuery::<OrderBy, FilterBy>::from_str(payload.q()))
+        .map_to_app_error(service.app_state())
+        .await?;
+    let (meta, data) = (service.get_paged(&resource_query).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -129,30 +123,24 @@ pub async fn list<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::select_list",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn select_list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<HashMap<String, String>>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
     let list_type = payload.get("list").map(|v| v.as_str());
     let list_param = payload.get("param").map(|v| v.as_str());
 
-    let result = map_handler_err(
-        service.get_select_list_items(list_type, list_param).await,
-        app_state.clone(),
-    )
-    .await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.get_select_list_items(list_type, list_param).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -170,23 +158,21 @@ pub async fn select_list<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::create",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.insert(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.insert(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -205,23 +191,21 @@ pub async fn create<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::update",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn update<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     extractors::UserInput(user_input, _): extractors::UserInput<UserInput, UserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.update(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.update(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -239,25 +223,23 @@ pub async fn update<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::delete",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(service.delete(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A vevő törlése sikeresen megtörtént",
-            ))
-            .build(),
-        app_state,
-    )
+    (service.delete(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A vevő törlése sikeresen megtörtént",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -275,17 +257,16 @@ pub async fn delete<A: AppStateInterface>(
 )]
 #[instrument(
     name = "obvia::tenant::handover_and_acceptance::handler::print",
-    skip(app_state)
+    skip(service)
 )]
 pub async fn print<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: extractors::ClientContext,
     Query(payload): Query<UuidParam>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-
-    let pdf = map_handler_err(service.print(payload.uuid).await, app_state).await?;
+    let pdf = (service.print(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/pdf".parse().unwrap());
@@ -335,20 +316,19 @@ mod tests {
             tests::MockAppState,
         },
         tenant::{
-            address::model::test_address_resolved_builder,
-            customers::model::tests::test_customer_full_builder,
+            address::model::test_address_full_builder,
+            customers::model::test_customer_full_builder,
             handover_and_acceptance::{
                 self, Print, UserInput, UserInputHelper,
-                model::tests::{
+                model::{
                     test_handover_and_acceptance_builder, test_handover_and_acceptance_full_builder,
                 },
                 repository::MockRepository,
             },
             owner_profile::{
-                dto::print::OwnerProfileFullPrint, model::tests::test_owner_profile_full_builder,
-                repository::MockOwnerProfileRepository,
+                model::test_owner_profile_full_builder, repository::MockOwnerProfileRepository,
             },
-            users::model::tests::test_user_builder,
+            users::model::test_user_builder,
         },
     };
 
@@ -359,12 +339,10 @@ mod tests {
         let active_tenant_id = Uuid::now_v7();
         let handover_and_acceptance_id = Uuid::now_v7();
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder().build().unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .build()
+            .unwrap();
 
         let mut handover_and_acceptance_repo = MockRepository::new();
         handover_and_acceptance_repo
@@ -614,12 +592,10 @@ mod tests {
             total: 100,
         };
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder().build().unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .build()
+            .unwrap();
 
         let expected_query = query
             .parse::<ResourceQuery<
@@ -1784,17 +1760,18 @@ mod tests {
         let owner_profile_id = "de6c4563-640e-483c-ad2d-d47b1c9115b7".parse().unwrap();
         let customer_id = "01a1f891-a6e5-733e-b525-41a33aa00cb3".parse().unwrap();
 
-        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder(
-            test_customer_full_builder()
-                .id(customer_id)
-                .billing_address(Some(test_address_resolved_builder().build().unwrap()))
-                .build()
-                .unwrap(),
-        )
-        .id(handover_and_acceptance_id)
-        .accepted_by(test_user_builder().build().unwrap())
-        .build()
-        .unwrap();
+        let handover_and_acceptance_full = test_handover_and_acceptance_full_builder()
+            .id(handover_and_acceptance_id)
+            .accepted_by(test_user_builder().build().unwrap())
+            .customer(
+                test_customer_full_builder()
+                    .id(customer_id)
+                    .billing_address(Some(test_address_full_builder().build().unwrap()))
+                    .build()
+                    .unwrap(),
+            )
+            .build()
+            .unwrap();
 
         let mut repo = MockRepository::new();
         repo.expect_get_full()
@@ -1808,7 +1785,7 @@ mod tests {
         let mut owner_profile_repo = MockOwnerProfileRepository::new();
         let owner_profile_full = test_owner_profile_full_builder()
             .id(owner_profile_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
+            .billing_address(Some(test_address_full_builder().build().unwrap()))
             .build()
             .unwrap();
         owner_profile_repo.expect_get_full().times(1).returning({
@@ -1835,19 +1812,8 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let owner_profile_full = test_owner_profile_full_builder()
-            .id(owner_profile_id)
-            .billing_address(Some(test_address_resolved_builder().build().unwrap()))
-            .build()
-            .unwrap();
-
-        let owner_profile_full_print = OwnerProfileFullPrint::new(owner_profile_full, *TEST_TZ);
-
-        let pdf_gen_payload_expected = Print::new(
-            handover_and_acceptance_full,
-            owner_profile_full_print,
-            "Europe/Budapest".parse().unwrap(),
-        );
+        let pdf_gen_payload_expected =
+            Print::from((handover_and_acceptance_full, owner_profile_full, *TEST_TZ));
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();

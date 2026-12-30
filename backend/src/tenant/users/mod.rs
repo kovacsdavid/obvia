@@ -17,5 +17,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-pub(crate) mod model;
-pub(crate) mod repository;
+pub mod dto;
+pub mod model;
+pub mod repository;

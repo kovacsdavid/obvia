@@ -23,9 +23,9 @@ import type { RootState } from "@/store";
 import type {
     CreateProductResponse,
     DeleteProductResponse,
-    PaginatedProductResolvedListResponse,
+    PaginatedProductFullListResponse,
     ProductError,
-    ProductResolvedResponse,
+    ProductFullResponse,
     ProductResponse,
     ProductUserInput,
     UpdateProductResponse,
@@ -91,7 +91,7 @@ export const update = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedProductResolvedListResponse>,
+    ApiResult<PaginatedProductFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(
@@ -113,12 +113,12 @@ export const list = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<ProductResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<ProductFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "products/get_resolved",
+    "products/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -126,7 +126,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await productsApi.get_resolved(
+        const result = await productsApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,

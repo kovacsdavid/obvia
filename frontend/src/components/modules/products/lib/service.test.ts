@@ -80,10 +80,10 @@ describe("products API", () => {
             "GET",
         ],
         [
-            "resolved",
+            "full",
             (signal: AbortSignal) =>
-                productsApi.get_resolved("product-1", "token", signal),
-            "/api/products/get_resolved?uuid=product-1",
+                productsApi.get_full("product-1", "token", signal),
+            "/api/products/get_full?uuid=product-1",
             "GET",
         ],
         [

@@ -22,6 +22,8 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { inventoryFullSchema } from "@/components/modules/inventory/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -62,23 +64,31 @@ export const inventoryReservationSchema = z.looseObject({
     updated_at: z.string(),
 });
 
-export const inventoryReservationResolvedSchema =
-    inventoryReservationSchema.extend({
-        created_by: z.string(),
-    });
-export const inventoryReservationResolvedListSchema = z.array(
-    inventoryReservationResolvedSchema,
+export const inventoryReservationFullSchema = z.looseObject({
+    id: z.string(),
+    inventory: inventoryFullSchema,
+    quantity: z.string(),
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    reference_id: nullableString.optional(),
+    reference_type: nullableString.optional(),
+    reserved_until: nullableString.optional(),
+});
+export const inventoryReservationFullListSchema = z.array(
+    inventoryReservationFullSchema,
 );
 export const inventoryReservationResponseSchema = successResponseSchema(
     inventoryReservationSchema,
 );
-export const inventoryReservationResolvedResponseSchema = successResponseSchema(
-    inventoryReservationResolvedSchema,
+export const inventoryReservationFullResponseSchema = successResponseSchema(
+    inventoryReservationFullSchema,
 );
 export const createInventoryReservationResponseSchema =
     inventoryReservationResponseSchema;
 export const deleteInventoryReservationResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const paginatedInventoryReservationResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(inventoryReservationResolvedListSchema);
+export const paginatedInventoryReservationFullListResponseSchema =
+    paginatedSuccessResponseSchema(inventoryReservationFullListSchema);

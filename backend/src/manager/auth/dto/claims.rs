@@ -32,16 +32,23 @@ use crate::common::error::v2::{AppError, AppErrorVisibility};
 pub enum ClaimsError {
     #[error("Invalid timezone")]
     InvalidTimezone,
+
+    #[error("JWT Error: {0}")]
+    JWT(#[from] jsonwebtoken::errors::Error),
+
+    #[error("Missing claims")]
+    MissingClaims,
 }
 
 impl From<ClaimsError> for AppError {
-    fn from(value: ClaimsError) -> Self {
-        Self::new(
-            Level::ERROR,
-            StatusCode::INTERNAL_SERVER_ERROR,
-            AppErrorVisibility::Internal,
-            json!({"message": value.to_string()}),
+    fn from(_: ClaimsError) -> Self {
+        (
+            Level::DEBUG,
+            StatusCode::UNAUTHORIZED,
+            AppErrorVisibility::UserFacing,
+            json!({"message": "Hozzáférés megtagadva!"}),
         )
+            .into()
     }
 }
 
@@ -97,6 +104,41 @@ pub struct Claims {
     active_tenant: Option<Uuid>,
 }
 
+impl TryFrom<(&str, &[u8], &str, &str)> for Claims {
+    type Error = ClaimsError;
+
+    /// Attempts to create an instance of the struct by decoding and validating a JWT.
+    ///
+    /// This function validates the provided JWT string (`s`) using the supplied decoding key (`decoding_key`)
+    /// and enforces specific claims (`"sub"`, `"exp"`, `"iat"`, `"nbf"`, `"iss"`, `"aud"`, `"jti"`).
+    ///
+    /// # Parameters
+    ///
+    /// - `s`: A reference to the JWT string token to decode and validate.
+    /// - `decoding_key`: A byte slice containing the secret key used to decode the token.
+    /// - `iss`: The expected issuer (claims field `"iss"`) of the token for validation.
+    /// - `aud`: The expected audience (claims field `"aud"`) of the token for validation.
+    ///
+    /// # Returns
+    ///
+    /// - `Ok(Self)`: Returns an instance of the struct if the token is successfully decoded and all validations pass.
+    /// - `Err(String)`: Returns an error string if the token is invalid or any validation (e.g., claim checks) fails.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error with the message `"Invalid token"` if decoding fails or the token is invalid.
+    fn try_from(
+        (token, decoding_key, iss, aud): (&str, &[u8], &str, &str),
+    ) -> Result<Self, Self::Error> {
+        let mut validator = Validation::new(Algorithm::HS256);
+        validator.validate_nbf = true;
+        validator.set_issuer(&[iss]);
+        validator.set_audience(&[aud]);
+        validator.set_required_spec_claims(&["sub", "exp", "iat", "nbf", "iss", "aud", "jti"]);
+        Ok(decode::<Claims>(token, &DecodingKey::from_secret(decoding_key), &validator)?.claims)
+    }
+}
+
 impl Claims {
     /// Creates a new instance of Claims.
     ///
@@ -144,57 +186,20 @@ impl Claims {
         }
     }
 
-    /// Attempts to create an instance of the struct by decoding and validating a JWT.
-    ///
-    /// This function validates the provided JWT string (`s`) using the supplied decoding key (`decoding_key`)
-    /// and enforces specific claims (`"sub"`, `"exp"`, `"iat"`, `"nbf"`, `"iss"`, `"aud"`, `"jti"`).
-    ///
-    /// # Parameters
-    ///
-    /// - `s`: A reference to the JWT string token to decode and validate.
-    /// - `decoding_key`: A byte slice containing the secret key used to decode the token.
-    /// - `iss`: The expected issuer (claims field `"iss"`) of the token for validation.
-    /// - `aud`: The expected audience (claims field `"aud"`) of the token for validation.
-    ///
-    /// # Returns
-    ///
-    /// - `Ok(Self)`: Returns an instance of the struct if the token is successfully decoded and all validations pass.
-    /// - `Err(String)`: Returns an error string if the token is invalid or any validation (e.g., claim checks) fails.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error with the message `"Invalid token"` if decoding fails or the token is invalid.
-    pub fn from_token(s: &str, decoding_key: &[u8], iss: &str, aud: &str) -> Result<Self, String> {
-        let mut validator = Validation::new(Algorithm::HS256);
-        validator.validate_nbf = true;
-        validator.set_issuer(&[iss]);
-        validator.set_audience(&[aud]);
-        validator.set_required_spec_claims(&["sub", "exp", "iat", "nbf", "iss", "aud", "jti"]);
-        Ok(
-            decode::<Claims>(s, &DecodingKey::from_secret(decoding_key), &validator)
-                .map_err(|_| String::from("Invalid token"))?
-                .claims,
-        )
-    }
-
     // WARNING: Do not use this function unless you explicitly need some data from an expired token!
     pub fn dangerous_from_token_allow_expired(
         s: &str,
         decoding_key: &[u8],
         iss: &str,
         aud: &str,
-    ) -> Result<Self, String> {
+    ) -> ClaimsResult<Self> {
         let mut validator = Validation::new(Algorithm::HS256);
         validator.validate_nbf = true;
         validator.validate_exp = false; // !
         validator.set_issuer(&[iss]);
         validator.set_audience(&[aud]);
         validator.set_required_spec_claims(&["sub", "exp", "iat", "nbf", "iss", "aud", "jti"]);
-        Ok(
-            decode::<Claims>(s, &DecodingKey::from_secret(decoding_key), &validator)
-                .map_err(|_| String::from("Invalid token"))?
-                .claims,
-        )
+        Ok(decode::<Claims>(s, &DecodingKey::from_secret(decoding_key), &validator)?.claims)
     }
 
     /// Converts the current instance of the object into a valid token string using a provided encoding key.
@@ -212,13 +217,12 @@ impl Claims {
     /// # Errors
     ///
     /// Returns an `Err` with the message `"Could not encode token"` if the token encoding fails.
-    pub fn to_token(&self, encoding_key: &[u8]) -> Result<String, String> {
-        encode(
+    pub fn to_token(&self, encoding_key: &[u8]) -> ClaimsResult<String> {
+        Ok(encode(
             &Header::default(),
             &self,
             &EncodingKey::from_secret(encoding_key),
-        )
-        .map_err(|_| String::from("Could not encode token"))
+        )?)
     }
 
     /// Returns a reference to the `sub` field of the object.
@@ -330,12 +334,12 @@ mod tests {
             .unwrap();
         assert_eq!(token1, token2);
         assert_eq!(
-            Claims::from_token(
-                &token1,
+            Claims::try_from((
+                token1.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 config.auth().jwt_audience()
-            )
+            ))
             .unwrap(),
             claims
         );
@@ -365,12 +369,12 @@ mod tests {
             .to_token(config.auth().jwt_secret().as_bytes())
             .unwrap();
         assert!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 config.auth().jwt_audience()
-            )
+            ))
             .is_err()
         );
     }
@@ -399,12 +403,12 @@ mod tests {
             .to_token(config.auth().jwt_secret().as_bytes())
             .unwrap();
         assert!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 config.auth().jwt_audience()
-            )
+            ))
             .is_err()
         );
     }
@@ -434,12 +438,12 @@ mod tests {
             .unwrap();
 
         assert!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 "invalid_issuer",
                 config.auth().jwt_audience()
-            )
+            ))
             .is_err()
         );
     }
@@ -469,12 +473,12 @@ mod tests {
             .unwrap();
 
         assert!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 "invalid_audience"
-            )
+            ))
             .is_err()
         );
     }
@@ -504,12 +508,12 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 config.auth().jwt_audience()
-            )
+            ))
             .unwrap()
             .active_tenant(),
             None
@@ -540,12 +544,12 @@ mod tests {
             .to_token(config.auth().jwt_secret().as_bytes())
             .unwrap();
         assert_eq!(
-            Claims::from_token(
-                &token,
+            Claims::try_from((
+                token.as_str(),
                 config.auth().jwt_secret().as_bytes(),
                 config.auth().jwt_issuer(),
                 config.auth().jwt_audience()
-            )
+            ))
             .unwrap()
             .active_tenant(),
             Some(active_tenant_uuid)

@@ -21,27 +21,25 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     productErrorSchema,
     productSchema,
-    productResolvedSchema,
-    productResolvedListSchema,
+    productFullSchema,
+    productFullListSchema,
     productResponseSchema,
-    productResolvedResponseSchema,
+    productFullResponseSchema,
     createProductResponseSchema,
     updateProductResponseSchema,
     deleteProductResponseSchema,
-    paginatedProductResolvedListResponseSchema,
+    paginatedProductFullListResponseSchema,
 } from "./schemas";
 
 export const isProductError = schemaGuard(productErrorSchema);
 export const isProduct = schemaGuard(productSchema);
-export const isProductResolved = schemaGuard(productResolvedSchema);
-export const isProductResolvedList = schemaGuard(productResolvedListSchema);
+export const isProductFull = schemaGuard(productFullSchema);
+export const isProductFullList = schemaGuard(productFullListSchema);
 export const isProductResponse = schemaGuard(productResponseSchema);
-export const isProductResolvedResponse = schemaGuard(
-    productResolvedResponseSchema,
-);
+export const isProductFullResponse = schemaGuard(productFullResponseSchema);
 export const isCreateProductResponse = schemaGuard(createProductResponseSchema);
 export const isUpdateProductResponse = schemaGuard(updateProductResponseSchema);
 export const isDeleteProductResponse = schemaGuard(deleteProductResponseSchema);
-export const isPaginatedProductResolvedListResponse = schemaGuard(
-    paginatedProductResolvedListResponseSchema,
+export const isPaginatedProductFullListResponse = schemaGuard(
+    paginatedProductFullListResponseSchema,
 );

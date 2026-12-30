@@ -21,11 +21,11 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     createTaskResponseSchema,
     deleteTaskResponseSchema,
-    paginatedTaskResolvedListResponseSchema,
+    paginatedTaskFullListResponseSchema,
     taskErrorsSchema,
-    taskResolvedListSchema,
-    taskResolvedResponseSchema,
-    taskResolvedSchema,
+    taskFullListSchema,
+    taskFullResponseSchema,
+    taskFullSchema,
     taskResponseSchema,
     taskSchema,
     updateTaskResponseSchema,
@@ -36,10 +36,10 @@ export const isUpdateTaskResponse = schemaGuard(updateTaskResponseSchema);
 export const isDeleteTaskResponse = schemaGuard(deleteTaskResponseSchema);
 export const isTask = schemaGuard(taskSchema);
 export const isTaskErrors = schemaGuard(taskErrorsSchema);
-export const isTaskResolved = schemaGuard(taskResolvedSchema);
-export const isTaskResolvedList = schemaGuard(taskResolvedListSchema);
+export const isTaskFull = schemaGuard(taskFullSchema);
+export const isTaskFullList = schemaGuard(taskFullListSchema);
 export const isTaskResponse = schemaGuard(taskResponseSchema);
-export const isTaskResolvedResponse = schemaGuard(taskResolvedResponseSchema);
-export const isPaginatedTaskResolvedListResponse = schemaGuard(
-    paginatedTaskResolvedListResponseSchema,
+export const isTaskFullResponse = schemaGuard(taskFullResponseSchema);
+export const isPaginatedTaskFullListResponse = schemaGuard(
+    paginatedTaskFullListResponseSchema,
 );

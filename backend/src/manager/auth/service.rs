@@ -147,24 +147,27 @@ impl From<AuthServiceError> for AppError {
             | AuthServiceError::TooManyAttempts(_)
             | AuthServiceError::MfaRequired
             | AuthServiceError::MfaInvalid
-            | AuthServiceError::InvalidForgottenPasswordToken => Self::new(
+            | AuthServiceError::InvalidForgottenPasswordToken => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            AuthServiceError::UserExists => Self::new(
+            )
+                .into(),
+            AuthServiceError::UserExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -208,7 +211,7 @@ pub trait AuthService {
     ) -> impl Future<Output = AuthServiceResult<()>> + Send;
 }
 
-impl<'a, T> AuthService for BaseService<'a, T>
+impl<T> AuthService for BaseService<T>
 where
     T: AppStateInterface,
 {
@@ -220,7 +223,7 @@ where
         rate_limit_by_event_status(
             60,
             10,
-            self.module(),
+            self.app_state(),
             Some(payload.email.clone()),
             client_context,
             AccountEventStatus::Failure,
@@ -229,14 +232,14 @@ where
         .await?;
 
         let user = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_email(&payload.email)
             .await
         {
             Ok(user) => user,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         None,
@@ -255,7 +258,7 @@ where
         };
 
         if !user.is_active() {
-            self.module()
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),
@@ -275,7 +278,7 @@ where
         let parsed_hash = match PasswordHash::new(&user.password_hash) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -296,7 +299,7 @@ where
         match Argon2::default().verify_password(payload.password.as_bytes(), &parsed_hash) {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -320,7 +323,7 @@ where
                     match user.check_mfa_token(v) {
                         Ok(_) => (),
                         Err(e) => {
-                            self.module()
+                            self.app_state()
                                 .auth_repo()
                                 .insert_account_event_log(
                                     Some(user.id),
@@ -343,14 +346,14 @@ where
         }
 
         let active_user_tenant = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_active_tenant(user.id)
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -375,12 +378,17 @@ where
 
         let (access_token, access_token_claims) = match gen_jwt(
             user.id,
-            self.module().config().auth().jwt_issuer().to_string(),
-            format!("{}-api", self.module().config().auth().jwt_audience()),
-            match gen_exp(self.module().config().auth().access_token_expiration_mins()) {
+            self.app_state().config().auth().jwt_issuer().to_string(),
+            format!("{}-api", self.app_state().config().auth().jwt_audience()),
+            match gen_exp(
+                self.app_state()
+                    .config()
+                    .auth()
+                    .access_token_expiration_mins(),
+            ) {
                 Ok(v) => v,
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -400,12 +408,12 @@ where
             user.locale.clone(),
             user.timezone()?,
             active_tenant_id,
-            self.module().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
             None,
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -425,17 +433,17 @@ where
 
         let (refresh_token, refresh_token_claims) = match gen_jwt(
             user.id,
-            self.module().config().auth().jwt_issuer().to_string(),
-            format!("{}-auth", self.module().config().auth().jwt_audience()),
+            self.app_state().config().auth().jwt_issuer().to_string(),
+            format!("{}-auth", self.app_state().config().auth().jwt_audience()),
             match gen_exp(
-                self.module()
+                self.app_state()
                     .config()
                     .auth()
                     .refresh_token_expiration_mins(),
             ) {
                 Ok(v) => v,
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -455,12 +463,12 @@ where
             user.locale.clone(),
             user.timezone()?,
             active_tenant_id,
-            self.module().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
             Some(Uuid::now_v7()),
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -479,14 +487,14 @@ where
         };
 
         match self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_refresh_token(&refresh_token_claims)
             .await
         {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -505,14 +513,14 @@ where
         };
 
         match self
-            .module()
+            .app_state()
             .auth_repo()
             .update_user_last_login_at(user.id)
             .await
         {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -531,7 +539,7 @@ where
         };
 
         let _ = self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_account_event_log(
                 Some(user.id),
@@ -563,22 +571,22 @@ where
             .ok_or_else(|| AuthServiceError::Unauthorized)?
             .value_trimmed()
             .to_string();
-        let current_refresh_token_claims = match Claims::from_token(
-            &current_refresh_token,
-            self.module().config().auth().jwt_secret().as_bytes(),
-            self.module().config().auth().jwt_issuer(),
-            &format!("{}-auth", self.module().config().auth().jwt_audience()),
-        ) {
+        let current_refresh_token_claims = match Claims::try_from((
+            current_refresh_token.as_str(),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_issuer(),
+            format!("{}-auth", self.app_state().config().auth().jwt_audience()).as_str(),
+        )) {
             Ok(v) => v,
             Err(e) => {
                 match Claims::dangerous_from_token_allow_expired(
                     &current_refresh_token,
-                    self.module().config().auth().jwt_secret().as_bytes(),
-                    self.module().config().auth().jwt_issuer(),
-                    &format!("{}-auth", self.module().config().auth().jwt_audience()),
+                    self.app_state().config().auth().jwt_secret().as_bytes(),
+                    self.app_state().config().auth().jwt_issuer(),
+                    &format!("{}-auth", self.app_state().config().auth().jwt_audience()),
                 ) {
                     Ok(dangerous_claims) => {
-                        self.module()
+                        self.app_state()
                             .auth_repo()
                             .insert_account_event_log(
                                 Some(dangerous_claims.sub()),
@@ -594,7 +602,7 @@ where
                             .await?;
                     }
                     Err(_) => {
-                        self.module()
+                        self.app_state()
                             .auth_repo()
                             .insert_account_event_log(
                                 None,
@@ -615,14 +623,14 @@ where
         };
 
         let user = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_id(current_refresh_token_claims.sub())
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(current_refresh_token_claims.sub()),
@@ -642,14 +650,14 @@ where
 
         if !user.is_active() {
             match self
-                .module()
+                .app_state()
                 .auth_repo()
                 .revoke_refresh_tokens_by_user_id(current_refresh_token_claims.sub())
                 .await
             {
                 Ok(_) => (),
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -667,7 +675,7 @@ where
                 }
             };
 
-            self.module()
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),
@@ -687,7 +695,7 @@ where
         let family_id = match current_refresh_token_claims.family_id() {
             Some(family_id) => family_id,
             None => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -708,7 +716,7 @@ where
         };
 
         let _ = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_refresh_token(current_refresh_token_claims.jti())
             .await
@@ -716,14 +724,14 @@ where
             Ok(refresh_token_record) => refresh_token_record,
             Err(e) => {
                 match self
-                    .module()
+                    .app_state()
                     .auth_repo()
                     .revoke_refresh_tokens_by_family_id(family_id)
                     .await
                 {
                     Ok(_) => (),
                     Err(e) => {
-                        self.module()
+                        self.app_state()
                             .auth_repo()
                             .insert_account_event_log(
                                 Some(user.id),
@@ -741,7 +749,7 @@ where
                     }
                 };
 
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -760,14 +768,14 @@ where
         };
 
         let active_user_tenant = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_active_tenant(user.id)
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -792,12 +800,17 @@ where
 
         let (access_token, access_token_claims) = match gen_jwt(
             user.id,
-            self.module().config().auth().jwt_issuer().to_string(),
-            format!("{}-api", self.module().config().auth().jwt_audience()),
-            match gen_exp(self.module().config().auth().access_token_expiration_mins()) {
+            self.app_state().config().auth().jwt_issuer().to_string(),
+            format!("{}-api", self.app_state().config().auth().jwt_audience()),
+            match gen_exp(
+                self.app_state()
+                    .config()
+                    .auth()
+                    .access_token_expiration_mins(),
+            ) {
                 Ok(v) => v,
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -817,12 +830,12 @@ where
             user.locale.clone(),
             user.timezone()?,
             active_tenant_id,
-            self.module().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
             None,
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -842,18 +855,18 @@ where
 
         let (new_refresh_token, new_refresh_token_claims) = match gen_jwt(
             user.id,
-            self.module().config().auth().jwt_issuer().to_string(),
-            format!("{}-auth", self.module().config().auth().jwt_audience()),
+            self.app_state().config().auth().jwt_issuer().to_string(),
+            format!("{}-auth", self.app_state().config().auth().jwt_audience()),
             current_refresh_token_claims.exp(),
             user.locale.clone(),
             user.timezone()?,
             active_tenant_id,
-            self.module().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
             current_refresh_token_claims.family_id(),
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -872,14 +885,14 @@ where
         };
 
         match self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_refresh_token(&new_refresh_token_claims)
             .await
         {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -898,7 +911,7 @@ where
         };
 
         match self
-            .module()
+            .app_state()
             .auth_repo()
             .consume_refresh_token(
                 current_refresh_token_claims.jti(),
@@ -908,7 +921,7 @@ where
         {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(user.id),
@@ -927,7 +940,7 @@ where
         };
 
         let _ = self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_account_event_log(
                 Some(user.id),
@@ -961,13 +974,13 @@ where
             .to_string();
         let dangerous_refresh_claims = match Claims::dangerous_from_token_allow_expired(
             &refresh_token,
-            self.module().config().auth().jwt_secret().as_bytes(),
-            self.module().config().auth().jwt_issuer(),
-            &format!("{}-auth", self.module().config().auth().jwt_audience()),
+            self.app_state().config().auth().jwt_secret().as_bytes(),
+            self.app_state().config().auth().jwt_issuer(),
+            &format!("{}-auth", self.app_state().config().auth().jwt_audience()),
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         None,
@@ -988,7 +1001,7 @@ where
         let family_id = match dangerous_refresh_claims.family_id() {
             Some(family_id) => family_id,
             None => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(dangerous_refresh_claims.sub()),
@@ -1008,14 +1021,14 @@ where
             }
         };
         match self
-            .module()
+            .app_state()
             .auth_repo()
             .revoke_refresh_tokens_by_family_id(family_id)
             .await
         {
             Ok(_) => (),
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(dangerous_refresh_claims.sub()),
@@ -1034,7 +1047,7 @@ where
         };
 
         let _ = self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_account_event_log(
                 Some(dangerous_refresh_claims.sub()),
@@ -1054,7 +1067,7 @@ where
         let password_hash = generate_password_hash(payload.password.as_str()?.as_bytes())?;
 
         let user = self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_user(payload, &password_hash)
             .await
@@ -1066,30 +1079,30 @@ where
                 }
             })?;
         let email_verification = self
-            .module()
+            .app_state()
             .auth_repo()
             .insert_email_verification(user.id)
             .await?;
-        send_email_verification(self.module(), &user, email_verification).await?;
+        send_email_verification(self.app_state(), &user, email_verification).await?;
         Ok(())
     }
     async fn verify_email(&self, token: &str) -> AuthServiceResult<()> {
         let parsed_token =
             Uuid::parse_str(token).map_err(|_| AuthServiceError::InvalidEmailValidationToken)?;
         let email_verification = self
-            .module()
+            .app_state()
             .auth_repo()
             .get_email_verification(parsed_token)
             .await
             .map_err(|_| AuthServiceError::InvalidEmailValidationToken)?;
         let mut user = self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_id(email_verification.user_id)
             .await?;
         user.status = String::from("pending");
-        self.module().auth_repo().update_user(&user).await?;
-        self.module()
+        self.app_state().auth_repo().update_user(&user).await?;
+        self.app_state()
             .auth_repo()
             .invalidate_email_verification(email_verification.id)
             .await?;
@@ -1100,18 +1113,18 @@ where
         payload: ResendEmailValidationRequest,
     ) -> AuthServiceResult<()> {
         let user = self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_email(payload.email.as_str()?)
             .await
             .map_err(|_| AuthServiceError::EmailValidationResend)?;
         if user.need_email_verification() {
             let email_verification = self
-                .module()
+                .app_state()
                 .auth_repo()
                 .insert_email_verification(user.id)
                 .await?;
-            send_email_verification(self.module(), &user, email_verification).await?;
+            send_email_verification(self.app_state(), &user, email_verification).await?;
             Ok(())
         } else {
             Err(AuthServiceError::EmailValidationResend)
@@ -1126,7 +1139,7 @@ where
         rate_limit_by_event_type(
             120,
             5,
-            self.module(),
+            self.app_state(),
             Some(payload.email.to_string()),
             client_context,
             AccountEventType::PasswordResetRequest,
@@ -1135,7 +1148,7 @@ where
         rate_limit_by_event_status(
             60,
             10,
-            self.module(),
+            self.app_state(),
             Some(payload.email.to_string()),
             client_context,
             AccountEventStatus::Failure,
@@ -1143,14 +1156,14 @@ where
         )
         .await?;
         let user = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_email(payload.email.as_str()?)
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         None,
@@ -1171,12 +1184,12 @@ where
         };
         if user.is_active() {
             let forgotten_password = self
-                .module()
+                .app_state()
                 .auth_repo()
                 .insert_forgotten_password(user.id)
                 .await?;
-            send_forgotten_password_email(self.module(), &user, forgotten_password).await?;
-            self.module()
+            send_forgotten_password_email(self.app_state(), &user, forgotten_password).await?;
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),
@@ -1192,7 +1205,7 @@ where
             sleep(TokioDuration::from_millis(sleep_secs)).await;
             Ok(())
         } else {
-            self.module()
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),
@@ -1219,7 +1232,7 @@ where
         rate_limit_by_event_type(
             120,
             5,
-            self.module(),
+            self.app_state(),
             Some(payload.token.to_string()),
             client_context,
             AccountEventType::PasswordChange,
@@ -1228,7 +1241,7 @@ where
         rate_limit_by_event_status(
             60,
             10,
-            self.module(),
+            self.app_state(),
             Some(payload.token.to_string()),
             client_context,
             AccountEventStatus::Failure,
@@ -1237,14 +1250,14 @@ where
         .await?;
 
         let forgotten_password = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_forgotten_password(payload.token.as_uuid()?)
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         None,
@@ -1263,14 +1276,14 @@ where
         };
 
         let mut user = match self
-            .module()
+            .app_state()
             .auth_repo()
             .get_user_by_id(forgotten_password.user_id)
             .await
         {
             Ok(v) => v,
             Err(e) => {
-                self.module()
+                self.app_state()
                     .auth_repo()
                     .insert_account_event_log(
                         Some(forgotten_password.user_id),
@@ -1293,7 +1306,7 @@ where
             {
                 Ok(v) => v,
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -1311,10 +1324,10 @@ where
                 }
             };
 
-            match self.module().auth_repo().update_user(&user).await {
+            match self.app_state().auth_repo().update_user(&user).await {
                 Ok(_) => (),
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -1332,14 +1345,14 @@ where
                 }
             };
             match self
-                .module()
+                .app_state()
                 .auth_repo()
                 .invalidate_forgotten_password(forgotten_password.id)
                 .await
             {
                 Ok(_) => (),
                 Err(e) => {
-                    self.module()
+                    self.app_state()
                         .auth_repo()
                         .insert_account_event_log(
                             Some(user.id),
@@ -1356,7 +1369,7 @@ where
                     return Err(e.into());
                 }
             };
-            self.module()
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),
@@ -1370,7 +1383,7 @@ where
                 .await?;
             Ok(())
         } else {
-            self.module()
+            self.app_state()
                 .auth_repo()
                 .insert_account_event_log(
                     Some(user.id),

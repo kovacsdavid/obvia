@@ -17,17 +17,42 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { type Address } from "@/components/modules/address/lib/interface";
+import type {
+    Address,
+    AddressFull,
+} from "@/components/modules/address/lib/interface";
 
 interface AddressViewProps {
-    value: Address | null | undefined;
+    value: Address | AddressFull | null | undefined;
 }
 
-export default function AddressView({ value }: AddressViewProps) {
+export default function AddressView({ value: input }: AddressViewProps) {
+    const value =
+        input == null
+            ? input
+            : {
+                  ...input,
+                  mailbox: input.mailbox ?? null,
+                  topographic_number: input.topographic_number ?? null,
+                  name_of_public_space: input.name_of_public_space ?? null,
+                  type_of_public_space: input.type_of_public_space ?? null,
+                  house_number: input.house_number ?? null,
+                  building: input.building ?? null,
+                  stairway: input.stairway ?? null,
+                  floor: input.floor ?? null,
+                  door: input.door ?? null,
+              };
     const displayAddress = (): string => {
         let address = "";
         if (value !== null && typeof value !== "undefined") {
-            address += `${value.country_code}${value.postal_code} ${value.settlement},`;
+            const countryCode =
+                "country" in value &&
+                typeof value.country === "object" &&
+                value.country !== null &&
+                "code" in value.country
+                    ? (value as AddressFull).country.code
+                    : (value as Address).country_code;
+            address += `${countryCode}${value.postal_code} ${value.settlement},`;
 
             if (value.mailbox !== null) {
                 address += ` PF. ${value.mailbox}`;

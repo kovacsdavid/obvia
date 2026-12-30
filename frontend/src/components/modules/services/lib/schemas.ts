@@ -22,6 +22,10 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { currencySchema } from "@/components/modules/currencies/lib/schemas";
+import { unitOfMeasureSchema } from "@/components/modules/products/lib/schemas";
+import { taxFullSchema } from "@/components/modules/taxes/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -73,21 +77,29 @@ export const serviceSchema = z.looseObject({
     unit_of_measure_id: z.string(),
 });
 
-export const serviceResolvedSchema = serviceSchema.extend({
-    default_tax: nullableString,
-    created_by: z.string(),
-    unit_of_measure: z.string(),
+export const serviceFullSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    description: nullableString.optional(),
+    default_price: nullableString.optional(),
+    default_tax: taxFullSchema.nullable().optional(),
+    currency: currencySchema.nullable().optional(),
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
+    unit_of_measure: unitOfMeasureSchema,
 });
 
-export const serviceResolvedListSchema = z.array(serviceResolvedSchema);
+export const serviceFullListSchema = z.array(serviceFullSchema);
 export const serviceResponseSchema = successResponseSchema(serviceSchema);
 export const createServiceResponseSchema = serviceResponseSchema;
 export const updateServiceResponseSchema = serviceResponseSchema;
 export const deleteServiceResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const serviceResolvedResponseSchema = successResponseSchema(
-    serviceResolvedSchema,
-);
-export const paginatedServiceResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(serviceResolvedListSchema);
+export const serviceFullResponseSchema =
+    successResponseSchema(serviceFullSchema);
+export const paginatedServiceFullListResponseSchema =
+    paginatedSuccessResponseSchema(serviceFullListSchema);

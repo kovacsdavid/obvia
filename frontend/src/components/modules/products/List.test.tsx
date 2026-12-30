@@ -29,6 +29,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decode_url_encoded_get_query } from "@/lib/get_query";
 import List from "./List";
+import { apiProductFull, apiUnitOfMeasure, apiUser } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -53,14 +54,10 @@ vi.mock("@/lib/utils.ts", async (importOriginal) => ({
     updateWindowWithPdfData: mocks.updateWindowWithPdfData,
 }));
 const product = {
-    id: "product-1",
-    name: "Product",
+    ...apiProductFull,
     description: "Details",
-    unit_of_measure: "Box",
-    status: "active",
-    created_by: "Anna",
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
+    unit_of_measure: { ...apiUnitOfMeasure, unit_of_measure: "Box" },
+    created_by: apiUser,
 };
 const listResult = (page: number, data = [product]) => ({
     kind: "success",

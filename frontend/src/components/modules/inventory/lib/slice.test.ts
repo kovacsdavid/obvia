@@ -29,7 +29,7 @@ vi.mock("./service", () => ({
     update: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     select_list: vi.fn(),
     print: vi.fn(),
@@ -105,11 +105,11 @@ const cases = [
             dispatch(inventory.get({ uuid: "i", silent })),
     },
     {
-        name: "resolved",
-        api: api.get_resolved,
+        name: "full",
+        api: api.get_full,
         argument: "i",
         run: (dispatch: Dispatch, silent: boolean) =>
-            dispatch(inventory.get_resolved({ uuid: "i", silent })),
+            dispatch(inventory.get_full({ uuid: "i", silent })),
     },
     {
         name: "delete",
@@ -136,8 +136,12 @@ const cases = [
 
 beforeEach(() => {
     vi.clearAllMocks();
-    for (const testCase of cases)
-        vi.mocked(testCase.api).mockResolvedValue(error);
+    for (const testCase of cases) {
+        const apiMock = testCase.api as unknown as {
+            mockResolvedValue(value: unknown): unknown;
+        };
+        apiMock.mockResolvedValue(error);
+    }
 });
 
 it.each(cases)(

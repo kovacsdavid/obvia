@@ -21,12 +21,12 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     createWorksheetResponseSchema,
     deleteWorksheetResponseSchema,
-    paginatedWorksheetResolvedListResponseSchema,
+    paginatedWorksheetFullListResponseSchema,
     updateWorksheetResponseSchema,
     worksheetErrorSchema,
-    worksheetResolvedListSchema,
-    worksheetResolvedResponseSchema,
-    worksheetResolvedSchema,
+    worksheetFullListSchema,
+    worksheetFullResponseSchema,
+    worksheetFullSchema,
     worksheetResponseSchema,
     worksheetSchema,
 } from "./schemas";
@@ -42,12 +42,10 @@ export const isDeleteWorksheetResponse = schemaGuard(
 );
 export const isWorksheet = schemaGuard(worksheetSchema);
 export const isWorksheetError = schemaGuard(worksheetErrorSchema);
-export const isWorksheetResolved = schemaGuard(worksheetResolvedSchema);
-export const isWorksheetResolvedList = schemaGuard(worksheetResolvedListSchema);
+export const isWorksheetFull = schemaGuard(worksheetFullSchema);
+export const isWorksheetFullList = schemaGuard(worksheetFullListSchema);
 export const isWorksheetResponse = schemaGuard(worksheetResponseSchema);
-export const isWorksheetResolvedResponse = schemaGuard(
-    worksheetResolvedResponseSchema,
-);
-export const isPaginatedWorksheetResolvedListResponse = schemaGuard(
-    paginatedWorksheetResolvedListResponseSchema,
+export const isWorksheetFullResponse = schemaGuard(worksheetFullResponseSchema);
+export const isPaginatedWorksheetFullListResponse = schemaGuard(
+    paginatedWorksheetFullListResponseSchema,
 );

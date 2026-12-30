@@ -100,14 +100,9 @@ describe("services API", () => {
             "GET",
         ],
         [
-            "get resolved",
-            () =>
-                servicesApi.get_resolved(
-                    "service-1",
-                    "token",
-                    controller.signal,
-                ),
-            "/api/services/get_resolved?uuid=service-1",
+            "get full",
+            () => servicesApi.get_full("service-1", "token", controller.signal),
+            "/api/services/get_full?uuid=service-1",
             "GET",
         ],
         [

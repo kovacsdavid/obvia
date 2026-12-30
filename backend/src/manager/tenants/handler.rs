@@ -19,10 +19,10 @@
 
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SuccessResponseBuilder};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput, ValidJson};
-use crate::common::handler::{HandlerResult, map_handler_err};
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::common::query_parser::{CommonRawQuery, ResourceQuery};
-use crate::common::service::BaseService;
 use crate::manager::auth::middleware::AuthenticatedUser;
 use crate::manager::tenants::dto::{
     CreateTenant, CreateTenantHelper, PublicTenantManaged, TenantIdRequest,
@@ -48,23 +48,20 @@ use tracing::instrument;
         (status = 422, description = "Invalid input")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::create", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::create", skip(service))]
 pub async fn create<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     UserInput(user_input, _): UserInput<CreateTenant, CreateTenantHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result =
-        map_handler_err(service.create_managed(&user_input).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::CREATED)
-            .data(PublicTenantManaged::from(result))
-            .build(),
-        app_state,
-    )
+    let result = (service.create_managed(&user_input).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::CREATED)
+        .data(PublicTenantManaged::from(result))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -87,18 +84,15 @@ pub async fn get<A: AppStateInterface>(
 }
 
 #[utoipa::path(
-    get, path = "/api/tenants/get_resolved", tag = "Tenants",
-    summary = "Get the active tenant with resolved details",
+    get, path = "/api/tenants/get_full", tag = "Tenants",
+    summary = "Get the active tenant with full details",
     security(("bearer_auth" = [])),
     responses(
         (status = 501, description = "Not implemented")
     )
 )]
-#[instrument(
-    name = "obvia::manager::tenants::handler::get_resolved",
-    skip(_app_state)
-)]
-pub async fn get_resolved<A: AppStateInterface>(
+#[instrument(name = "obvia::manager::tenants::handler::get_full", skip(_app_state))]
+pub async fn get_full<A: AppStateInterface>(
     AuthenticatedUser(_claims): AuthenticatedUser,
     State(_app_state): State<Arc<A>>,
     _client_context: ClientContext,
@@ -116,30 +110,25 @@ pub async fn get_resolved<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::list", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::list", skip(service))]
 pub async fn list<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     Query(payload): Query<CommonRawQuery>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let resource_query = map_handler_err(
-        ResourceQuery::<TenantOrderBy, TenantFilterBy>::from_str(payload.q()),
-        app_state.clone(),
-    )
-    .await?;
-    let (meta, data) =
-        map_handler_err(service.get_paged(&resource_query).await, app_state.clone()).await?;
+    let resource_query = (ResourceQuery::<TenantOrderBy, TenantFilterBy>::from_str(payload.q()))
+        .map_to_app_error(service.app_state())
+        .await?;
+    let (meta, data) = (service.get_paged(&resource_query).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::new()
-            .status_code(StatusCode::OK)
-            .meta(meta)
-            .data(data)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::new()
+        .status_code(StatusCode::OK)
+        .meta(meta)
+        .data(data)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -155,22 +144,20 @@ pub async fn list<A: AppStateInterface>(
         (status = 422, description = "Invalid tenant ID")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::activate", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::activate", skip(service))]
 pub async fn activate<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.activate(&payload).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.activate(&payload).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -186,22 +173,20 @@ pub async fn activate<A: AppStateInterface>(
         (status = 422, description = "Invalid tenant ID")
     )
 )]
-#[instrument(name = "obvia::manager::tenants::handler::delete", skip(app_state))]
+#[instrument(name = "obvia::manager::tenants::handler::delete", skip(service))]
 pub async fn delete<A: AppStateInterface>(
-    AuthenticatedUser(claims): AuthenticatedUser,
-    State(app_state): State<Arc<A>>,
+    AuthenticatedService(service): AuthenticatedService<A>,
     _client_context: ClientContext,
     ValidJson(payload): ValidJson<TenantIdRequest>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let result = map_handler_err(service.delete(payload.uuid).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(result)
-            .build(),
-        app_state,
-    )
+    let result = (service.delete(payload.uuid).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(result)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -597,10 +582,10 @@ mod tests {
         assert_eq!(response_body, expected_body);
     }
 
-    // TODO: test_get_resolved_success
+    // TODO: test_get_full_success
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_expired() {
+    async fn test_get_full_unauthorized_expired() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
@@ -610,7 +595,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -638,7 +623,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_invalid_signature() {
+    async fn test_get_full_unauthorized_invalid_signature() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
@@ -648,7 +633,7 @@ mod tests {
             )
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -676,13 +661,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_resolved_unauthorized_missing() {
+    async fn test_get_full_unauthorized_missing() {
         let tenant_id = Uuid::now_v7();
 
         let request = Request::builder()
             .header("Content-Type", "application/json")
             .method("GET")
-            .uri(format!("/api/tenants/get_resolved?uuid=${tenant_id}"))
+            .uri(format!("/api/tenants/get_full?uuid=${tenant_id}"))
             .body("".to_string())
             .unwrap();
 
@@ -901,12 +886,12 @@ mod tests {
 
         let original_bearer = generate_valid_jwt(Some(sub), None);
 
-        let original_claims = Claims::from_token(
-            &original_bearer,
+        let original_claims = Claims::try_from((
+            original_bearer.as_str(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
 
         let request = Request::builder()
@@ -1153,12 +1138,12 @@ mod tests {
 
         let response_body = extract_json_response(response).await;
         let data = response_body.get("data").unwrap();
-        let claims = Claims::from_token(
+        let claims = Claims::try_from((
             data["token"].as_str().unwrap(),
             test_config.auth().jwt_secret().as_bytes(),
             test_config.auth().jwt_issuer(),
-            &format!("{}-api", test_config.auth().jwt_audience()),
-        )
+            format!("{}-api", test_config.auth().jwt_audience()).as_str(),
+        ))
         .unwrap();
 
         assert_eq!(claims.active_tenant(), None);

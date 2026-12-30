@@ -50,7 +50,7 @@ pub trait PoolManager: Send + Sync {
 #[derive(Debug)]
 pub struct PgPoolManager {
     main_pool: Arc<PgPool>,
-    tenant_pools: Arc<RwLock<HashMap<Uuid, Arc<PgPool>>>>,
+    tenant_pools: RwLock<HashMap<Uuid, Arc<PgPool>>>,
 }
 
 impl PgPoolManager {
@@ -63,7 +63,7 @@ impl PgPoolManager {
             .await?;
         Ok(Self {
             main_pool: Arc::new(main_pool),
-            tenant_pools: Arc::new(RwLock::new(HashMap::new())),
+            tenant_pools: RwLock::new(HashMap::new()),
         })
     }
     pub async fn init_tenant_pools(&self, tenants: &[Tenant]) -> anyhow::Result<()> {

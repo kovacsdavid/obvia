@@ -56,7 +56,7 @@ impl Display for CreateTenantError {
 
 impl From<CreateTenantError> for AppError {
     fn from(value: CreateTenantError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -65,6 +65,7 @@ impl From<CreateTenantError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

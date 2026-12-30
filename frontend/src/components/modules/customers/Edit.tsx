@@ -122,13 +122,10 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (
-                    typeof onSuccess === "function" &&
-                    typeof data !== "undefined"
-                ) {
+                if (typeof onSuccess === "function") {
                     onSuccess(data);
                 } else {
-                    navigate("/vevo/lista");
+                    navigate(`/vevo/reszletek/${data.id}`);
                 }
             },
             onFieldErrors: setErrors,
@@ -158,12 +155,12 @@ export default function Edit({
         ).unwrap();
 
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/vevo/lista");
+                navigate(`/vevo/reszletek/${data.id}`);
             },
             onFieldErrors: setErrors,
         });

@@ -43,7 +43,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::manager::users::handler::otp_disable,
         crate::manager::tenants::handler::create,
         crate::manager::tenants::handler::get,
-        crate::manager::tenants::handler::get_resolved,
+        crate::manager::tenants::handler::get_full,
         crate::manager::tenants::handler::list,
         crate::manager::tenants::handler::activate,
         crate::manager::tenants::handler::delete,
@@ -52,7 +52,6 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::comments::handler::post,
         crate::tenant::comments::handler::delete,
         crate::tenant::customers::handler::get,
-        crate::tenant::customers::handler::get_resolved,
         crate::tenant::customers::handler::get_full,
         crate::tenant::customers::handler::list,
         crate::tenant::customers::handler::create,
@@ -67,7 +66,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::handover_and_acceptance::handler::delete,
         crate::tenant::handover_and_acceptance::handler::print,
         crate::tenant::inventory::handler::get,
-        crate::tenant::inventory::handler::get_resolved,
+        crate::tenant::inventory::handler::get_full,
         crate::tenant::inventory::handler::list,
         crate::tenant::inventory::handler::select_list,
         crate::tenant::inventory::handler::create,
@@ -75,7 +74,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::inventory::handler::delete,
         crate::tenant::inventory::handler::print,
         crate::tenant::inventory_movements::handler::get,
-        crate::tenant::inventory_movements::handler::get_resolved,
+        crate::tenant::inventory_movements::handler::get_full,
         crate::tenant::inventory_movements::handler::list,
         crate::tenant::inventory_movements::handler::select_list,
         crate::tenant::inventory_movements::handler::create,
@@ -83,7 +82,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::inventory_movements::handler::delete,
         crate::tenant::inventory_movements::handler::print,
         crate::tenant::inventory_reservations::handler::get,
-        crate::tenant::inventory_reservations::handler::get_resolved,
+        crate::tenant::inventory_reservations::handler::get_full,
         crate::tenant::inventory_reservations::handler::list,
         crate::tenant::inventory_reservations::handler::select_list,
         crate::tenant::inventory_reservations::handler::create,
@@ -93,7 +92,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::owner_profile::handler::get_full,
         crate::tenant::owner_profile::handler::update,
         crate::tenant::products::handler::get,
-        crate::tenant::products::handler::get_resolved,
+        crate::tenant::products::handler::get_full,
         crate::tenant::products::handler::list,
         crate::tenant::products::handler::select_list,
         crate::tenant::products::handler::create,
@@ -101,7 +100,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::products::handler::delete,
         crate::tenant::products::handler::print,
         crate::tenant::services::handler::get,
-        crate::tenant::services::handler::get_resolved,
+        crate::tenant::services::handler::get_full,
         crate::tenant::services::handler::list,
         crate::tenant::services::handler::select_list,
         crate::tenant::services::handler::create,
@@ -109,7 +108,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::services::handler::delete,
         crate::tenant::services::handler::print,
         crate::tenant::tasks::handler::get,
-        crate::tenant::tasks::handler::get_resolved,
+        crate::tenant::tasks::handler::get_full,
         crate::tenant::tasks::handler::list,
         crate::tenant::tasks::handler::select_list,
         crate::tenant::tasks::handler::create,
@@ -117,7 +116,7 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::tasks::handler::delete,
         crate::tenant::tasks::handler::print,
         crate::tenant::taxes::handler::get,
-        crate::tenant::taxes::handler::get_resolved,
+        crate::tenant::taxes::handler::get_full,
         crate::tenant::taxes::handler::list,
         crate::tenant::taxes::handler::select_list,
         crate::tenant::taxes::handler::create,
@@ -125,14 +124,14 @@ pub(crate) struct PdfDocument(#[allow(dead_code)] Vec<u8>);
         crate::tenant::taxes::handler::delete,
         crate::tenant::taxes::handler::print,
         crate::tenant::warehouses::handler::get,
-        crate::tenant::warehouses::handler::get_resolved,
+        crate::tenant::warehouses::handler::get_full,
         crate::tenant::warehouses::handler::list,
         crate::tenant::warehouses::handler::create,
         crate::tenant::warehouses::handler::update,
         crate::tenant::warehouses::handler::delete,
         crate::tenant::warehouses::handler::print,
         crate::tenant::worksheets::handler::get,
-        crate::tenant::worksheets::handler::get_resolved,
+        crate::tenant::worksheets::handler::get_full,
         crate::tenant::worksheets::handler::list,
         crate::tenant::worksheets::handler::select_list,
         crate::tenant::worksheets::handler::create,
@@ -300,7 +299,7 @@ mod tests {
         let document = serde_json::to_value(ApiDoc::openapi()).unwrap();
         assert_local_references_resolve(&document, &document);
         let paths = document["paths"].as_object().unwrap();
-        assert_eq!(paths.len(), 110);
+        assert_eq!(paths.len(), 109);
         for (prefix, expected_count) in [
             ("/api/auth/", 8),
             ("/api/users/", 4),
@@ -308,7 +307,7 @@ mod tests {
             ("/api/activity_feed/", 1),
             ("/api/address/", 1),
             ("/api/comments/", 2),
-            ("/api/customers/", 8),
+            ("/api/customers/", 7),
             ("/api/handover_and_acceptance/", 7),
             ("/api/inventory/", 8),
             ("/api/inventory_movements/", 8),
@@ -377,7 +376,6 @@ mod tests {
         }
         let operations = [
             ("get", "get"),
-            ("get_resolved", "get"),
             ("get_full", "get"),
             ("list", "get"),
             ("create", "post"),
@@ -430,30 +428,30 @@ mod tests {
             "PublicTenantManaged",
             "PublicTenant",
             "NewTokenResponse",
-            "ActivityFeedResolved",
+            "ActivityFeedFull",
             "SelectOption",
             "Comment",
             "HandoverAndAcceptance",
             "HandoverAndAcceptanceFull",
             "Inventory",
-            "InventoryResolved",
+            "InventoryFull",
             "InventoryMovement",
-            "InventoryMovementResolved",
+            "InventoryMovementFull",
             "InventoryReservation",
-            "InventoryReservationResolved",
+            "InventoryReservationFull",
             "OwnerProfileFull",
             "Product",
-            "ProductResolved",
+            "ProductFull",
             "Service",
-            "ServiceResolved",
+            "ServiceFull",
             "Task",
-            "TaskResolved",
+            "TaskFull",
             "Tax",
-            "TaxResolved",
+            "TaxFull",
             "Warehouse",
-            "WarehouseResolved",
+            "WarehouseFull",
             "Worksheet",
-            "WorksheetResolved",
+            "WorksheetFull",
         ] {
             assert!(
                 schemas.get(schema).is_some(),
@@ -476,7 +474,7 @@ mod tests {
             tax_page
                 .as_str()
                 .unwrap()
-                .contains("SuccessResponse_PaginatorMeta_Vec_TaxResolved")
+                .contains("SuccessResponse_PaginatorMeta_Vec_TaxFull")
         );
         let login = &paths["/api/auth/login"]["post"]["responses"]["200"]["content"]["application/json"]
             ["schema"]["$ref"];
@@ -508,7 +506,7 @@ mod tests {
         assert!(error_body["properties"]["fields"].is_object());
         assert!(schemas["CustomerUserInputHelper"]["properties"]["billing_address"].is_object());
         assert!(schemas["AddressUserInputHelper"]["properties"]["type"].is_object());
-        assert!(schemas["AddressResolved"]["properties"]["type"].is_object());
+        assert!(schemas["AddressFull"]["properties"]["type"].is_object());
         assert!(schemas["CustomerUserInputError"]["properties"]["billing_address"].is_object());
         assert_eq!(schemas["PdfDocument"]["type"], "string");
         assert_eq!(schemas["PdfDocument"]["format"], "binary");

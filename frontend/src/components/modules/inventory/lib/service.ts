@@ -20,11 +20,11 @@
 import {
     type CreateInventoryResponse,
     type DeleteInventoryResponse,
-    type InventoryResolvedResponse,
+    type InventoryFullResponse,
     type InventoryResponse,
     type InventoryError,
     type InventoryUserInput,
-    type PaginatedInventoryResolvedListResponse,
+    type PaginatedInventoryFullListResponse,
     type UpdateInventoryResponse,
 } from "@/components/modules/inventory/lib/interface.ts";
 import {
@@ -35,9 +35,9 @@ import {
     isCreateInventoryResponse,
     isDeleteInventoryResponse,
     isInventoryError,
-    isInventoryResolvedResponse,
+    isInventoryFullResponse,
     isInventoryResponse,
-    isPaginatedInventoryResolvedListResponse,
+    isPaginatedInventoryFullListResponse,
     isUpdateInventoryResponse,
 } from "@/components/modules/inventory/lib/guards.ts";
 import { apiRequest } from "@/lib/api/request";
@@ -62,7 +62,7 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedInventoryResolvedListResponse>> {
+): Promise<ApiResult<PaginatedInventoryFullListResponse>> {
     const uri =
         query === null
             ? `/api/inventory/list`
@@ -71,7 +71,7 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedInventoryResolvedListResponse,
+        guard: isPaginatedInventoryFullListResponse,
     });
 }
 
@@ -88,16 +88,16 @@ export async function select_list(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<InventoryResolvedResponse>> {
-    return apiRequest(`/api/inventory/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<InventoryFullResponse>> {
+    return apiRequest(`/api/inventory/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isInventoryResolvedResponse,
+        guard: isInventoryFullResponse,
     });
 }
 

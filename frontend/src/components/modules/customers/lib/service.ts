@@ -24,7 +24,7 @@ import {
     type CustomerResponse,
     type CustomerUserInput,
     type DeleteCustomerResponse,
-    type PaginatedCustomerResolvedListResponse,
+    type PaginatedCustomerFullListResponse,
     type UpdateCustomerResponse,
 } from "@/components/modules/customers/lib/interface.ts";
 import {
@@ -33,7 +33,7 @@ import {
     isCustomerFullResponse,
     isCustomerResponse,
     isDeleteCustomerResponse,
-    isPaginatedCustomerResolvedListResponse,
+    isPaginatedCustomerFullListResponse,
     isUpdateCustomerResponse,
 } from "@/components/modules/customers/lib/guards.ts";
 import { apiRequest } from "@/lib/api/request";
@@ -73,7 +73,7 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedCustomerResolvedListResponse>> {
+): Promise<ApiResult<PaginatedCustomerFullListResponse>> {
     const uri =
         query === null
             ? `/api/customers/list`
@@ -82,7 +82,7 @@ export async function list(
         method: "GET",
         token,
         signal,
-        guard: isPaginatedCustomerResolvedListResponse,
+        guard: isPaginatedCustomerFullListResponse,
     });
 }
 

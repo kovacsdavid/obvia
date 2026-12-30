@@ -32,7 +32,6 @@ pub struct WorksheetUserInputHelper {
     pub id: Option<String>,
     pub description: String,
     pub customer_id: String,
-    pub project_id: String,
     pub status: String,
 }
 
@@ -41,7 +40,6 @@ pub struct WorksheetUserInputError {
     pub id: Option<String>,
     pub description: Option<String>,
     pub customer_id: Option<String>,
-    pub project_id: Option<String>,
     pub status: Option<String>,
 }
 
@@ -50,7 +48,6 @@ impl WorksheetUserInputError {
         self.id.is_none()
             && self.description.is_none()
             && self.customer_id.is_none()
-            && self.project_id.is_none()
             && self.status.is_none()
     }
 }
@@ -66,7 +63,7 @@ impl Display for WorksheetUserInputError {
 
 impl From<WorksheetUserInputError> for AppError {
     fn from(value: WorksheetUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -75,6 +72,7 @@ impl From<WorksheetUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 
@@ -89,7 +87,6 @@ pub struct WorksheetUserInput {
     pub id: ValueObjectOptional<UuidVO>,
     pub description: ValueObjectOptional<WorksheetDescription>,
     pub customer_id: ValueObjectRequired<UuidVO>,
-    pub project_id: ValueObjectOptional<UuidVO>,
     pub status: ValueObjectRequired<WorksheetStatus>,
 }
 
@@ -120,13 +117,6 @@ impl TryFrom<WorksheetUserInputHelper> for WorksheetUserInput {
                 error.customer_id = Some(e.to_string());
             });
 
-        let project_id = value
-            .project_id
-            .parse::<ValueObjectOptional<UuidVO>>()
-            .inspect_err(|e| {
-                error.project_id = Some(e.to_string());
-            });
-
         let description = value
             .description
             .parse::<ValueObjectOptional<WorksheetDescription>>()
@@ -139,7 +129,6 @@ impl TryFrom<WorksheetUserInputHelper> for WorksheetUserInput {
                 id: id?,
                 description: description?,
                 customer_id: customer_id?,
-                project_id: project_id?,
                 status: status?,
             })
         } else {
@@ -162,7 +151,6 @@ mod tests {
             id: None,
             description: String::from("description"),
             customer_id: customer_id.to_string(),
-            project_id: String::from(""),
             status: String::from("open"),
         });
 
@@ -170,7 +158,6 @@ mod tests {
             id: "".parse().unwrap(),
             description: "description".parse().unwrap(),
             customer_id: customer_id.to_string().parse().unwrap(),
-            project_id: "".parse().unwrap(),
             status: "open".parse().unwrap(),
         };
 
@@ -184,7 +171,6 @@ mod tests {
             id: None,
             description: invalid_description,
             customer_id: String::from("invalid"),
-            project_id: String::from(""),
             status: String::from("invalid"),
         })
         .unwrap_err();
@@ -195,7 +181,6 @@ mod tests {
             WorksheetDescription::VALIDATION_ERROR
         );
         assert_eq!(user_input.customer_id.unwrap(), UuidVO::PARSE_ERROR);
-        assert_eq!(user_input.project_id, None);
         assert_eq!(
             user_input.status.unwrap(),
             WorksheetStatus::VALIDATION_ERROR

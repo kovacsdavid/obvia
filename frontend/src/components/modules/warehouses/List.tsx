@@ -51,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/warehouses/lib/slice.ts";
-import { type WarehouseResolvedList } from "@/components/modules/warehouses/lib/interface.ts";
+import { type WarehouseFullList } from "@/components/modules/warehouses/lib/interface.ts";
 import {
     formatDateLocal,
     openPopup,
@@ -74,11 +74,12 @@ import {
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<WarehouseResolvedList>([]);
+    const [data, setData] = React.useState<WarehouseFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -323,7 +324,9 @@ export default function List() {
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

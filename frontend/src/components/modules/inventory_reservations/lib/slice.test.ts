@@ -29,7 +29,7 @@ vi.mock("./service", () => ({
     create: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     select_list: vi.fn(),
     print: vi.fn(),
@@ -84,11 +84,16 @@ const cases = [
     },
     {
         api: api.list,
-        argument: { inventoryId: "inv", query: "page=2" },
+        argument: {
+            referenceType: "inventory",
+            referenceId: "inv",
+            query: "page=2",
+        },
         run: (dispatch: Dispatch, silent?: boolean) =>
             dispatch(
                 reservations.list({
-                    inventoryId: "inv",
+                    referenceType: "inventory",
+                    referenceId: "inv",
                     query: "page=2",
                     silent,
                 }),
@@ -101,10 +106,10 @@ const cases = [
             dispatch(reservations.get({ uuid: "id", silent })),
     },
     {
-        api: api.get_resolved,
+        api: api.get_full,
         argument: "id",
         run: (dispatch: Dispatch, silent?: boolean) =>
-            dispatch(reservations.get_resolved({ uuid: "id", silent })),
+            dispatch(reservations.get_full({ uuid: "id", silent })),
     },
     {
         api: api.deleteItem,
@@ -129,8 +134,12 @@ const cases = [
 describe("reservation thunks", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        for (const testCase of cases)
-            vi.mocked(testCase.api).mockResolvedValue(result);
+        for (const testCase of cases) {
+            const apiMock = testCase.api as unknown as {
+                mockResolvedValue(value: unknown): unknown;
+            };
+            apiMock.mockResolvedValue(result);
+        }
     });
     it.each(cases)(
         "refreshes and forwards signal, token and notification",

@@ -25,15 +25,16 @@ use crate::common::pdf::PdfGenerator;
 use crate::common::pdf::{PdfGenError, PdfTemplates};
 use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
-use crate::common::{AppStateInterface, CommonBuilderError};
-use crate::tenant::customers::dto::print::{CustomerFullPrint, test_customer_full_print_builder};
+use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
+use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::customers::dto::print::CustomerFullPrint;
 use crate::tenant::customers::dto::user_input::CustomerUserInput;
-use crate::tenant::customers::model::{Customer, CustomerFull, CustomerResolved};
+use crate::tenant::customers::model::{Customer, CustomerFull, test_customer_full_builder};
 use crate::tenant::customers::types::customer::{CustomerFilterBy, CustomerOrderBy};
+use crate::tenant::users::model::test_user_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
 use serde_json::json;
-use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -69,6 +70,9 @@ pub enum CustomersServiceError {
 
     #[error("UuidError: {0}")]
     UuidError(#[from] uuid::Error),
+
+    #[error("Claims error: {0}")]
+    ClaimsError(#[from] ClaimsError),
 }
 
 impl From<BaseServiceError> for CustomersServiceError {
@@ -82,38 +86,43 @@ impl From<BaseServiceError> for CustomersServiceError {
 impl From<CustomersServiceError> for AppError {
     fn from(value: CustomersServiceError) -> Self {
         match value {
-            CustomersServiceError::Unauthorized => Self::new(
+            CustomersServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            CustomersServiceError::CustomerExists => Self::new(
+            )
+                .into(),
+            CustomersServiceError::CustomerExists => (
                 Level::DEBUG,
                 StatusCode::CONFLICT,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            CustomersServiceError::UnprocessableEntry(_) => Self::new(
+            )
+                .into(),
+            CustomersServiceError::UnprocessableEntry(_) => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             CustomersServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -125,10 +134,6 @@ pub trait CustomerService {
         &self,
         payload: &CustomerUserInput,
     ) -> impl Future<Output = CustomersServiceResult<Customer>> + Send;
-    fn get_resolved(
-        &self,
-        payload: Uuid,
-    ) -> impl Future<Output = CustomersServiceResult<CustomerResolved>> + Send;
     fn get_full(
         &self,
         payload: Uuid,
@@ -143,22 +148,19 @@ pub trait CustomerService {
         &self,
         get_query: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
     ) -> impl Future<Output = CustomersServiceResult<(PaginatorMeta, Vec<CustomerFull>)>> + Send;
-    fn print(
-        &self,
-        payload: &[CustomerFullPrint],
-    ) -> impl Future<Output = CustomersServiceResult<Vec<u8>>> + Sync;
+    fn print(&self, payload: Uuid) -> impl Future<Output = CustomersServiceResult<Vec<u8>>> + Send;
     fn print_snapshot(
         &self,
         path: &Path,
-    ) -> impl Future<Output = CustomersServiceResult<()>> + Sync;
+    ) -> impl Future<Output = CustomersServiceResult<()>> + Send;
 }
 
-impl<'a, T> CustomerService for BaseService<'a, T>
+impl<T> CustomerService for BaseService<T>
 where
     T: AppStateInterface,
 {
     async fn insert(&self, payload: &CustomerUserInput) -> CustomersServiceResult<Customer> {
-        self.module()
+        self.app_state()
             .customers_repo(self.active_tenant()?)?
             .insert(payload, self.claims()?.sub())
             .await
@@ -170,25 +172,18 @@ where
                 }
             })
     }
-    async fn get_resolved(&self, payload: Uuid) -> CustomersServiceResult<CustomerResolved> {
-        Ok(self
-            .module()
-            .customers_repo(self.active_tenant()?)?
-            .get_resolved_by_id(payload)
-            .await?)
-    }
     async fn get_full(&self, payload: Uuid) -> CustomersServiceResult<CustomerFull> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .get_full(payload)
             .await?)
     }
     async fn get(&self, payload: Uuid) -> CustomersServiceResult<Customer> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
-            .get_by_id(payload)
+            .get(payload)
             .await?)
     }
     async fn update(&self, payload: &CustomerUserInput) -> CustomersServiceResult<Customer> {
@@ -198,14 +193,14 @@ where
             ));
         }
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .update(payload, self.claims()?.sub())
             .await?)
     }
     async fn delete(&self, payload: Uuid) -> CustomersServiceResult<()> {
         Ok(self
-            .module()
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .delete_by_id(payload)
             .await?)
@@ -214,63 +209,35 @@ where
         &self,
         query: &ResourceQuery<CustomerOrderBy, CustomerFilterBy>,
     ) -> CustomersServiceResult<(PaginatorMeta, Vec<CustomerFull>)> {
-        let (meta, customers) = self
-            .module()
+        Ok(self
+            .app_state()
             .customers_repo(self.active_tenant()?)?
             .get_paged(query)
-            .await?;
-        let mut address_ids = vec![];
-        for customer in customers.iter() {
-            if let Some(billing_address) = customer.billing_address {
-                address_ids.push(billing_address);
-            }
-            if let Some(mailing_address) = customer.mailing_address {
-                address_ids.push(mailing_address);
-            }
-        }
-
-        let mut addresses = HashMap::new();
-        for address in self
-            .module()
-            .address_repo(self.active_tenant()?)?
-            .get_resolved_by_ids(&address_ids)
-            .await?
-        {
-            addresses.insert(address.id, address);
-        }
-
-        let mut customers_full = vec![];
-        // NOTE: Every address should be unique. If this changes in the future
-        // the HashMap remove()-s should be changed to get() + clone() otherwise this will fail
-        // with an error. I use remove() now because I can transfer ownership with it without
-        // cloneing the addresses which would be more expensive.
-        for customer in customers.into_iter() {
-            customers_full.push(match (customer.billing_address, customer.mailing_address) {
-                (None, None) => customer.into_full(None, None),
-                (None, Some(m)) => customer.into_full(None, addresses.remove(&m)),
-                (Some(b), None) => customer.into_full(addresses.remove(&b), None),
-                (Some(b), Some(m)) => {
-                    customer.into_full(addresses.remove(&b), addresses.remove(&m))
-                }
-            })
-        }
-
-        Ok((meta, customers_full))
+            .await?)
     }
-    async fn print(&self, payload: &[CustomerFullPrint]) -> CustomersServiceResult<Vec<u8>> {
+    async fn print(&self, payload: Uuid) -> CustomersServiceResult<Vec<u8>> {
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::CustomerView,
-            payload.to_vec(),
+            CustomerFullPrint::from((
+                self.app_state()
+                    .customers_repo(self.active_tenant()?)?
+                    .get_full(payload)
+                    .await?,
+                self.claims()?.tz()?,
+            )),
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> CustomersServiceResult<()> {
         let customer_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
         let created_by_id = "97054cdb-781c-4f40-a489-b43373d75bf0".parse()?;
-        let customer_resolved_print = test_customer_full_print_builder()
+        let customer = test_customer_full_builder()
             .id(customer_id)
-            .created_by_id(created_by_id)
+            .created_by(test_user_builder().id(created_by_id).build()?)
             .build()?;
-        let pdf = self.print(&[customer_resolved_print]).await?;
+        let pdf = PdfGenerator::gen_pdf_temporary(
+            &PdfTemplates::CustomerView,
+            CustomerFullPrint::from((customer, *TEST_TZ)),
+        )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;
         Ok(())

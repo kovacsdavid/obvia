@@ -28,7 +28,7 @@ vi.mock("./service", () => ({
     create: vi.fn(),
     list: vi.fn(),
     activate: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteDatabase: vi.fn(),
 }));
 vi.mock("@/lib/api/notifyApiErrors", () => ({ notifyApiError: vi.fn() }));
@@ -88,7 +88,7 @@ const cases = [
     },
     {
         name: "get",
-        api: api.get_resolved,
+        api: api.get_full,
         argument: "id",
         run: (dispatch: Dispatch, silent: boolean) =>
             dispatch(thunks.get({ uuid: "id", silent })),
@@ -113,11 +113,18 @@ describe("database thunks", () => {
         async ({ api: operation, argument, run }) => {
             const action = await run(makeStore().dispatch, false);
             expect(action.payload).toEqual(result);
-            expect(operation).toHaveBeenCalledExactlyOnceWith(
-                argument,
-                "fresh",
-                expect.any(AbortSignal),
-            );
+            if (operation === api.get_full) {
+                expect(operation).toHaveBeenCalledExactlyOnceWith(
+                    "fresh",
+                    expect.any(AbortSignal),
+                );
+            } else {
+                expect(operation).toHaveBeenCalledExactlyOnceWith(
+                    argument,
+                    "fresh",
+                    expect.any(AbortSignal),
+                );
+            }
             expect(notifyApiError).toHaveBeenCalledExactlyOnceWith(result);
         },
     );

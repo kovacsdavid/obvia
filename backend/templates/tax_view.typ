@@ -33,7 +33,17 @@
   if value == none or value == "" { default } else { value }
 }
 
-#let taxes = json(bytes(sys.inputs.at("payload", default: "[]")))
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
+#let tax = json(bytes(sys.inputs.at("payload", default: "[]")))
 
 #set table(
   fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
@@ -41,31 +51,29 @@
   inset: 8pt,
 )
 
-#for tax in taxes [
-  #v(0.5cm)
+#v(0.5cm)
 
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Adó adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(tax, "id")),
-    ..row("Adókulcs (%)", field(tax, "rate")),
-    ..row("Leírás", field(tax, "description")),
-    ..row("Ország", field(tax, "country")),
-    ..row("Adó kategória", field(tax, "tax_category")),
-    ..row("Jogi szöveg", field(tax, "legal_text")),
-    ..row("Jelentési kód (NAV)", field(tax, "reporting_code")),
-    ..row("Státusz", field(tax, "status")),
-    ..row("Létrehozta", field(tax, "created_by")),
-    ..row("Létrehozva", field(tax, "created_at")),
-    ..row("Frissítve", field(tax, "updated_at")),
-  )
-
-  #pagebreak(weak: true)
+#align(center)[
+  #text(size: 16pt, weight: "bold")[Adó adatai]
 ]
+
+#v(0.5cm)
+
+#table(
+  columns: (1fr, 2fr),
+  table.header([*Mező*], [*Érték*]),
+
+  ..row("Azonosító", field(tax, "id")),
+  ..row("Adókulcs (%)", field(tax, "rate")),
+  ..row("Leírás", field(tax, "description")),
+  ..row("Ország", field(tax.country, "name")),
+  ..row("Adó kategória", field(tax, "tax_category")),
+  ..row("Jogi szöveg", field(tax, "legal_text")),
+  ..row("Jelentési kód (NAV)", field(tax, "reporting_code")),
+  ..row("Státusz", field(tax, "status")),
+  ..row("Létrehozta", user-display(tax.created_by)),
+  ..row("Létrehozva", field(tax, "created_at")),
+  ..row("Frissítve", field(tax, "updated_at")),
+)
+
+#pagebreak(weak: true)

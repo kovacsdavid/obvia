@@ -20,9 +20,9 @@
 use super::service::UserService;
 use crate::common::AppStateInterface;
 use crate::common::dto::{EmptyType, SimpleMessageResponse, SuccessResponseBuilder};
+use crate::common::extractors::AuthenticatedService;
 use crate::common::extractors::{ClientContext, UserInput};
-use crate::common::handler::{HandlerResult, map_handler_err};
-use crate::common::service::BaseService;
+use crate::common::handler::{HandlerResult, MapToAppError};
 use crate::manager::auth::dto::login::{OtpUserInput, OtpUserInputHelper};
 use crate::manager::auth::middleware::AuthenticatedUser;
 use axum::{extract::State, http::StatusCode, response::IntoResponse};
@@ -44,13 +44,11 @@ pub async fn get_claims<A: AppStateInterface>(
     State(app_state): State<Arc<A>>,
     _client_context: ClientContext,
 ) -> HandlerResult {
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(claims)
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(claims)
+        .build())
+    .map_to_app_error(app_state.as_ref())
     .await?
     .into_response())
 }
@@ -64,22 +62,19 @@ pub async fn get_claims<A: AppStateInterface>(
         (status = 401, description = "Authentication required")
     )
 )]
-#[instrument(name = "obvia::manager::users::handler::otp_enable", skip(app_state))]
+#[instrument(name = "obvia::manager::users::handler::otp_enable", skip(service))]
 pub async fn otp_enable<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
     client_context: ClientContext,
-    AuthenticatedUser(claims): AuthenticatedUser,
+    AuthenticatedService(service): AuthenticatedService<A>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    let response =
-        map_handler_err(service.otp_enable(&client_context).await, app_state.clone()).await?;
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(response)
-            .build(),
-        app_state,
-    )
+    let response = (service.otp_enable(&client_context).await)
+        .map_to_app_error(service.app_state())
+        .await?;
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(response)
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -95,29 +90,23 @@ pub async fn otp_enable<A: AppStateInterface>(
         (status = 422, description = "Invalid OTP")
     )
 )]
-#[instrument(name = "obvia::manager::users::handler::otp_verify", skip(app_state))]
+#[instrument(name = "obvia::manager::users::handler::otp_verify", skip(service))]
 pub async fn otp_verify<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
     client_context: ClientContext,
-    AuthenticatedUser(claims): AuthenticatedUser,
+    AuthenticatedService(service): AuthenticatedService<A>,
     UserInput(user_input, _): UserInput<OtpUserInput, OtpUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(
-        service.otp_verify(&user_input, &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
+    (service.otp_verify(&user_input, &client_context).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A kétlépcsős azonosítás aktiválása megtörtént!",
-            ))
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A kétlépcsős azonosítás aktiválása megtörtént!",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }
@@ -133,29 +122,23 @@ pub async fn otp_verify<A: AppStateInterface>(
         (status = 422, description = "Invalid OTP")
     )
 )]
-#[instrument(name = "obvia::manager::users::handler::otp_disable", skip(app_state))]
+#[instrument(name = "obvia::manager::users::handler::otp_disable", skip(service))]
 pub async fn otp_disable<A: AppStateInterface>(
-    State(app_state): State<Arc<A>>,
     client_context: ClientContext,
-    AuthenticatedUser(claims): AuthenticatedUser,
+    AuthenticatedService(service): AuthenticatedService<A>,
     UserInput(user_input, _): UserInput<OtpUserInput, OtpUserInputHelper>,
 ) -> HandlerResult {
-    let service = BaseService::new(Some(&claims), app_state.clone());
-    map_handler_err(
-        service.otp_disable(&user_input, &client_context).await,
-        app_state.clone(),
-    )
-    .await?;
+    (service.otp_disable(&user_input, &client_context).await)
+        .map_to_app_error(service.app_state())
+        .await?;
 
-    Ok(map_handler_err(
-        SuccessResponseBuilder::<EmptyType, _>::new()
-            .status_code(StatusCode::OK)
-            .data(SimpleMessageResponse::new(
-                "A kétlépcsős azonosítás kikapcsolása megtörtént!",
-            ))
-            .build(),
-        app_state,
-    )
+    Ok((SuccessResponseBuilder::<EmptyType, _>::new()
+        .status_code(StatusCode::OK)
+        .data(SimpleMessageResponse::new(
+            "A kétlépcsős azonosítás kikapcsolása megtörtént!",
+        ))
+        .build())
+    .map_to_app_error(service.app_state())
     .await?
     .into_response())
 }

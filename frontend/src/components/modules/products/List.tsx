@@ -51,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/products/lib/slice.ts";
-import { type ProductResolvedList } from "@/components/modules/products/lib/interface.ts";
+import { type ProductFullList } from "@/components/modules/products/lib/interface.ts";
 import {
     formatDateLocal,
     openPopup,
@@ -75,12 +75,13 @@ import type { GetQuery } from "@/lib/get_query";
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<ProductResolvedList>([]);
+    const [data, setData] = React.useState<ProductFullList>([]);
     const updateSpecialQueryParams = useCallback((parsedQuery: GetQuery) => {
         console.log(parsedQuery);
     }, []);
@@ -337,13 +338,18 @@ export default function List() {
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="secondary">
-                                            {item.unit_of_measure}
+                                            {
+                                                item.unit_of_measure
+                                                    .unit_of_measure
+                                            }
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

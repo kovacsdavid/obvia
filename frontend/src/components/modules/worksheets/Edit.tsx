@@ -73,7 +73,6 @@ export default function Edit({
     const [form, setForm] = React.useState<WorksheetFormState>({
         description: "",
         customer_id: "",
-        project_id: "",
         status: "open",
     });
     const [customersList, setCustomersList] = React.useState<SelectOptionList>(
@@ -111,13 +110,10 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                if (
-                    typeof onSuccess === "function" &&
-                    typeof data !== "undefined"
-                ) {
+                if (typeof onSuccess === "function") {
                     onSuccess(data);
                 } else {
-                    navigate("/munkalap/lista");
+                    navigate(`/munkalap/reszletek/${data.id}`);
                 }
             },
             onFieldErrors: setErrors,
@@ -147,12 +143,12 @@ export default function Edit({
         ).unwrap();
 
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/munkalap/lista");
+                navigate(`/munkalap/reszletek/${data.id}`);
             },
             onFieldErrors: setErrors,
         });

@@ -22,28 +22,26 @@ import type {
     productUserInputSchema,
     productErrorSchema,
     productSchema,
-    productResolvedSchema,
-    productResolvedListSchema,
+    productFullSchema,
+    productFullListSchema,
     productResponseSchema,
     createProductResponseSchema,
     updateProductResponseSchema,
     deleteProductResponseSchema,
-    productResolvedResponseSchema,
-    paginatedProductResolvedListResponseSchema,
+    productFullResponseSchema,
+    paginatedProductFullListResponseSchema,
 } from "./schemas";
 
 export type ProductUserInput = z.infer<typeof productUserInputSchema>;
 export type ProductError = z.infer<typeof productErrorSchema>;
 export type Product = z.infer<typeof productSchema>;
-export type ProductResolved = z.infer<typeof productResolvedSchema>;
-export type ProductResolvedList = z.infer<typeof productResolvedListSchema>;
+export type ProductFull = z.infer<typeof productFullSchema>;
+export type ProductFullList = z.infer<typeof productFullListSchema>;
 export type CreateProductResponse = z.infer<typeof createProductResponseSchema>;
 export type UpdateProductResponse = z.infer<typeof updateProductResponseSchema>;
 export type DeleteProductResponse = z.infer<typeof deleteProductResponseSchema>;
 export type ProductResponse = z.infer<typeof productResponseSchema>;
-export type ProductResolvedResponse = z.infer<
-    typeof productResolvedResponseSchema
->;
-export type PaginatedProductResolvedListResponse = z.infer<
-    typeof paginatedProductResolvedListResponseSchema
+export type ProductFullResponse = z.infer<typeof productFullResponseSchema>;
+export type PaginatedProductFullListResponse = z.infer<
+    typeof paginatedProductFullListResponseSchema
 >;

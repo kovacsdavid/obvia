@@ -29,23 +29,9 @@ import type {
     HandoverAndAcceptanceFull,
     HandoverAndAcceptanceUserInput,
 } from "./interface";
+import { apiCustomerFull } from "@/test/fixtures/api";
 
-const customer = {
-    id: "customer",
-    name: "Customer",
-    contact_name: null,
-    email: null,
-    phone_number: null,
-    status: "active",
-    customer_type: "natural",
-    created_by_id: "user",
-    created_by: "User",
-    created_at: "now",
-    updated_at: "now",
-    deleted_at: null,
-    billing_address: null,
-    mailing_address: null,
-};
+const customer = apiCustomerFull;
 const raw = {
     id: "handover",
     display_id: "H-1",
@@ -88,6 +74,7 @@ const {
     item_make_id: _itemMakeId,
     item_model_id: _itemModelId,
     item_identifier_type_id: _itemIdentifierTypeId,
+    currency_code: _currencyCode,
     ...resolvedFields
 } = raw;
 const full = {
@@ -96,6 +83,7 @@ const full = {
     item_make: null,
     item_model: null,
     item_identifier_type: item,
+    currency: null,
     accepted_by: user,
 };
 const fields = {
@@ -143,7 +131,7 @@ const json = (body: unknown, status = 200) =>
     });
 
 describe("handover schemas", () => {
-    it("validates raw and resolved records including nested customer", () => {
+    it("validates raw and full records including nested customer", () => {
         expect(isHandoverAndAcceptance(raw)).toBe(true);
         for (const identifier of [null, undefined, 123, {}]) {
             expect(
@@ -253,7 +241,7 @@ describe("handover schemas", () => {
         const record: HandoverAndAcceptanceFull<string, number, boolean> = {
             ...full,
             customer: "customer",
-            currency_code: 3,
+            currency: 3,
             accepted_by: true,
         };
         expect(record.display_id).toBe("H-1");

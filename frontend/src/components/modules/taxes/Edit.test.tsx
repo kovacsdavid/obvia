@@ -83,30 +83,32 @@ beforeEach(() => {
         const data =
             action.kind === "tax/get" || action.kind === "tax/create"
                 ? tax
-                : action.kind === "service/get"
-                  ? {
-                        name: "Service",
-                        description: "Original",
-                        default_price: "",
-                        default_tax_id: "old-tax",
-                        currency_code: "HUF",
-                        status: "active",
-                        unit_of_measure_id: "unit",
-                    }
-                  : action.kind === "task/get"
+                : action.kind === "tax/update"
+                  ? { ...tax, id: "tax-id" }
+                  : action.kind === "service/get"
                     ? {
-                          worksheet_id: "worksheet",
-                          service_id: "service",
-                          currency_code: "HUF",
+                          name: "Service",
                           description: "Original",
-                          quantity: "1",
-                          price: "1",
-                          tax_id: "old-tax",
-                          status: "in_progress",
-                          priority: "normal",
-                          due_date: null,
+                          default_price: "",
+                          default_tax_id: "old-tax",
+                          currency_code: "HUF",
+                          status: "active",
+                          unit_of_measure_id: "unit",
                       }
-                    : [];
+                    : action.kind === "task/get"
+                      ? {
+                            worksheet_id: "worksheet",
+                            service_id: "service",
+                            currency_code: "HUF",
+                            description: "Original",
+                            quantity: "1",
+                            price: "1",
+                            tax_id: "old-tax",
+                            status: "in_progress",
+                            priority: "normal",
+                            due_date: null,
+                        }
+                      : [];
         if (
             action.kind.startsWith("task/") ||
             action.kind.startsWith("service/") ||
@@ -202,7 +204,9 @@ describe("tax editor mode", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/ado/reszletek/tax-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/update",
@@ -214,7 +218,9 @@ describe("tax editor mode", () => {
         render(<TaxesEdit />);
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/ado/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/ado/reszletek/new-tax",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "tax/create",

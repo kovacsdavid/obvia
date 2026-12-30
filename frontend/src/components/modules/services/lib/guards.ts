@@ -21,27 +21,25 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     serviceErrorSchema,
     serviceSchema,
-    serviceResolvedSchema,
-    serviceResolvedListSchema,
+    serviceFullSchema,
+    serviceFullListSchema,
     serviceResponseSchema,
-    serviceResolvedResponseSchema,
+    serviceFullResponseSchema,
     createServiceResponseSchema,
     updateServiceResponseSchema,
     deleteServiceResponseSchema,
-    paginatedServiceResolvedListResponseSchema,
+    paginatedServiceFullListResponseSchema,
 } from "./schemas";
 
 export const isServiceError = schemaGuard(serviceErrorSchema);
 export const isService = schemaGuard(serviceSchema);
-export const isServiceResolved = schemaGuard(serviceResolvedSchema);
-export const isServiceResolvedList = schemaGuard(serviceResolvedListSchema);
+export const isServiceFull = schemaGuard(serviceFullSchema);
+export const isServiceFullList = schemaGuard(serviceFullListSchema);
 export const isServiceResponse = schemaGuard(serviceResponseSchema);
-export const isServiceResolvedResponse = schemaGuard(
-    serviceResolvedResponseSchema,
-);
+export const isServiceFullResponse = schemaGuard(serviceFullResponseSchema);
 export const isCreateServiceResponse = schemaGuard(createServiceResponseSchema);
 export const isUpdateServiceResponse = schemaGuard(updateServiceResponseSchema);
 export const isDeleteServiceResponse = schemaGuard(deleteServiceResponseSchema);
-export const isPaginatedServiceResolvedListResponse = schemaGuard(
-    paginatedServiceResolvedListResponseSchema,
+export const isPaginatedServiceFullListResponse = schemaGuard(
+    paginatedServiceFullListResponseSchema,
 );

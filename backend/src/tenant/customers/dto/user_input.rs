@@ -81,7 +81,7 @@ impl Display for CustomerUserInputError {
 
 impl From<CustomerUserInputError> for AppError {
     fn from(value: CustomerUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -90,6 +90,7 @@ impl From<CustomerUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

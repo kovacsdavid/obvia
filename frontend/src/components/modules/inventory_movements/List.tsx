@@ -25,7 +25,10 @@ import {
     list,
     print,
 } from "@/components/modules/inventory_movements/lib/slice.ts";
-import type { InventoryMovementResolvedList } from "@/components/modules/inventory_movements/lib/interface.ts";
+import type {
+    InventoryMovementFullList,
+    PaginatedInventoryMovementFullListResponse,
+} from "@/components/modules/inventory_movements/lib/interface.ts";
 import {
     Card,
     CardContent,
@@ -51,7 +54,6 @@ import {
     openPopup,
     updateWindowWithPdfData,
 } from "@/lib/utils.ts";
-import { useParams } from "react-router";
 import { Link } from "react-router";
 import { Link as LinkIcon } from "lucide-react";
 import {
@@ -65,17 +67,24 @@ import {
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import type { GetQuery } from "@/lib/get_query";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import MovementType from "@/components/modules/inventory_movements/MovementType";
 import { ButtonGroup } from "@/components/ui/button-group";
+import type { ApiResult } from "@/lib/api/types";
 
-export default function InventoryMovementsList() {
+interface ListProps {
+    title?: string;
+    referenceType: "worksheets" | "inventory";
+    referenceId: string;
+}
+
+export default function InventoryMovementsList({
+    title = "Készletmozgatások",
+    referenceType,
+    referenceId,
+}: ListProps) {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<InventoryMovementResolvedList>([]);
-    const params = useParams();
-    const routeInventoryId = React.useMemo(
-        () => params["inventoryId"] ?? "",
-        [params],
-    );
+    const [data, setData] = React.useState<InventoryMovementFullList>([]);
     const { claims } = useAuth();
 
     const updateSpecialQueryParams = useCallback((parsedQuery: GetQuery) => {
@@ -99,22 +108,33 @@ export default function InventoryMovementsList() {
     });
 
     const refresh = useCallback(() => {
-        dispatch(list({ inventoryId: routeInventoryId, query: rawQuery }))
+        const commonResultHandler = (
+            result: ApiResult<PaginatedInventoryMovementFullListResponse>,
+        ) => {
+            handleApiResult(result, {
+                onSuccess: ({ data, meta }) => {
+                    if (data && meta) {
+                        setPage(meta.page);
+                        setLimit(meta.limit);
+                        setTotal(meta.total);
+                        setData(data);
+                    }
+                },
+            });
+        };
+        dispatch(list({ referenceType, referenceId, query: rawQuery }))
             .unwrap()
-            .then((result) => {
-                handleApiResult(result, {
-                    onSuccess: ({ data, meta }) => {
-                        if (data && meta) {
-                            setPage(meta.page);
-                            setLimit(meta.limit);
-                            setTotal(meta.total);
-                            setData(data);
-                        }
-                    },
-                });
-            })
+            .then(commonResultHandler)
             .catch(() => undefined);
-    }, [dispatch, rawQuery, setPage, setLimit, setTotal, routeInventoryId]);
+    }, [
+        dispatch,
+        rawQuery,
+        setPage,
+        setLimit,
+        setTotal,
+        referenceId,
+        referenceType,
+    ]);
 
     const handleDelete = (id: string) => {
         dispatch(deleteItem({ uuid: id }))
@@ -144,6 +164,17 @@ export default function InventoryMovementsList() {
         }
     };
 
+    const newLink = (): string => {
+        switch (referenceType) {
+            case "worksheets":
+                return `/munkalap/${referenceId}/raktarkeszlet-mozgas/letrehozas`;
+            case "inventory":
+                return `/raktarkeszlet/${referenceId}/raktarkeszlet-mozgas/letrehozas`;
+            default:
+                return "/raktarkeszlet-mozgas/letrehozas";
+        }
+    };
+
     useEffect(() => {
         refresh();
     }, [refresh]);
@@ -152,7 +183,7 @@ export default function InventoryMovementsList() {
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle>Készletmozgások</CardTitle>
+                    <CardTitle>{title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <ButtonGroup
@@ -164,9 +195,7 @@ export default function InventoryMovementsList() {
                             variant="outline"
                             asChild
                         >
-                            <Link
-                                to={`/raktarkeszlet-mozgas/letrehozas/${routeInventoryId}`}
-                            >
+                            <Link to={newLink()}>
                                 Új <Plus color="green" />
                             </Link>
                         </Button>
@@ -301,9 +330,9 @@ export default function InventoryMovementsList() {
                                     </TableCell>
                                     <TableCell>
                                         <NavLink
-                                            to={`/ado/reszletek/${item.tax_id}`}
+                                            to={`/ado/reszletek/${item.tax.id}`}
                                         >
-                                            {item.tax}{" "}
+                                            {item.tax.description}{" "}
                                             <LinkIcon
                                                 size={15}
                                                 className="inline"
@@ -317,7 +346,9 @@ export default function InventoryMovementsList() {
                                             claims?.tz,
                                         )}
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

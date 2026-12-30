@@ -91,7 +91,7 @@ impl Display for TaskUserInputError {
 
 impl From<TaskUserInputError> for AppError {
     fn from(value: TaskUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -100,6 +100,7 @@ impl From<TaskUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

@@ -162,8 +162,12 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    if (onSuccess && data !== undefined) onSuccess(data);
-                    else navigate("/raktarkeszlet/lista");
+
+                    if (typeof onSuccess === "function") {
+                        onSuccess(data);
+                    } else {
+                        navigate(`/raktarkeszlet/reszletek/${data.id}`);
+                    }
                 },
                 onFieldErrors: setErrors,
             });
@@ -198,12 +202,12 @@ export default function Edit({
         );
         if (update.fulfilled.match(response))
             handleApiResult(response.payload, {
-                onSuccess: () => {
+                onSuccess: ({ data }) => {
                     toast.add({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    navigate("/raktarkeszlet/lista");
+                    navigate(`/raktarkeszlet/reszletek/${data.id}`);
                 },
                 onFieldErrors: setErrors,
             });

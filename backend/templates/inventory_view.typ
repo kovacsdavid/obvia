@@ -43,6 +43,16 @@
   inset: 8pt,
 )
 
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
 #v(0.5cm)
 
 #align(center)[
@@ -65,7 +75,7 @@
   ..row("Maximum készlet", field(inventory, "maximum_stock")),
   ..row("Státusz", field(inventory, "status")),
   ..row("Pénznem", field(inventory, "currency")),
-  ..row("Létrehozta", field(inventory, "created_by")),
+  ..row("Létrehozta", user-display(inventory.created_by)),
   ..row("Létrehozva", field(inventory, "created_at")),
   ..row("Frissítve", field(inventory, "updated_at")),
 )

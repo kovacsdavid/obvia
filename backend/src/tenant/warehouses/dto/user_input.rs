@@ -68,7 +68,7 @@ impl Display for WarehouseUserInputError {
 
 impl From<WarehouseUserInputError> for AppError {
     fn from(value: WarehouseUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -77,6 +77,7 @@ impl From<WarehouseUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

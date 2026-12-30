@@ -30,7 +30,7 @@ pub fn routes<A: AppStateInterface>(inventory_module: Arc<A>) -> Router {
         "/inventory",
         Router::new()
             .route("/get", get(handler::get::<A>))
-            .route("/get_resolved", get(handler::get_resolved::<A>))
+            .route("/get_full", get(handler::get_full::<A>))
             .route("/list", get(handler::list::<A>))
             .route("/select_list", get(handler::select_list::<A>))
             .route("/create", post(handler::create::<A>))

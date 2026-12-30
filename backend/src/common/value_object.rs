@@ -50,12 +50,13 @@ impl ValueObjectError {
 
 impl From<ValueObjectError> for AppError {
     fn from(value: ValueObjectError) -> Self {
-        Self::new(
+        (
             Level::ERROR,
             StatusCode::INTERNAL_SERVER_ERROR,
             AppErrorVisibility::Internal,
             json!({"message": value.to_string()}),
         )
+            .into()
     }
 }
 

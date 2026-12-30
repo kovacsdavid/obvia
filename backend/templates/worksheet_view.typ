@@ -33,6 +33,24 @@
   }
 }
 
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
+#let address-display(address) = {
+  if address != none {
+    address.display
+  } else {
+    ""
+  }
+}
+
 // Page setup: margins, page numbering, header and footer
 #set page(
   margin: (top: 2cm, bottom: 2cm, left: 2cm, right: 2cm),
@@ -64,7 +82,7 @@
         #display-value(owner_profile.website, "Beállítások / Saját adatok / Weboldal")]
       ],
       align(right)[#text(9pt, fill: rgb("000000"))[
-        #display-value(owner_profile.billing_address, "Beállítások / Saját adatok / Számlázási cím")]
+        #display-value(address-display(owner_profile.billing_address), "Beállítások / Saját adatok / Számlázási cím")]
       ]
     )
   ],
@@ -144,8 +162,8 @@
 #row("Telefonszám", customer.phone_number)
 #row("Ügyféltípus", customer.customer_type)
 #row("Állapot", customer.status)
-#row("Számlázás cím", customer.billing_address)
-#row("Levelezési cím", customer.mailing_address)
+#row("Számlázás cím", address-display(customer.billing_address))
+#row("Levelezési cím", address-display(customer.mailing_address))
 
 #pagebreak()
 

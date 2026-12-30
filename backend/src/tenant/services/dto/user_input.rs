@@ -83,7 +83,7 @@ impl Display for ServiceUserInputError {
 
 impl From<ServiceUserInputError> for AppError {
     fn from(value: ServiceUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -92,6 +92,7 @@ impl From<ServiceUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

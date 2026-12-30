@@ -28,6 +28,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import List from "./List";
+import { apiInventoryFull, apiProductFull } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -57,18 +58,9 @@ vi.mock("@/lib/utils.ts", async (original) => ({
 }));
 
 const record = {
+    ...apiInventoryFull,
     id: "inventory-id",
-    product: "Product A",
-    warehouse: "Warehouse A",
-    quantity_on_hand: "10",
-    quantity_reserved: "2",
-    quantity_available: "8",
-    status: "active",
-    currency: "Forint",
-    created_by: "Anna",
-    created_at: "2026-01-01",
-    updated_at: "2026-01-01",
-    deleted_at: null,
+    product: { ...apiProductFull, name: "Product A" },
 };
 let printResult: unknown;
 beforeEach(() => {

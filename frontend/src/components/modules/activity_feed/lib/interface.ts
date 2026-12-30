@@ -19,7 +19,7 @@
 
 import type { z } from "zod";
 import type {
-    activityFeedResolvedEntrySchema,
+    activityFeedFullEntrySchema,
     commentSchema,
     commentErrorSchema,
     deleteCommentResponseSchema,
@@ -27,9 +27,7 @@ import type {
     postCommentResponseSchema,
 } from "./schemas";
 
-export type ActivityFeedResolvedEntry = z.infer<
-    typeof activityFeedResolvedEntrySchema
->;
+export type ActivityFeedFullEntry = z.infer<typeof activityFeedFullEntrySchema>;
 export type Comment = z.infer<typeof commentSchema>;
 export type CommentError = z.infer<typeof commentErrorSchema>;
 export type PostCommentResponse = z.infer<typeof postCommentResponseSchema>;

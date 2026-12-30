@@ -125,7 +125,9 @@ describe("product editor", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/termek/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/termek/reszletek/product-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

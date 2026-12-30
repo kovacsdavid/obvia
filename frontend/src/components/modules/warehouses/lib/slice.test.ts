@@ -29,7 +29,7 @@ vi.mock("./service", () => ({
     update: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     print: vi.fn(),
 }));
@@ -98,10 +98,10 @@ const cases = [
             dispatch(thunks.get({ uuid: "id", silent })),
     },
     {
-        api: api.get_resolved,
+        api: api.get_full,
         argument: "id",
         run: (dispatch: Dispatch, silent: boolean) =>
-            dispatch(thunks.get_resolved({ uuid: "id", silent })),
+            dispatch(thunks.get_full({ uuid: "id", silent })),
     },
     {
         api: api.deleteItem,

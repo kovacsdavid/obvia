@@ -17,7 +17,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::common::CommonBuilderError;
+use crate::{
+    common::{CommonBuilderError, TEST_TIME},
+    tenant::{
+        currencies::model::{Currency, test_currency_builder},
+        services::model::{ServiceFull, test_service_full_builder},
+        taxes::model::{TaxFull, test_tax_full_builder},
+        users::model::{User, test_user_builder},
+        worksheets::model::{WorksheetFull, test_worksheet_full_builder},
+    },
+};
 use bigdecimal::BigDecimal;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
@@ -25,7 +34,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Task {
     pub id: Uuid,
     pub worksheet_id: Uuid,
@@ -44,21 +54,17 @@ pub struct Task {
     pub description: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
 #[builder(build_fn(error = "CommonBuilderError"))]
-pub struct TaskResolved {
+pub struct TaskFull {
     pub id: Uuid,
-    pub worksheet_id: Uuid,
-    pub worksheet: String,
-    pub service_id: Uuid,
-    pub service: String,
-    pub currency_code: String,
+    pub worksheet: WorksheetFull,
+    pub service: ServiceFull,
+    pub currency: Currency,
     pub quantity: Option<BigDecimal>,
     pub price: Option<BigDecimal>,
-    pub tax_id: Uuid,
-    pub tax: String,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub tax: TaxFull,
+    pub created_by: User,
     pub status: String,
     pub priority: Option<String>,
     pub due_date: Option<DateTime<Utc>>,
@@ -68,35 +74,55 @@ pub struct TaskResolved {
     pub description: Option<String>,
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::common::TEST_TIME;
-
-    use super::*;
-
-    pub fn test_task_resolved_builder() -> TaskResolvedBuilder {
-        let mut builder = TaskResolvedBuilder::default();
-        builder
-            .id(Uuid::now_v7())
-            .worksheet_id(Uuid::now_v7())
-            .worksheet("Test worksheet".to_string())
-            .service_id(Uuid::now_v7())
-            .service("Test service".to_string())
-            .currency_code("HUF".to_string())
-            .quantity(Some("10".parse().unwrap()))
-            .price(Some("1000".parse().unwrap()))
-            .tax_id(Uuid::now_v7())
-            .tax("Test tax".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
-            .status("in_progress".to_string())
-            .priority(Some("normal".to_string()))
-            .due_date(Some(*TEST_TIME))
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None)
-            .description(Some("Test description".to_string()));
-
-        builder
+impl From<(Task, WorksheetFull, ServiceFull, Currency, TaxFull, User)> for TaskFull {
+    fn from(
+        (task, worksheet, service, currency, tax, created_by): (
+            Task,
+            WorksheetFull,
+            ServiceFull,
+            Currency,
+            TaxFull,
+            User,
+        ),
+    ) -> Self {
+        Self {
+            id: task.id,
+            worksheet,
+            service,
+            currency,
+            quantity: task.quantity,
+            price: task.price,
+            tax,
+            created_by,
+            status: task.status,
+            priority: task.priority,
+            due_date: task.due_date,
+            created_at: task.created_at,
+            updated_at: task.updated_at,
+            deleted_at: task.deleted_at,
+            description: task.description,
+        }
     }
+}
+
+pub fn test_task_full_builder() -> TaskFullBuilder {
+    let mut builder = TaskFullBuilder::default();
+    builder
+        .id(Uuid::now_v7())
+        .worksheet(test_worksheet_full_builder().build().unwrap())
+        .service(test_service_full_builder().build().unwrap())
+        .currency(test_currency_builder().build().unwrap())
+        .quantity(Some("10".parse().unwrap()))
+        .price(Some("1000".parse().unwrap()))
+        .tax(test_tax_full_builder().build().unwrap())
+        .created_by(test_user_builder().build().unwrap())
+        .status("in_progress".to_string())
+        .priority(Some("normal".to_string()))
+        .due_date(Some(*TEST_TIME))
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None)
+        .description(Some("Test description".to_string()));
+
+    builder
 }

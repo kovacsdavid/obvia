@@ -24,13 +24,11 @@ import {
 } from "@/components/ui/popover.tsx";
 import { Button, Input, Label } from "@/components/ui";
 import {
-    Combine,
     Eye,
     Funnel,
     MoreHorizontal,
     Pencil,
     Plus,
-    Timer,
     Trash,
     Printer,
 } from "lucide-react";
@@ -53,7 +51,7 @@ import {
     list,
     print,
 } from "@/components/modules/inventory/lib/slice.ts";
-import { type InventoryResolvedList } from "@/components/modules/inventory/lib/interface.ts";
+import { type InventoryFullList } from "@/components/modules/inventory/lib/interface.ts";
 import {
     formatDateLocal,
     openPopup,
@@ -76,11 +74,12 @@ import {
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import Status from "./Status";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function List() {
     const dispatch = useAppDispatch();
-    const [data, setData] = React.useState<InventoryResolvedList>([]);
+    const [data, setData] = React.useState<InventoryFullList>([]);
     const { claims } = useAuth();
 
     const {
@@ -349,23 +348,6 @@ export default function List() {
                                                     <Printer /> Nyomtatás
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
-                                                <Link
-                                                    to={`/raktarkeszlet-mozgas/lista/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Combine />{" "}
-                                                        Készletmozgatás
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <Link
-                                                    to={`/raktarkeszlet-foglalas/lista/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Timer />{" "}
-                                                        Készletfoglalás
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <DropdownMenuSeparator />
                                                 <DropdownMenuItem
                                                     className={"cursor-pointer"}
                                                     onClick={() =>
@@ -377,8 +359,8 @@ export default function List() {
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
-                                    <TableCell>{item.product}</TableCell>
-                                    <TableCell>{item.warehouse}</TableCell>
+                                    <TableCell>{item.product.name}</TableCell>
+                                    <TableCell>{item.warehouse.name}</TableCell>
                                     <TableCell>
                                         {item.quantity_on_hand}
                                     </TableCell>
@@ -394,11 +376,13 @@ export default function List() {
                                     <TableCell>
                                         {item.maximum_stock ?? "-"}
                                     </TableCell>
-                                    <TableCell>{item.currency}</TableCell>
+                                    <TableCell>{item.currency.code}</TableCell>
                                     <TableCell>
                                         <Status status={item.status} />
                                     </TableCell>
-                                    <TableCell>{item.created_by}</TableCell>
+                                    <TableCell>
+                                        {getUserDisplayName(item.created_by)}
+                                    </TableCell>
                                     <TableCell>
                                         {formatDateLocal(
                                             item.created_at,

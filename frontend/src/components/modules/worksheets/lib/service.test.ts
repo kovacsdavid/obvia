@@ -22,14 +22,15 @@ import * as api from "./service";
 import {
     isCreateWorksheetResponse,
     isDeleteWorksheetResponse,
-    isPaginatedWorksheetResolvedListResponse,
+    isPaginatedWorksheetFullListResponse,
     isUpdateWorksheetResponse,
     isWorksheetError,
-    isWorksheetResolved,
-    isWorksheetResolvedResponse,
+    isWorksheetFull,
+    isWorksheetFullResponse,
     isWorksheetResponse,
 } from "./guards";
 import type { WorksheetUserInput } from "./interface";
+import { apiWorksheetFull } from "@/test/fixtures/api";
 
 const worksheet = {
     id: "worksheet",
@@ -43,16 +44,7 @@ const worksheet = {
     updated_at: "now",
     deleted_at: null,
 };
-const resolved = {
-    ...worksheet,
-    customer: "Customer",
-    project: null,
-    created_by: "User",
-    net_material_cost: "0",
-    gross_material_cost: "0",
-    net_work_cost: "10",
-    gross_work_cost: "12",
-};
+const full = apiWorksheetFull;
 const fields = {
     id: null,
     description: null,
@@ -75,9 +67,9 @@ const json = (data: unknown, status = 200) =>
     });
 
 describe("worksheet guards", () => {
-    it("checks resolved fields, error fields, and success envelopes", () => {
-        expect(isWorksheetResolved({ ...resolved, extra: true })).toBe(true);
-        expect(isWorksheetResolved({ ...resolved, project: 1 })).toBe(false);
+    it("checks full fields, error fields, and success envelopes", () => {
+        expect(isWorksheetFull({ ...full, extra: true })).toBe(true);
+        expect(isWorksheetFull({ ...full, customer: "Customer" })).toBe(false);
         expect(isWorksheetError(fields)).toBe(true);
         expect(isWorksheetError({ ...fields, status: undefined })).toBe(false);
         expect(
@@ -91,19 +83,17 @@ describe("worksheet guards", () => {
         ).toBe(true);
         expect(isDeleteWorksheetResponse({ data: {} })).toBe(false);
         expect(
-            isPaginatedWorksheetResolvedListResponse({
+            isPaginatedWorksheetFullListResponse({
                 meta,
-                data: [resolved],
+                data: [full],
             }),
         ).toBe(true);
-        expect(
-            isPaginatedWorksheetResolvedListResponse({ meta, data: [] }),
-        ).toBe(true);
-        expect(isPaginatedWorksheetResolvedListResponse({ data: [] })).toBe(
-            false,
+        expect(isPaginatedWorksheetFullListResponse({ meta, data: [] })).toBe(
+            true,
         );
+        expect(isPaginatedWorksheetFullListResponse({ data: [] })).toBe(false);
         expect(
-            isPaginatedWorksheetResolvedListResponse({
+            isPaginatedWorksheetFullListResponse({
                 meta,
                 data: [worksheet],
             }),
@@ -114,7 +104,7 @@ describe("worksheet guards", () => {
         ["create", isCreateWorksheetResponse, worksheet],
         ["update", isUpdateWorksheetResponse, worksheet],
         ["get", isWorksheetResponse, worksheet],
-        ["get resolved", isWorksheetResolvedResponse, resolved],
+        ["get full", isWorksheetFullResponse, full],
         ["delete", isDeleteWorksheetResponse, { message: "Deleted" }],
     ])("validates %s metadata", (_name, guard, data) => {
         expect(guard({ data })).toBe(true);
@@ -127,7 +117,7 @@ describe("worksheet guards", () => {
     it("requires valid pagination metadata", () => {
         for (const invalidMeta of [null, {}, { ...meta, page: "1" }]) {
             expect(
-                isPaginatedWorksheetResolvedListResponse({
+                isPaginatedWorksheetFullListResponse({
                     data: [],
                     meta: invalidMeta,
                 }),
@@ -148,7 +138,7 @@ describe("worksheet service", () => {
         ["create", () => api.create(input, null), worksheet],
         ["update", () => api.update(input, null), worksheet],
         ["get", () => api.get("worksheet", null), worksheet],
-        ["get resolved", () => api.get_resolved("worksheet", null), resolved],
+        ["get full", () => api.get_full("worksheet", null), full],
         [
             "delete",
             () => api.deleteItem("worksheet", null),
@@ -173,10 +163,10 @@ describe("worksheet service", () => {
     );
 
     it("accepts paginated list responses and rejects invalid metadata", async () => {
-        fetchMock.mockResolvedValueOnce(json({ data: [resolved], meta }));
+        fetchMock.mockResolvedValueOnce(json({ data: [full], meta }));
         expect(await api.list(null, null)).toMatchObject({
             kind: "success",
-            data: { data: [resolved], meta },
+            data: { data: [full], meta },
         });
         fetchMock.mockResolvedValueOnce(json({ data: [], meta: null }));
         expect(await api.list(null, null)).toEqual({

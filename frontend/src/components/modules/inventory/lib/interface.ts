@@ -22,25 +22,23 @@ import type {
     inventoryUserInputSchema,
     inventoryErrorSchema,
     inventorySchema,
-    inventoryResolvedSchema,
-    inventoryResolvedListSchema,
+    inventoryFullSchema,
+    inventoryFullListSchema,
     inventoryResponseSchema,
-    inventoryResolvedResponseSchema,
+    inventoryFullResponseSchema,
     createInventoryResponseSchema,
     updateInventoryResponseSchema,
     deleteInventoryResponseSchema,
-    paginatedInventoryResolvedListResponseSchema,
+    paginatedInventoryFullListResponseSchema,
 } from "./schemas";
 
 export type InventoryUserInput = z.infer<typeof inventoryUserInputSchema>;
 export type InventoryError = z.infer<typeof inventoryErrorSchema>;
 export type Inventory = z.infer<typeof inventorySchema>;
-export type InventoryResolved = z.infer<typeof inventoryResolvedSchema>;
-export type InventoryResolvedList = z.infer<typeof inventoryResolvedListSchema>;
+export type InventoryFull = z.infer<typeof inventoryFullSchema>;
+export type InventoryFullList = z.infer<typeof inventoryFullListSchema>;
 export type InventoryResponse = z.infer<typeof inventoryResponseSchema>;
-export type InventoryResolvedResponse = z.infer<
-    typeof inventoryResolvedResponseSchema
->;
+export type InventoryFullResponse = z.infer<typeof inventoryFullResponseSchema>;
 export type CreateInventoryResponse = z.infer<
     typeof createInventoryResponseSchema
 >;
@@ -50,6 +48,6 @@ export type UpdateInventoryResponse = z.infer<
 export type DeleteInventoryResponse = z.infer<
     typeof deleteInventoryResponseSchema
 >;
-export type PaginatedInventoryResolvedListResponse = z.infer<
-    typeof paginatedInventoryResolvedListResponseSchema
+export type PaginatedInventoryFullListResponse = z.infer<
+    typeof paginatedInventoryFullListResponseSchema
 >;

@@ -22,6 +22,7 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -57,18 +58,25 @@ export const warehouseSchema = z.looseObject({
     deleted_at: nullableString,
 });
 
-export const warehouseResolvedSchema = warehouseSchema.extend({
-    created_by: z.string(),
+export const warehouseFullSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    contact_name: nullableString.optional(),
+    contact_phone: nullableString.optional(),
+    status: z.string(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
 });
-export const warehouseResolvedListSchema = z.array(warehouseResolvedSchema);
+export const warehouseFullListSchema = z.array(warehouseFullSchema);
 export const warehouseResponseSchema = successResponseSchema(warehouseSchema);
 export const createWarehouseResponseSchema = warehouseResponseSchema;
 export const updateWarehouseResponseSchema = warehouseResponseSchema;
 export const deleteWarehouseResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 );
-export const warehouseResolvedResponseSchema = successResponseSchema(
-    warehouseResolvedSchema,
-);
-export const paginatedWarehouseResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(warehouseResolvedListSchema);
+export const warehouseFullResponseSchema =
+    successResponseSchema(warehouseFullSchema);
+export const paginatedWarehouseFullListResponseSchema =
+    paginatedSuccessResponseSchema(warehouseFullListSchema);

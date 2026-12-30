@@ -42,10 +42,7 @@ impl CurrenciesRepository for PgPool {
     }
 }
 
-pub async fn get<'e, E>(executor: E, code: &str) -> RepositoryResult<Currency>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get(executor: &mut sqlx::PgConnection, code: &str) -> RepositoryResult<Currency> {
     Ok(sqlx::query_as::<_, Currency>(
         r#"
             SELECT *
@@ -58,10 +55,10 @@ where
     .await?)
 }
 
-pub async fn get_vec<'e, E>(executor: E, codes: &[&str]) -> RepositoryResult<Vec<Currency>>
-where
-    E: sqlx::Executor<'e, Database = sqlx::Postgres> + Clone,
-{
+pub async fn get_vec(
+    executor: &mut sqlx::PgConnection,
+    codes: &[&str],
+) -> RepositoryResult<Vec<Currency>> {
     if codes.is_empty() {
         return Ok(vec![]);
     }

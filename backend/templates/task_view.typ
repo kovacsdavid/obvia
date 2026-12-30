@@ -33,6 +33,16 @@
   if value == none or value == "" { default } else { value }
 }
 
+#let user-display(user) = {
+  if user.last_name == none {
+    display-value(user.first_name)
+  } else if user.first_name == none {
+    display-value(user.last_name)
+  } else {
+    user.last_name + " " + user.first_name
+  }
+}
+
 #let task = json(bytes(sys.inputs.at("payload", default: "[]")))
 #let service = task.service
 
@@ -60,11 +70,11 @@
   ..row("Pénznem", field(task, "currency_code")),
   ..row("Munkaóra", field(task, "quantity")),
   ..row("Ár", field(task, "price")),
-  ..row("Adó", field(task, "tax")),
+  ..row("Adó", field(task.tax, "description")),
   ..row("Státusz", field(task, "status")),
   ..row("Prioritás", field(task, "priority")),
   ..row("Határidő", field(task, "due_date")),
-  ..row("Létrehozta", field(task, "created_by")),
+  ..row("Létrehozta", user-display(task.created_by)),
   ..row("Létrehozva", field(task, "created_at")),
   ..row("Frissítve", field(task, "updated_at")),
 )

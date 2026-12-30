@@ -27,7 +27,7 @@ import type {
     CustomerResponse,
     CustomerUserInput,
     DeleteCustomerResponse,
-    PaginatedCustomerResolvedListResponse,
+    PaginatedCustomerFullListResponse,
     UpdateCustomerResponse,
 } from "@/components/modules/customers/lib/interface.ts";
 import {
@@ -106,7 +106,7 @@ export const update = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedCustomerResolvedListResponse>,
+    ApiResult<PaginatedCustomerFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(

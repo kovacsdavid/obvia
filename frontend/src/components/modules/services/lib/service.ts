@@ -20,9 +20,9 @@
 import {
     type CreateServiceResponse,
     type DeleteServiceResponse,
-    type PaginatedServiceResolvedListResponse,
+    type PaginatedServiceFullListResponse,
     type ServiceError,
-    type ServiceResolvedResponse,
+    type ServiceFullResponse,
     type ServiceResponse,
     type ServiceUserInput,
     type UpdateServiceResponse,
@@ -34,9 +34,9 @@ import {
 import {
     isCreateServiceResponse,
     isDeleteServiceResponse,
-    isPaginatedServiceResolvedListResponse,
+    isPaginatedServiceFullListResponse,
     isServiceError,
-    isServiceResolvedResponse,
+    isServiceFullResponse,
     isServiceResponse,
     isUpdateServiceResponse,
 } from "@/components/modules/services/lib/guards.ts";
@@ -77,27 +77,27 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedServiceResolvedListResponse>> {
+): Promise<ApiResult<PaginatedServiceFullListResponse>> {
     const uri =
         query === null ? `/api/services/list` : `/api/services/list?q=${query}`;
     return apiRequest(uri, {
         method: "GET",
         token,
         signal,
-        guard: isPaginatedServiceResolvedListResponse,
+        guard: isPaginatedServiceFullListResponse,
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<ServiceResolvedResponse>> {
-    return apiRequest(`/api/services/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<ServiceFullResponse>> {
+    return apiRequest(`/api/services/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isServiceResolvedResponse,
+        guard: isServiceFullResponse,
     });
 }
 

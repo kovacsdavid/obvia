@@ -17,11 +17,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, useParams } from "react-router";
+import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/services/lib/slice.ts";
-import { type ServiceResolved } from "@/components/modules/services/lib/interface.ts";
+import {
+    deleteItem,
+    get_full,
+    print,
+} from "@/components/modules/services/lib/slice.ts";
+import { type ServiceFull } from "@/components/modules/services/lib/interface.ts";
 import {
     Table,
     TableBody,
@@ -35,17 +39,24 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal, formatNumber } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    formatNumber,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import { useNavigate } from "react-router";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "lucide-react";
+import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function View() {
-    const [data, setData] = React.useState<ServiceResolved | null>(null);
+    const [data, setData] = React.useState<ServiceFull | null>(null);
     const dispatch = useAppDispatch();
     const params = useParams();
     const navigate = useNavigate();
@@ -53,7 +64,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof params["id"] === "string") {
-            dispatch(get_resolved({ uuid: params["id"] }))
+            dispatch(get_full({ uuid: params["id"] }))
                 .unwrap()
                 .then((result) => {
                     handleApiResult(result, {
@@ -68,15 +79,75 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handleDelete = (id: string) => {
+        dispatch(deleteItem({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: () => {
+                        navigate(-1);
+                    },
+                });
+            })
+            .catch(() => undefined);
+    };
+
+    const handlePrint = async (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        try {
+            const result = await dispatch(print({ uuid: id })).unwrap();
+            if (result.kind !== "success" || result.data === null) {
+                handler.close();
+                return;
+            }
+
+            updateWindowWithPdfData(handler, result.data);
+        } catch {
+            handler.close();
+        }
+    };
+
     return (
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card className={"mx-auto"}>
                         <CardHeader>
                             <CardTitle>Szolgáltatás</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link
+                                        to={`/szolgaltatas/modositas/${data.id}`}
+                                    >
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -112,10 +183,13 @@ export default function View() {
                                         <TableCell>
                                             {data.default_tax ? (
                                                 <NavLink
-                                                    to={`/ado/reszletek/${data.default_tax_id}`}
+                                                    to={`/ado/reszletek/${data.default_tax.id}`}
                                                 >
-                                                    {data.default_tax}{" "}
-                                                    <Link
+                                                    {
+                                                        data.default_tax
+                                                            .description
+                                                    }{" "}
+                                                    <LinkIcon
                                                         size={15}
                                                         className="inline"
                                                     />
@@ -130,9 +204,9 @@ export default function View() {
                                             Alapértelmezett pénznem
                                         </TableCell>
                                         <TableCell>
-                                            {data.currency_code ? (
+                                            {data.currency ? (
                                                 <Badge variant="secondary">
-                                                    {data.currency_code}
+                                                    {data.currency.code}
                                                 </Badge>
                                             ) : (
                                                 "N/A"
@@ -143,7 +217,10 @@ export default function View() {
                                         <TableCell>Mértékegység</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
-                                                {data.unit_of_measure}
+                                                {
+                                                    data.unit_of_measure
+                                                        .unit_of_measure
+                                                }
                                             </Badge>
                                         </TableCell>
                                     </TableRow>
@@ -155,7 +232,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>
@@ -179,7 +260,7 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <div className="mt-8">
+                            <div className="mt-8 text-right">
                                 <Button
                                     className="mr-3"
                                     type="submit"

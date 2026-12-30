@@ -23,12 +23,12 @@ import type {
     customerErrorsSchema,
     customerFullResponseSchema,
     customerFullSchema,
-    customerResolvedListSchema,
+    customerFullListSchema,
     customerResponseSchema,
     customerSchema,
     customerUserInputSchema,
     deleteCustomerResponseSchema,
-    paginatedCustomerResolvedListResponseSchema,
+    paginatedCustomerFullListResponseSchema,
     updateCustomerResponseSchema,
 } from "./schemas";
 
@@ -36,7 +36,7 @@ export type CustomerUserInput = z.infer<typeof customerUserInputSchema>;
 export type Customer = z.infer<typeof customerSchema>;
 export type CustomerErrors = z.infer<typeof customerErrorsSchema>;
 export type CustomerFull = z.infer<typeof customerFullSchema>;
-export type CustomerResolvedList = z.infer<typeof customerResolvedListSchema>;
+export type CustomerFullList = z.infer<typeof customerFullListSchema>;
 export type CreateCustomerResponse = z.infer<
     typeof createCustomerResponseSchema
 >;
@@ -48,6 +48,6 @@ export type DeleteCustomerResponse = z.infer<
 >;
 export type CustomerResponse = z.infer<typeof customerResponseSchema>;
 export type CustomerFullResponse = z.infer<typeof customerFullResponseSchema>;
-export type PaginatedCustomerResolvedListResponse = z.infer<
-    typeof paginatedCustomerResolvedListResponseSchema
+export type PaginatedCustomerFullListResponse = z.infer<
+    typeof paginatedCustomerFullListResponseSchema
 >;

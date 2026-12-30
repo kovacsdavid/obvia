@@ -96,7 +96,10 @@ describe("receipt date and time form", () => {
                               }
                             : action.kind === "list"
                               ? []
-                              : null,
+                              : action.kind === "create" ||
+                                  action.kind === "update"
+                                ? { id: "handover-id" }
+                                : null,
                 },
             }),
         }));

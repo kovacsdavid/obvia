@@ -231,7 +231,7 @@ export default function Edit({
                                 data.included_accessories ?? [],
                             authorized_work: data.authorized_work ?? "",
                             repair_limit: data.repair_limit ?? "",
-                            currency_code: data.currency_code?.code ?? "",
+                            currency_code: data.currency?.code ?? "",
                             terms_version: data.terms_version ?? "",
                             received_at: "",
                         });
@@ -312,10 +312,10 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    if (typeof onSuccess === "function" && data) {
+                    if (typeof onSuccess === "function") {
                         onSuccess(data);
                     } else {
-                        navigate("/atadas-atvetel/lista");
+                        navigate(`/atadas-atvetel/reszletek/${data.id}`);
                     }
                 },
                 onFieldErrors: setErrors,
@@ -394,7 +394,7 @@ export default function Edit({
                     />
                 </DialogContent>
             </Dialog>
-            <ConditionalCard showCard={showCard} className="max-w-3xl mx-auto">
+            <ConditionalCard showCard={showCard} className="mx-auto">
                 <form
                     onSubmit={handleSubmit}
                     className="space-y-4"

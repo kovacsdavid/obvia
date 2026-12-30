@@ -24,10 +24,10 @@ import type {
     CreateInventoryMovementResponse,
     DeleteInventoryMovementResponse,
     InventoryMovementError,
-    InventoryMovementResolvedResponse,
+    InventoryMovementFullResponse,
     InventoryMovementResponse,
     InventoryMovementUserInput,
-    PaginatedInventoryMovementResolvedListResponse,
+    PaginatedInventoryMovementFullListResponse,
 } from "@/components/modules/inventory_movements/lib/interface.ts";
 import {
     isLogoutInProgress,
@@ -45,12 +45,12 @@ const initialState: InventoryMovementsState = {
     status: "idle",
 };
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<InventoryMovementResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<InventoryMovementFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "inventory_movements/get_resolved",
+    "inventory_movements/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -58,7 +58,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await inventoryMovementsApi.get_resolved(
+        const result = await inventoryMovementsApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,
@@ -161,13 +161,18 @@ export const select_list = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedInventoryMovementResolvedListResponse>,
-    { inventoryId: string; query: string | null; silent?: boolean },
+    ApiResult<PaginatedInventoryMovementFullListResponse>,
+    {
+        referenceType: "inventory" | "worksheets";
+        referenceId: string;
+        query: string | null;
+        silent?: boolean;
+    },
     { state: RootState }
 >(
     "inventory_movements/list",
     async (
-        { inventoryId, query, silent = false },
+        { referenceType, referenceId, query, silent = false },
         { getState, dispatch, signal },
     ) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
@@ -177,7 +182,7 @@ export const list = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const result = await inventoryMovementsApi.list(
-            { inventoryId, query },
+            { referenceType, referenceId, query },
             getState().auth.login.token,
             signal,
         );

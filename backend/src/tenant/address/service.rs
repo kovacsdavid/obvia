@@ -56,24 +56,27 @@ impl From<BaseServiceError> for AddressServiceError {
 impl From<AddressServiceError> for AppError {
     fn from(value: AddressServiceError) -> Self {
         match value {
-            AddressServiceError::Unauthorized => Self::new(
+            AddressServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            AddressServiceError::InvalidSelectList => Self::new(
+            )
+                .into(),
+            AddressServiceError::InvalidSelectList => (
                 Level::DEBUG,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -105,7 +108,7 @@ pub trait AddressService {
     ) -> impl Future<Output = AddressServiceResult<Vec<SelectOption>>> + Send;
 }
 
-impl<'a, T> AddressService for BaseService<'a, T>
+impl<T> AddressService for BaseService<T>
 where
     T: AppStateInterface,
 {
@@ -118,12 +121,12 @@ where
         let active_tenant = self.active_tenant()?;
         match AddressSelectLists::from_str(list)? {
             AddressSelectLists::Countries => Ok(self
-                .module()
+                .app_state()
                 .address_repo(active_tenant)?
                 .get_all_countries_select_list_items()
                 .await?),
             AddressSelectLists::Settlements => Ok(self
-                .module()
+                .app_state()
                 .address_repo(active_tenant)?
                 .get_latest_settlement_by_postal_code(
                     select_param.ok_or(AddressServiceError::InvalidSelectList)?,

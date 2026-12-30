@@ -51,18 +51,12 @@ const InventoryView = lazy(() => import("@/components/modules/inventory/View"));
 const InventoryMovementsEdit = lazy(
     () => import("@/components/modules/inventory_movements/Edit"),
 );
-const InventoryMovementsList = lazy(
-    () => import("@/components/modules/inventory_movements/List"),
-);
 const InventoryMovementsView = lazy(
     () => import("@/components/modules/inventory_movements/View"),
 );
 
 const InventoryReservationsEdit = lazy(
     () => import("@/components/modules/inventory_reservations/Edit"),
-);
-const InventoryReservationsList = lazy(
-    () => import("@/components/modules/inventory_reservations/List"),
 );
 const InventoryReservationsView = lazy(
     () => import("@/components/modules/inventory_reservations/View"),
@@ -73,7 +67,6 @@ const ProductsList = lazy(() => import("@/components/modules/products/List"));
 const ProductsView = lazy(() => import("@/components/modules/products/View"));
 
 const TasksEdit = lazy(() => import("@/components/modules/tasks/Edit"));
-const TasksList = lazy(() => import("@/components/modules/tasks/List"));
 const TasksView = lazy(() => import("@/components/modules/tasks/View"));
 
 const WarehousesEdit = lazy(
@@ -128,16 +121,38 @@ interface RouteConfig {
 
 function crudRoutes(
     basePath: string,
-    Edit: RouteComponent,
-    List: RouteComponent,
-    View: RouteComponent,
+    Edit: RouteComponent | null,
+    List: RouteComponent | null,
+    View: RouteComponent | null,
 ): RouteConfig[] {
-    return [
-        { path: `/${basePath}/letrehozas`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/modositas/:id`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/lista`, element: List, isPrivate: true },
-        { path: `/${basePath}/reszletek/:id`, element: View, isPrivate: true },
-    ];
+    const routes = [];
+    if (Edit !== null) {
+        routes.push({
+            path: `/${basePath}/letrehozas`,
+            element: Edit,
+            isPrivate: true,
+        });
+        routes.push({
+            path: `/${basePath}/modositas/:id`,
+            element: Edit,
+            isPrivate: true,
+        });
+    }
+    if (List !== null) {
+        routes.push({
+            path: `/${basePath}/lista`,
+            element: List,
+            isPrivate: true,
+        });
+    }
+    if (View !== null) {
+        routes.push({
+            path: `/${basePath}/reszletek/:id`,
+            element: View,
+            isPrivate: true,
+        });
+    }
+    return routes;
 }
 
 const ROUTE_CONFIGS: RouteConfig[] = [
@@ -171,7 +186,7 @@ const ROUTE_CONFIGS: RouteConfig[] = [
     ...crudRoutes("vevo", CustomerEdit, CustomerList, CustomerView),
     ...crudRoutes("raktarkeszlet", InventoryEdit, InventoryList, InventoryView),
     ...crudRoutes("termek", ProductsEdit, ProductsList, ProductsView),
-    ...crudRoutes("feladat", TasksEdit, TasksList, TasksView),
+    ...crudRoutes("feladat", TasksEdit, null, TasksView),
     ...crudRoutes("raktar", WarehousesEdit, WarehousesList, WarehousesView),
     ...crudRoutes("munkalap", WorksheetsEdit, WorksheetsList, WorksheetsView),
     ...crudRoutes("ado", TaxesEdit, TaxesList, TaxesView),
@@ -189,18 +204,13 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-mozgas/letrehozas/:inventoryId",
-        element: InventoryMovementsEdit,
+        path: "/raktarkeszlet/:referenceId/raktarkeszlet-mozgas/letrehozas",
+        element: () => <InventoryMovementsEdit referenceType={"inventory"} />,
         isPrivate: true,
     },
     {
         path: "/raktarkeszlet-mozgas/modositas/:id",
         element: InventoryMovementsEdit,
-        isPrivate: true,
-    },
-    {
-        path: "/raktarkeszlet-mozgas/lista/:inventoryId",
-        element: InventoryMovementsList,
         isPrivate: true,
     },
     {
@@ -215,8 +225,8 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/letrehozas/:inventoryId",
-        element: InventoryReservationsEdit,
+        path: "/raktarkeszlet/:inventoryId/raktarkeszlet-foglalas/letrehozas",
+        element: () => <InventoryReservationsEdit />,
         isPrivate: true,
     },
     {
@@ -225,18 +235,12 @@ const ROUTE_CONFIGS: RouteConfig[] = [
         isPrivate: true,
     },
     {
-        path: "/raktarkeszlet-foglalas/lista/:inventoryId",
-        element: InventoryReservationsList,
-        isPrivate: true,
-    },
-    {
         path: "/raktarkeszlet-foglalas/reszletek/:id",
         element: InventoryReservationsView,
         isPrivate: true,
     },
-
     {
-        path: "/munkalap/:referenceId/feladat/letrehozas",
+        path: "/munkalap/:worksheetId/feladat/letrehozas",
         element: () => <TasksEdit />,
         isPrivate: true,
     },

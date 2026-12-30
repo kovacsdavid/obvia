@@ -23,10 +23,13 @@ use axum::{
 };
 use std::net::{IpAddr, SocketAddr};
 
+use crate::manager::auth::dto::claims::Claims;
+
 #[derive(Debug)]
 pub struct ClientContext {
     pub ip: IpAddr,
     pub user_agent: Option<String>,
+    pub claims: Option<Claims>,
 }
 
 impl<S> FromRequestParts<S> for ClientContext
@@ -36,6 +39,8 @@ where
     type Rejection = std::convert::Infallible;
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let claims = parts.extensions.get::<Claims>().cloned();
+
         let user_agent = parts
             .headers
             .get(axum::http::header::USER_AGENT)
@@ -48,7 +53,11 @@ where
             .and_then(|v| v.to_str().ok())
             .and_then(|s| s.parse::<IpAddr>().ok())
         {
-            return Ok(ClientContext { ip, user_agent });
+            return Ok(ClientContext {
+                ip,
+                user_agent,
+                claims,
+            });
         }
 
         if let Some(ip) = parts
@@ -58,19 +67,25 @@ where
             .and_then(|s| s.split(',').next())
             .and_then(|s| s.trim().parse::<IpAddr>().ok())
         {
-            return Ok(ClientContext { ip, user_agent });
+            return Ok(ClientContext {
+                ip,
+                user_agent,
+                claims,
+            });
         }
 
         if let Some(ConnectInfo(addr)) = parts.extensions.get::<ConnectInfo<SocketAddr>>() {
             return Ok(ClientContext {
                 ip: addr.ip(),
                 user_agent,
+                claims,
             });
         }
 
         Ok(ClientContext {
             ip: IpAddr::V4(std::net::Ipv4Addr::new(127, 0, 0, 1)),
             user_agent,
+            claims,
         })
     }
 }

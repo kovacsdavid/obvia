@@ -22,13 +22,13 @@ import type {
     inventoryReservationUserInputSchema,
     inventoryReservationErrorSchema,
     inventoryReservationSchema,
-    inventoryReservationResolvedSchema,
-    inventoryReservationResolvedListSchema,
+    inventoryReservationFullSchema,
+    inventoryReservationFullListSchema,
     inventoryReservationResponseSchema,
-    inventoryReservationResolvedResponseSchema,
+    inventoryReservationFullResponseSchema,
     createInventoryReservationResponseSchema,
     deleteInventoryReservationResponseSchema,
-    paginatedInventoryReservationResolvedListResponseSchema,
+    paginatedInventoryReservationFullListResponseSchema,
 } from "./schemas";
 
 export type InventoryReservationUserInput = z.infer<
@@ -38,17 +38,17 @@ export type InventoryReservationError = z.infer<
     typeof inventoryReservationErrorSchema
 >;
 export type InventoryReservation = z.infer<typeof inventoryReservationSchema>;
-export type InventoryReservationResolved = z.infer<
-    typeof inventoryReservationResolvedSchema
+export type InventoryReservationFull = z.infer<
+    typeof inventoryReservationFullSchema
 >;
-export type InventoryReservationResolvedList = z.infer<
-    typeof inventoryReservationResolvedListSchema
+export type InventoryReservationFullList = z.infer<
+    typeof inventoryReservationFullListSchema
 >;
 export type InventoryReservationResponse = z.infer<
     typeof inventoryReservationResponseSchema
 >;
-export type InventoryReservationResolvedResponse = z.infer<
-    typeof inventoryReservationResolvedResponseSchema
+export type InventoryReservationFullResponse = z.infer<
+    typeof inventoryReservationFullResponseSchema
 >;
 export type CreateInventoryReservationResponse = z.infer<
     typeof createInventoryReservationResponseSchema
@@ -56,6 +56,6 @@ export type CreateInventoryReservationResponse = z.infer<
 export type DeleteInventoryReservationResponse = z.infer<
     typeof deleteInventoryReservationResponseSchema
 >;
-export type PaginatedInventoryReservationResolvedListResponse = z.infer<
-    typeof paginatedInventoryReservationResolvedListResponseSchema
+export type PaginatedInventoryReservationFullListResponse = z.infer<
+    typeof paginatedInventoryReservationFullListResponseSchema
 >;

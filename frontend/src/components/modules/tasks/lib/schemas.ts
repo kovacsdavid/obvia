@@ -22,6 +22,11 @@ import {
     paginatedSuccessResponseSchema,
     successResponseSchema,
 } from "@/lib/api/schemas";
+import { currencySchema } from "@/components/modules/currencies/lib/schemas";
+import { serviceFullSchema } from "@/components/modules/services/lib/schemas";
+import { taxFullSchema } from "@/components/modules/taxes/lib/schemas";
+import { userSchema } from "@/components/modules/users/lib/schemas";
+import { worksheetFullSchema } from "@/components/modules/worksheets/lib/schemas";
 
 const nullableString = z.string().nullable();
 
@@ -62,11 +67,22 @@ export const taskSchema = z.looseObject({
     description: nullableString,
 });
 
-export const taskResolvedSchema = taskSchema.extend({
-    worksheet: z.string(),
-    service: z.string(),
-    tax: z.string(),
-    created_by: z.string(),
+export const taskFullSchema = z.looseObject({
+    id: z.string(),
+    worksheet: worksheetFullSchema,
+    service: serviceFullSchema,
+    currency: currencySchema,
+    tax: taxFullSchema,
+    created_by: userSchema,
+    status: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    description: nullableString.optional(),
+    due_date: nullableString.optional(),
+    price: nullableString.optional(),
+    priority: nullableString.optional(),
+    quantity: nullableString.optional(),
+    deleted_at: nullableString.optional(),
 });
 
 export const taskErrorsSchema = z.looseObject({
@@ -83,19 +99,19 @@ export const taskErrorsSchema = z.looseObject({
     description: nullableString,
 });
 
-export const taskResolvedListSchema = z.array(taskResolvedSchema);
+export const taskFullListSchema = z.array(taskFullSchema);
 export const taskResponseSchema = successResponseSchema(taskSchema).refine(
     (value) => !("error" in value),
 );
-export const taskResolvedResponseSchema = successResponseSchema(
-    taskResolvedSchema,
+export const taskFullResponseSchema = successResponseSchema(
+    taskFullSchema,
 ).refine((value) => !("error" in value));
 export const createTaskResponseSchema = taskResponseSchema;
 export const updateTaskResponseSchema = taskResponseSchema;
 export const deleteTaskResponseSchema = successResponseSchema(
     z.looseObject({ message: z.string() }),
 ).refine((value) => !("error" in value));
-export const paginatedTaskResolvedListResponseSchema =
-    paginatedSuccessResponseSchema(taskResolvedListSchema).refine(
+export const paginatedTaskFullListResponseSchema =
+    paginatedSuccessResponseSchema(taskFullListSchema).refine(
         (value) => !("error" in value),
     );

@@ -28,6 +28,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import List from "./List";
+import { apiTaxFull } from "@/test/fixtures/api";
 
 const mocks = vi.hoisted(() => ({
     dispatch: vi.fn(),
@@ -51,19 +52,7 @@ vi.mock("@/lib/utils.ts", async (original) => ({
     updateWindowWithPdfData: mocks.updatePdf,
 }));
 
-const tax = {
-    id: "tax-1",
-    rate: "27",
-    description: "Standard VAT",
-    country: "Hungary",
-    tax_category: "AK",
-    is_rate_applicable: true,
-    legal_text: null,
-    status: "active",
-    created_by: "Anna",
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
-};
+const tax = { ...apiTaxFull, description: "Standard VAT", rate: "27" };
 async function showList() {
     render(
         <MemoryRouter>

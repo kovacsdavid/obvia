@@ -107,7 +107,9 @@ describe("customer editor mode", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/vevo/reszletek/customer-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",
@@ -120,7 +122,9 @@ describe("customer editor mode", () => {
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/vevo/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/vevo/reszletek/customer-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",

@@ -19,10 +19,11 @@
 
 import { describe, expect, it } from "vitest";
 import {
-    paginatedWarehouseResolvedListResponseSchema,
+    paginatedWarehouseFullListResponseSchema,
     warehouseResponseSchema,
     warehouseUserInputSchema,
 } from "./schemas";
+import { apiWarehouseFull } from "@/test/fixtures/api";
 
 const warehouse = {
     id: "warehouse-1",
@@ -59,20 +60,20 @@ describe("warehouse schemas", () => {
         ).toBe(false);
     });
 
-    it("requires pagination metadata and resolved fields", () => {
-        const data = [{ ...warehouse, created_by: "User", extra: true }];
+    it("requires pagination metadata and full fields", () => {
+        const data = [{ ...apiWarehouseFull, extra: true }];
         expect(
-            paginatedWarehouseResolvedListResponseSchema.safeParse({
+            paginatedWarehouseFullListResponseSchema.safeParse({
                 meta: { page: 1, limit: 10, total: 1 },
                 data,
             }).success,
         ).toBe(true);
         expect(
-            paginatedWarehouseResolvedListResponseSchema.safeParse({ data })
+            paginatedWarehouseFullListResponseSchema.safeParse({ data })
                 .success,
         ).toBe(false);
         expect(
-            paginatedWarehouseResolvedListResponseSchema.safeParse({
+            paginatedWarehouseFullListResponseSchema.safeParse({
                 meta: { page: 1, limit: 10, total: 1 },
                 data: [warehouse],
             }).success,

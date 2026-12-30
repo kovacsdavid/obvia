@@ -23,9 +23,9 @@ import type { RootState } from "@/store";
 import type {
     CreateTaskResponse,
     DeleteTaskResponse,
-    PaginatedTaskResolvedListResponse,
+    PaginatedTaskFullListResponse,
     TaskErrors,
-    TaskResolvedResponse,
+    TaskFullResponse,
     TaskResponse,
     TaskUserInput,
     UpdateTaskResponse,
@@ -67,12 +67,15 @@ export const create = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedTaskResolvedListResponse>,
-    { query: string | null; silent?: boolean },
+    ApiResult<PaginatedTaskFullListResponse>,
+    { worksheetId: string | undefined; query: string | null; silent?: boolean },
     { state: RootState }
 >(
     "tasks/list",
-    async ({ query, silent = false }, { getState, dispatch, signal }) => {
+    async (
+        { worksheetId, query, silent = false },
+        { getState, dispatch, signal },
+    ) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
             return { kind: "aborted" };
@@ -80,7 +83,7 @@ export const list = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await tasksApi.list(query, token, signal);
+        const result = await tasksApi.list(worksheetId, query, token, signal);
         if (!silent) notifyApiError(result);
         return result;
     },
@@ -106,12 +109,12 @@ export const select_list = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<TaskResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<TaskFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "tasks/get_resolved",
+    "tasks/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -120,7 +123,7 @@ export const get_resolved = createAsyncThunk<
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
         const token = getState().auth.login.token;
-        const result = await tasksApi.get_resolved(uuid, token, signal);
+        const result = await tasksApi.get_full(uuid, token, signal);
         if (!silent) notifyApiError(result);
         return result;
     },

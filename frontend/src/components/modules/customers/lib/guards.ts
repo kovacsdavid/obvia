@@ -23,11 +23,11 @@ import {
     customerErrorsSchema,
     customerFullResponseSchema,
     customerFullSchema,
-    customerResolvedListSchema,
+    customerFullListSchema,
     customerResponseSchema,
     customerSchema,
     deleteCustomerResponseSchema,
-    paginatedCustomerResolvedListResponseSchema,
+    paginatedCustomerFullListResponseSchema,
     updateCustomerResponseSchema,
 } from "./schemas";
 
@@ -42,9 +42,9 @@ export const isDeleteCustomerResponse = schemaGuard(
 );
 export const isCustomerFull = schemaGuard(customerFullSchema);
 export const isCustomerFullResponse = schemaGuard(customerFullResponseSchema);
-export const isCustomerResolvedList = schemaGuard(customerResolvedListSchema);
-export const isPaginatedCustomerResolvedListResponse = schemaGuard(
-    paginatedCustomerResolvedListResponseSchema,
+export const isCustomerFullList = schemaGuard(customerFullListSchema);
+export const isPaginatedCustomerFullListResponse = schemaGuard(
+    paginatedCustomerFullListResponseSchema,
 );
 export const isCustomer = schemaGuard(customerSchema);
 export const isCustomerResponse = schemaGuard(customerResponseSchema);

@@ -86,7 +86,7 @@ impl Display for TaxUserInputError {
 
 impl From<TaxUserInputError> for AppError {
     fn from(value: TaxUserInputError) -> Self {
-        Self::new(
+        (
             Level::DEBUG,
             StatusCode::UNPROCESSABLE_ENTITY,
             AppErrorVisibility::UserFacing,
@@ -95,6 +95,7 @@ impl From<TaxUserInputError> for AppError {
                 "fields": value
             }),
         )
+            .into()
     }
 }
 

@@ -18,8 +18,14 @@
  */
 
 import { z } from "zod";
+import { userSchema } from "@/components/modules/users/lib/schemas";
 
 const nullableString = z.string().nullable();
+
+export const countrySchema = z.looseObject({
+    code: z.string(),
+    name: z.string(),
+});
 
 export const addressSchema = z.looseObject({
     id: z.string(),
@@ -36,6 +42,27 @@ export const addressSchema = z.looseObject({
     stairway: nullableString,
     floor: nullableString,
     door: nullableString,
+});
+
+export const addressFullSchema = z.looseObject({
+    id: z.string(),
+    type: z.string(),
+    country: countrySchema,
+    postal_code: z.string(),
+    settlement: z.string(),
+    mailbox: nullableString.optional(),
+    topographic_number: nullableString.optional(),
+    name_of_public_space: nullableString.optional(),
+    type_of_public_space: nullableString.optional(),
+    house_number: nullableString.optional(),
+    building: nullableString.optional(),
+    stairway: nullableString.optional(),
+    floor: nullableString.optional(),
+    door: nullableString.optional(),
+    created_by: userSchema,
+    created_at: z.string(),
+    updated_at: z.string(),
+    deleted_at: nullableString.optional(),
 });
 
 export const addressErrorsSchema = z.looseObject({

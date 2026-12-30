@@ -54,6 +54,7 @@ vi.mock("@/lib/utils.ts", async (importOriginal) => ({
     updateWindowWithPdfData: mocks.updateWindowWithPdfData,
 }));
 
+import { apiUnitOfMeasure, apiUser } from "@/test/fixtures/api";
 const service = {
     id: "service-1",
     name: "Javítás",
@@ -61,12 +62,12 @@ const service = {
     default_price: "1200",
     default_tax_id: null,
     default_tax: null,
-    currency_code: "HUF",
+    currency: { code: "HUF", number: "348", name: "Hungarian forint" },
     status: "active",
-    created_by: "Anna",
+    created_by: apiUser,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
-    unit_of_measure: "óra",
+    unit_of_measure: { ...apiUnitOfMeasure, unit_of_measure: "óra" },
 };
 
 function listResult(page: number, data = [service]) {

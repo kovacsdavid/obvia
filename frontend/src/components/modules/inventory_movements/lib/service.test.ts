@@ -67,7 +67,11 @@ describe("inventory movement API", () => {
             "list",
             () =>
                 api.list(
-                    { inventoryId: "inventory-1", query: null },
+                    {
+                        referenceType: "inventory",
+                        referenceId: "inventory-1",
+                        query: null,
+                    },
                     "token",
                     controller.signal,
                 ),
@@ -79,7 +83,8 @@ describe("inventory movement API", () => {
             () =>
                 api.list(
                     {
-                        inventoryId: "inventory-1",
+                        referenceType: "inventory",
+                        referenceId: "inventory-1",
                         query: "page=2&sort=quantity",
                     },
                     "token",
@@ -95,9 +100,9 @@ describe("inventory movement API", () => {
             "GET",
         ],
         [
-            "get resolved",
-            () => api.get_resolved("movement-1", "token", controller.signal),
-            "/api/inventory_movements/get_resolved?uuid=movement-1",
+            "get full",
+            () => api.get_full("movement-1", "token", controller.signal),
+            "/api/inventory_movements/get_full?uuid=movement-1",
             "GET",
         ],
         [

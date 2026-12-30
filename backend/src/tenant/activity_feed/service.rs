@@ -25,7 +25,7 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::types::Empty;
 use crate::common::value_object::ValueObjectRequired;
-use crate::tenant::activity_feed::model::ActivityFeedResolved;
+use crate::tenant::activity_feed::model::ActivityFeedFull;
 use crate::tenant::activity_feed::types::ResourceType;
 use axum::http::StatusCode;
 use serde_json::json;
@@ -53,26 +53,29 @@ impl From<BaseServiceError> for ActivityFeedServiceError {
 impl From<ActivityFeedServiceError> for AppError {
     fn from(value: ActivityFeedServiceError) -> Self {
         match value {
-            ActivityFeedServiceError::Unauthorized => Self::new(
+            ActivityFeedServiceError::Unauthorized => (
                 Level::DEBUG,
                 StatusCode::UNAUTHORIZED,
                 AppErrorVisibility::UserFacing,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
             ActivityFeedServiceError::Repository(RepositoryError::Database(
                 sqlx::Error::RowNotFound,
-            )) => Self::new(
+            )) => (
                 Level::DEBUG,
                 StatusCode::NOT_FOUND,
                 AppErrorVisibility::UserFacing,
                 json!({"message": "Nem található"}),
-            ),
-            _ => Self::new(
+            )
+                .into(),
+            _ => (
                 Level::ERROR,
                 StatusCode::INTERNAL_SERVER_ERROR,
                 AppErrorVisibility::Internal,
                 json!({"message": value.to_string()}),
-            ),
+            )
+                .into(),
         }
     }
 }
@@ -85,10 +88,10 @@ pub trait ActivityFeedService {
         get_query: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> impl Future<Output = ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedResolved>)>> + Send;
+    ) -> impl Future<Output = ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)>> + Send;
 }
 
-impl<'a, T> ActivityFeedService for BaseService<'a, T>
+impl<T> ActivityFeedService for BaseService<T>
 where
     T: AppStateInterface,
 {
@@ -97,9 +100,9 @@ where
         get_query: &ResourceQuery<Empty, Empty>,
         resource_id: Uuid,
         resource_type: &ValueObjectRequired<ResourceType>,
-    ) -> ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedResolved>)> {
+    ) -> ActivityFeedServiceResult<(PaginatorMeta, Vec<ActivityFeedFull>)> {
         Ok(self
-            .module()
+            .app_state()
             .activity_feed_repo(
                 self.claims()?
                     .active_tenant()

@@ -21,30 +21,30 @@ import { schemaGuard } from "@/lib/api/schemas";
 import {
     inventoryReservationErrorSchema,
     inventoryReservationSchema,
-    inventoryReservationResolvedSchema,
-    inventoryReservationResolvedListSchema,
+    inventoryReservationFullSchema,
+    inventoryReservationFullListSchema,
     inventoryReservationResponseSchema,
-    inventoryReservationResolvedResponseSchema,
+    inventoryReservationFullResponseSchema,
     createInventoryReservationResponseSchema,
     deleteInventoryReservationResponseSchema,
-    paginatedInventoryReservationResolvedListResponseSchema,
+    paginatedInventoryReservationFullListResponseSchema,
 } from "./schemas";
 
 export const isInventoryReservationError = schemaGuard(
     inventoryReservationErrorSchema,
 );
 export const isInventoryReservation = schemaGuard(inventoryReservationSchema);
-export const isInventoryReservationResolved = schemaGuard(
-    inventoryReservationResolvedSchema,
+export const isInventoryReservationFull = schemaGuard(
+    inventoryReservationFullSchema,
 );
-export const isInventoryReservationResolvedList = schemaGuard(
-    inventoryReservationResolvedListSchema,
+export const isInventoryReservationFullList = schemaGuard(
+    inventoryReservationFullListSchema,
 );
 export const isInventoryReservationResponse = schemaGuard(
     inventoryReservationResponseSchema,
 );
-export const isInventoryReservationResolvedResponse = schemaGuard(
-    inventoryReservationResolvedResponseSchema,
+export const isInventoryReservationFullResponse = schemaGuard(
+    inventoryReservationFullResponseSchema,
 );
 export const isCreateInventoryReservationResponse = schemaGuard(
     createInventoryReservationResponseSchema,
@@ -52,6 +52,6 @@ export const isCreateInventoryReservationResponse = schemaGuard(
 export const isDeleteInventoryReservationResponse = schemaGuard(
     deleteInventoryReservationResponseSchema,
 );
-export const isPaginatedInventoryReservationResolvedListResponse = schemaGuard(
-    paginatedInventoryReservationResolvedListResponseSchema,
+export const isPaginatedInventoryReservationFullListResponse = schemaGuard(
+    paginatedInventoryReservationFullListResponseSchema,
 );

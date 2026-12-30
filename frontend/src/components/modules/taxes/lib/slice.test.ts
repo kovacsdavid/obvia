@@ -30,7 +30,7 @@ vi.mock("./service", () => ({
     update: vi.fn(),
     list: vi.fn(),
     get: vi.fn(),
-    get_resolved: vi.fn(),
+    get_full: vi.fn(),
     deleteItem: vi.fn(),
     select_list: vi.fn(),
     print: vi.fn(),
@@ -109,11 +109,11 @@ const cases = [
             dispatch(taxes.get({ uuid: "tax-1", silent })),
     },
     {
-        name: "get_resolved",
-        api: api.get_resolved,
+        name: "get_full",
+        api: api.get_full,
         argument: "tax-1",
         run: (dispatch: Dispatch, silent?: boolean) =>
-            dispatch(taxes.get_resolved({ uuid: "tax-1", silent })),
+            dispatch(taxes.get_full({ uuid: "tax-1", silent })),
     },
     {
         name: "delete",
@@ -141,8 +141,12 @@ const cases = [
 describe("tax thunks", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        for (const testCase of cases)
-            vi.mocked(testCase.api).mockResolvedValue(result);
+        for (const testCase of cases) {
+            const apiMock = testCase.api as unknown as {
+                mockResolvedValue(value: unknown): unknown;
+            };
+            apiMock.mockResolvedValue(result);
+        }
     });
     it.each(cases)(
         "refreshes and forwards the token and signal for $name",

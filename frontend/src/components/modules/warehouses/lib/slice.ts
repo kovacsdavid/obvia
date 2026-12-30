@@ -24,9 +24,9 @@ import type {
     CreateWarehouseResponse,
     UpdateWarehouseResponse,
     DeleteWarehouseResponse,
-    PaginatedWarehouseResolvedListResponse,
+    PaginatedWarehouseFullListResponse,
     WarehouseResponse,
-    WarehouseResolvedResponse,
+    WarehouseFullResponse,
     WarehouseUserInput,
     WarehouseError,
 } from "@/components/modules/warehouses/lib/interface.ts";
@@ -69,7 +69,7 @@ export const create = createAsyncThunk<
 );
 
 export const list = createAsyncThunk<
-    ApiResult<PaginatedWarehouseResolvedListResponse>,
+    ApiResult<PaginatedWarehouseFullListResponse>,
     { query: string | null; silent?: boolean },
     { state: RootState }
 >(
@@ -91,12 +91,12 @@ export const list = createAsyncThunk<
     },
 );
 
-export const get_resolved = createAsyncThunk<
-    ApiResult<WarehouseResolvedResponse>,
+export const get_full = createAsyncThunk<
+    ApiResult<WarehouseFullResponse>,
     { uuid: string; silent?: boolean },
     { state: RootState }
 >(
-    "warehouses/get_resolved",
+    "warehouses/get_full",
     async ({ uuid, silent = false }, { getState, dispatch, signal }) => {
         const refresh = await dispatch(refreshAccessToken({ silent }));
         if (!refreshAccessToken.fulfilled.match(refresh))
@@ -104,7 +104,7 @@ export const get_resolved = createAsyncThunk<
         if (refresh.payload.kind !== "success") return refresh.payload;
         if (!getState().auth.login.token || isLogoutInProgress())
             return { kind: "aborted" };
-        const result = await warehousesApi.get_resolved(
+        const result = await warehousesApi.get_full(
             uuid,
             getState().auth.login.token,
             signal,

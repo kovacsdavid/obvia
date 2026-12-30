@@ -17,10 +17,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_resolved } from "@/components/modules/products/lib/slice.ts";
+import {
+    deleteItem,
+    get_full,
+    print,
+} from "@/components/modules/products/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -34,17 +38,24 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal } from "@/lib/utils.ts";
-import type { ProductResolved } from "@/components/modules/products/lib/interface.ts";
+import {
+    formatDateLocal,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
+import type { ProductFull } from "@/components/modules/products/lib/interface.ts";
 import { useNavigate } from "react-router";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use_auth";
+import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Pencil, Printer, Trash } from "lucide-react";
 
 export default function View() {
-    const [data, setData] = React.useState<ProductResolved | null>(null);
+    const [data, setData] = React.useState<ProductFull | null>(null);
     const dispatch = useAppDispatch();
     const { id } = useParams();
     const navigate = useNavigate();
@@ -52,7 +63,7 @@ export default function View() {
 
     useEffect(() => {
         if (typeof id === "string") {
-            const request = dispatch(get_resolved({ uuid: id }));
+            const request = dispatch(get_full({ uuid: id }));
             request
                 .unwrap()
                 .then((result) => {
@@ -67,15 +78,72 @@ export default function View() {
         }
     }, [dispatch, id]);
 
+    const handleDelete = (id: string) => {
+        dispatch(deleteItem({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: () => {
+                        navigate(-1);
+                    },
+                });
+            })
+            .catch(() => undefined);
+    };
+
+    const handlePrint = (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        dispatch(print({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                if (result.kind !== "success" || result.data === null) {
+                    handler.close();
+                    return;
+                }
+                updateWindowWithPdfData(handler, result.data);
+            })
+            .catch(() => handler.close());
+    };
+
     return (
         <>
             {data !== null ? (
                 <>
-                    <Card className={"max-w-3xl mx-auto"}>
+                    <Card className={"mx-auto"}>
                         <CardHeader>
                             <CardTitle>Termék</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link to={`/termek/modositas/${data.id}`}>
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -96,7 +164,10 @@ export default function View() {
                                         <TableCell>Mértékegység</TableCell>
                                         <TableCell>
                                             <Badge variant="secondary">
-                                                {data.unit_of_measure}
+                                                {
+                                                    data.unit_of_measure
+                                                        .unit_of_measure
+                                                }
                                             </Badge>
                                         </TableCell>
                                     </TableRow>
@@ -108,7 +179,11 @@ export default function View() {
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozta</TableCell>
-                                        <TableCell>{data.created_by}</TableCell>
+                                        <TableCell>
+                                            {getUserDisplayName(
+                                                data.created_by,
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                     <TableRow>
                                         <TableCell>Létrehozva</TableCell>
@@ -132,7 +207,7 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <div className="mt-8">
+                            <div className="mt-8 text-right">
                                 <Button
                                     className="mr-3"
                                     type="submit"

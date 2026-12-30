@@ -17,13 +17,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use crate::common::CommonBuilderError;
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, utoipa::ToSchema)]
+use crate::{
+    common::TEST_TIME,
+    tenant::users::model::{User, test_user_builder},
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, FromRow, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
 pub struct Product {
     pub id: Uuid,
     pub name: String,
@@ -36,51 +43,71 @@ pub struct Product {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
-pub struct ProductResolved {
+#[derive(Debug, Clone, Serialize, Deserialize, Builder, utoipa::ToSchema)]
+#[builder(build_fn(error = "CommonBuilderError"))]
+pub struct ProductFull {
     pub id: Uuid,
     pub name: String,
     pub description: Option<String>,
-    pub unit_of_measure_id: Uuid,
-    pub unit_of_measure: String,
+    pub unit_of_measure: UnitOfMeasure,
     pub status: String,
-    pub created_by_id: Uuid,
-    pub created_by: String,
+    pub created_by: User,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+impl From<(Product, UnitOfMeasure, User)> for ProductFull {
+    fn from((product, unit_of_measure, created_by): (Product, UnitOfMeasure, User)) -> Self {
+        Self {
+            id: product.id,
+            name: product.name,
+            description: product.description,
+            unit_of_measure,
+            status: product.status,
+            created_by,
+            created_at: product.created_at,
+            updated_at: product.updated_at,
+            deleted_at: product.deleted_at,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Builder, utoipa::ToSchema)]
 pub struct UnitOfMeasure {
     pub id: Uuid,
     pub unit_of_measure: String,
+    pub created_by_id: Uuid,
     pub created_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
-#[cfg(test)]
-pub mod tests {
-    use crate::common::TEST_TIME;
+pub fn test_unit_of_measure_builder() -> UnitOfMeasureBuilder {
+    let mut builder = UnitOfMeasureBuilder::default();
 
-    use super::*;
+    builder
+        .id(Uuid::now_v7())
+        .unit_of_measure("db".to_string())
+        .created_by_id(Uuid::now_v7())
+        .created_at(*TEST_TIME)
+        .deleted_at(None);
 
-    pub fn test_product_resolved_builder() -> ProductResolvedBuilder {
-        let mut builder = ProductResolvedBuilder::default();
+    builder
+}
 
-        builder
-            .id(Uuid::now_v7())
-            .name("Test product".to_string())
-            .description(Some("Test description".to_string()))
-            .unit_of_measure_id(Uuid::now_v7())
-            .unit_of_measure("cm".to_string())
-            .status("active".to_string())
-            .created_by_id(Uuid::now_v7())
-            .created_by("Test User".to_string())
-            .created_at(*TEST_TIME)
-            .updated_at(*TEST_TIME)
-            .deleted_at(None);
+pub fn test_product_full_builder() -> ProductFullBuilder {
+    let mut builder = ProductFullBuilder::default();
 
-        builder
-    }
+    builder
+        .id(Uuid::now_v7())
+        .name("Test product".to_string())
+        .description(Some("Test description".to_string()))
+        .unit_of_measure(test_unit_of_measure_builder().build().unwrap())
+        .status("active".to_string())
+        .created_by(test_user_builder().build().unwrap())
+        .created_at(*TEST_TIME)
+        .updated_at(*TEST_TIME)
+        .deleted_at(None);
+
+    builder
 }

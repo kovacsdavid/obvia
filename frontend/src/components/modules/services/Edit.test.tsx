@@ -117,7 +117,9 @@ describe("service editor", () => {
                     data:
                         action.kind === "list"
                             ? lists[action.payload.list ?? ""]
-                            : service,
+                            : action.kind === "create"
+                              ? { ...service, id: "new-service" }
+                              : service,
                 },
             }),
         }));
@@ -140,7 +142,11 @@ describe("service editor", () => {
         });
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
 
-        await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(service));
+        await waitFor(() =>
+            expect(onSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({ id: "new-service" }),
+            ),
+        );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
             payload: {
@@ -173,7 +179,9 @@ describe("service editor", () => {
         render(<Edit />);
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/szolgaltatas/reszletek/new-service",
+            ),
         );
     });
 
@@ -252,7 +260,9 @@ describe("service editor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/lista"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/szolgaltatas/reszletek/service-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

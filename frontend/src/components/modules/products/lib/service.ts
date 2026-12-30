@@ -20,9 +20,9 @@
 import type {
     CreateProductResponse,
     DeleteProductResponse,
-    PaginatedProductResolvedListResponse,
+    PaginatedProductFullListResponse,
     ProductError,
-    ProductResolvedResponse,
+    ProductFullResponse,
     ProductResponse,
     ProductUserInput,
     UpdateProductResponse,
@@ -30,9 +30,9 @@ import type {
 import {
     isCreateProductResponse,
     isDeleteProductResponse,
-    isPaginatedProductResolvedListResponse,
+    isPaginatedProductFullListResponse,
     isProductError,
-    isProductResolvedResponse,
+    isProductFullResponse,
     isProductResponse,
     isUpdateProductResponse,
 } from "./guards";
@@ -77,14 +77,14 @@ export async function list(
     query: string | null,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<PaginatedProductResolvedListResponse>> {
+): Promise<ApiResult<PaginatedProductFullListResponse>> {
     const uri =
         query === null ? "/api/products/list" : `/api/products/list?q=${query}`;
     return apiRequest(uri, {
         method: "GET",
         token,
         signal,
-        guard: isPaginatedProductResolvedListResponse,
+        guard: isPaginatedProductFullListResponse,
     });
 }
 
@@ -101,16 +101,16 @@ export async function select_list(
     });
 }
 
-export async function get_resolved(
+export async function get_full(
     uuid: string,
     token: string | null,
     signal?: AbortSignal,
-): Promise<ApiResult<ProductResolvedResponse>> {
-    return apiRequest(`/api/products/get_resolved?uuid=${uuid}`, {
+): Promise<ApiResult<ProductFullResponse>> {
+    return apiRequest(`/api/products/get_full?uuid=${uuid}`, {
         method: "GET",
         token,
         signal,
-        guard: isProductResolvedResponse,
+        guard: isProductFullResponse,
     });
 }
 

@@ -67,7 +67,6 @@ const ProductsList = lazy(() => import("@/components/modules/products/List"));
 const ProductsView = lazy(() => import("@/components/modules/products/View"));
 
 const TasksEdit = lazy(() => import("@/components/modules/tasks/Edit"));
-const TasksList = lazy(() => import("@/components/modules/tasks/List"));
 const TasksView = lazy(() => import("@/components/modules/tasks/View"));
 
 const WarehousesEdit = lazy(

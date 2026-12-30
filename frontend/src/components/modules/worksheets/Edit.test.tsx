@@ -75,7 +75,8 @@ describe("worksheet customer dialog", () => {
                               }
                             : action.kind === "list"
                               ? []
-                              : action.kind === "create" || action.kind === "update"
+                              : action.kind === "create" ||
+                                  action.kind === "update"
                                 ? { id: "worksheet-id" }
                                 : null,
                 },

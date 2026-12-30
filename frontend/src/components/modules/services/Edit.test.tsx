@@ -179,7 +179,9 @@ describe("service editor", () => {
         render(<Edit />);
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/reszletek/new-service"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/szolgaltatas/reszletek/new-service",
+            ),
         );
     });
 
@@ -258,7 +260,9 @@ describe("service editor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
 
         await waitFor(() =>
-            expect(mocks.navigate).toHaveBeenCalledWith("/szolgaltatas/reszletek/service-id"),
+            expect(mocks.navigate).toHaveBeenCalledWith(
+                "/szolgaltatas/reszletek/service-id",
+            ),
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",

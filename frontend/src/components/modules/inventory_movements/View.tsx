@@ -17,7 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, Link, useParams } from "react-router";
+import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
 import {
@@ -46,7 +46,7 @@ import {
 import type { InventoryMovementFull } from "@/components/modules/inventory_movements/lib/interface.ts";
 import { useNavigate } from "react-router";
 import { handleApiResult } from "@/lib/api/handleApiResult";
-import { Pencil, Printer, Trash, Link as LinkIcon } from "lucide-react";
+import { Printer, Trash, Link as LinkIcon } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
@@ -117,17 +117,6 @@ export default function View() {
                         </CardHeader>
                         <CardContent>
                             <ButtonGroup className="mb-8 ml-auto">
-                                <Button
-                                    variant={"secondary"}
-                                    asChild
-                                    size={"sm"}
-                                >
-                                    <Link
-                                        to={`/raktarkeszlet-mozgas/modositas/${data.id}`}
-                                    >
-                                        <Pencil />
-                                    </Link>
-                                </Button>
                                 <Button
                                     size={"sm"}
                                     variant={"secondary"}

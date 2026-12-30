@@ -79,6 +79,12 @@ describe("warehouse editor", () => {
         fireEvent.change(screen.getByLabelText("Név"), {
             target: { value: "New" },
         });
+        fireEvent.change(screen.getByLabelText("Országhívószám"), {
+            target: { value: "+36" },
+        });
+        fireEvent.change(screen.getByLabelText("Kapcsolattartó telefonszáma"), {
+            target: { value: "301234567" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(warehouse));
         expect(mocks.dispatch).toHaveBeenCalledWith({
@@ -88,7 +94,7 @@ describe("warehouse editor", () => {
                     id: null,
                     name: "New",
                     contact_name: "",
-                    contact_phone: "",
+                    contact_phone: "+36301234567",
                     status: "active",
                 },
             },

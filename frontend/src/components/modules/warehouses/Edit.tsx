@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/field";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { toast } from "@/components/ui/toast-lib";
+import { PhoneInput } from "@/components/ui/phone-input";
 
 interface EditProps {
     showCard?: boolean;
@@ -229,21 +230,14 @@ export default function Edit({
                                 <FieldLabel htmlFor="contact_phone">
                                     Kapcsolattartó telefonszáma
                                 </FieldLabel>
-                                <Input
+                                <PhoneInput
                                     id="contact_phone"
-                                    type="text"
-                                    placeholder="+36301234567"
                                     value={form.contact_phone}
-                                    onChange={(e) => {
+                                    onChange={(value) => {
                                         resetError("contact_phone");
-                                        setFormField(
-                                            "contact_phone",
-                                            e.target.value,
-                                        );
+                                        setFormField("contact_phone", value);
                                     }}
-                                    aria-invalid={isInvalidField(
-                                        "contact_phone",
-                                    )}
+                                    invalid={isInvalidField("contact_phone")}
                                 />
                                 <FieldErrorV2 error={errors?.contact_phone} />
                             </Field>

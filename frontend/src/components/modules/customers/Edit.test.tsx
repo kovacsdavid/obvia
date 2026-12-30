@@ -1,3 +1,22 @@
+/*
+ * This file is part of the Obvia ERP.
+ *
+ * Copyright (C) 2026 Kovács Dávid <kapcsolat@kovacsdavid.dev>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 import {
     cleanup,
     fireEvent,
@@ -63,6 +82,12 @@ describe("customer editor mode", () => {
         fireEvent.change(screen.getByLabelText("Név"), {
             target: { value: "New customer" },
         });
+        fireEvent.change(screen.getByLabelText("Országhívószám"), {
+            target: { value: "+36" },
+        });
+        fireEvent.change(screen.getByLabelText("Telefonszám"), {
+            target: { value: "301234567" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(customer));
@@ -72,6 +97,7 @@ describe("customer editor mode", () => {
                 input: expect.objectContaining({
                     id: null,
                     name: "New customer",
+                    phone_number: "+36301234567",
                 }),
             },
         });

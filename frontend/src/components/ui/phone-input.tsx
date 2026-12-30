@@ -104,7 +104,7 @@ export function PhoneInput({
 
     return (
         <div className="flex min-w-0 gap-2">
-            <div className="relative w-28 shrink-0">
+            <div className="relative w-20 shrink-0">
                 <Input
                     aria-label="Országhívószám"
                     aria-invalid={invalid}

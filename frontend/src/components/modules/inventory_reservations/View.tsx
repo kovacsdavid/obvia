@@ -17,7 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, Link, useParams } from "react-router";
+import { NavLink, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
 import {
@@ -45,7 +45,7 @@ import {
 } from "@/lib/utils.ts";
 import type { InventoryReservationFull } from "@/components/modules/inventory_reservations/lib/interface.ts";
 import { useNavigate } from "react-router";
-import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
+import { Link as LinkIcon, Printer, Trash } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "./Status";
 import ReferenceType from "./ReferenceType";
@@ -121,17 +121,6 @@ export default function View() {
                         </CardHeader>
                         <CardContent>
                             <ButtonGroup className="mb-8 ml-auto">
-                                <Button
-                                    variant={"secondary"}
-                                    asChild
-                                    size={"sm"}
-                                >
-                                    <Link
-                                        to={`/raktarkeszlet-foglalas/modositas/${data.id}`}
-                                    >
-                                        <Pencil />
-                                    </Link>
-                                </Button>
                                 <Button
                                     size={"sm"}
                                     variant={"secondary"}

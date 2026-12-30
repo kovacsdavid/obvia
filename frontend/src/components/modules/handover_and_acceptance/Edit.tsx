@@ -312,13 +312,10 @@ export default function Edit({
                         type: "success",
                         title: "A mentés sikeresen megtörtént!",
                     });
-                    const isDataSet = data != null;
-                    if (isDataSet && typeof onSuccess === "function") {
+                    if (typeof onSuccess === "function") {
                         onSuccess(data);
-                    } else if (isDataSet) {
-                        navigate(`/atadas-atvetel/reszletek/${data.id}`);
                     } else {
-                        navigate("/atadas-atvetel/lista");
+                        navigate(`/atadas-atvetel/reszletek/${data.id}`);
                     }
                 },
                 onFieldErrors: setErrors,

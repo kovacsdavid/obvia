@@ -365,7 +365,7 @@ pub async fn get(
     for_update: bool,
 ) -> RepositoryResult<Customer> {
     let for_update = match for_update {
-        true => "FOR UPDATE OF owner_profile",
+        true => "FOR UPDATE OF customers",
         false => "",
     }; // Safety: generated value
     Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(
@@ -388,7 +388,7 @@ pub async fn get_archive(
     for_update: bool,
 ) -> RepositoryResult<Customer> {
     let for_update = match for_update {
-        true => "FOR UPDATE OF owner_profile",
+        true => "FOR UPDATE OF customers",
         false => "",
     }; // Safety: generated value
     Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(
@@ -410,7 +410,7 @@ pub async fn get_vec_archive(
     for_update: bool,
 ) -> RepositoryResult<Vec<Customer>> {
     let for_update = match for_update {
-        true => "FOR UPDATE OF owner_profile",
+        true => "FOR UPDATE OF customers",
         false => "",
     }; // Safety: generated value
     Ok(sqlx::query_as::<_, Customer>(AssertSqlSafe(format!(

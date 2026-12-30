@@ -122,16 +122,38 @@ interface RouteConfig {
 
 function crudRoutes(
     basePath: string,
-    Edit: RouteComponent,
-    List: RouteComponent,
-    View: RouteComponent,
+    Edit: RouteComponent | null,
+    List: RouteComponent | null,
+    View: RouteComponent | null,
 ): RouteConfig[] {
-    return [
-        { path: `/${basePath}/letrehozas`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/modositas/:id`, element: Edit, isPrivate: true },
-        { path: `/${basePath}/lista`, element: List, isPrivate: true },
-        { path: `/${basePath}/reszletek/:id`, element: View, isPrivate: true },
-    ];
+    const routes = [];
+    if (Edit !== null) {
+        routes.push({
+            path: `/${basePath}/letrehozas`,
+            element: Edit,
+            isPrivate: true,
+        });
+        routes.push({
+            path: `/${basePath}/modositas/:id`,
+            element: Edit,
+            isPrivate: true,
+        });
+    }
+    if (List !== null) {
+        routes.push({
+            path: `/${basePath}/lista`,
+            element: List,
+            isPrivate: true,
+        });
+    }
+    if (View !== null) {
+        routes.push({
+            path: `/${basePath}/reszletek/:id`,
+            element: View,
+            isPrivate: true,
+        });
+    }
+    return routes;
 }
 
 const ROUTE_CONFIGS: RouteConfig[] = [
@@ -165,7 +187,7 @@ const ROUTE_CONFIGS: RouteConfig[] = [
     ...crudRoutes("vevo", CustomerEdit, CustomerList, CustomerView),
     ...crudRoutes("raktarkeszlet", InventoryEdit, InventoryList, InventoryView),
     ...crudRoutes("termek", ProductsEdit, ProductsList, ProductsView),
-    ...crudRoutes("feladat", TasksEdit, TasksList, TasksView),
+    ...crudRoutes("feladat", TasksEdit, null, TasksView),
     ...crudRoutes("raktar", WarehousesEdit, WarehousesList, WarehousesView),
     ...crudRoutes("munkalap", WorksheetsEdit, WorksheetsList, WorksheetsView),
     ...crudRoutes("ado", TaxesEdit, TaxesList, TaxesView),

@@ -17,10 +17,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { NavLink, useParams } from "react-router";
+import { NavLink, Link, useParams } from "react-router";
 import React, { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks.ts";
-import { get_full } from "@/components/modules/tasks/lib/slice.ts";
+import {
+    deleteItem,
+    get_full,
+    print,
+} from "@/components/modules/tasks/lib/slice.ts";
 import {
     Table,
     TableBody,
@@ -34,10 +38,14 @@ import {
     CardTitle,
 } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui";
-import { formatDateLocal } from "@/lib/utils.ts";
+import {
+    formatDateLocal,
+    openPopup,
+    updateWindowWithPdfData,
+} from "@/lib/utils.ts";
 import type { TaskFull } from "@/components/modules/tasks/lib/interface.ts";
 import { useNavigate } from "react-router";
-import { Link } from "lucide-react";
+import { Link as LinkIcon, Pencil, Printer, Trash } from "lucide-react";
 import ActivityFeed from "@/components/modules/activity_feed/ActivityFeed";
 import Status from "@/components/modules/tasks/Status";
 import Priority from "@/components/modules/tasks/Priority";
@@ -45,6 +53,7 @@ import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { handleApiResult } from "@/lib/api/handleApiResult";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 export default function View() {
     const [data, setData] = React.useState<TaskFull | null>(null);
@@ -69,6 +78,47 @@ export default function View() {
         }
     }, [dispatch, params]);
 
+    const handleDelete = async (id: string) => {
+        const result = await dispatch(deleteItem({ uuid: id })).unwrap();
+
+        handleApiResult(result, {
+            onSuccess: () => {
+                navigate(-1);
+            },
+        });
+    };
+
+    const handlePrint = (id: string) => {
+        const handler = openPopup();
+
+        if (!handler) {
+            return;
+        }
+
+        dispatch(print({ uuid: id }))
+            .unwrap()
+            .then((result) => {
+                handleApiResult(result, {
+                    onSuccess: (data) => {
+                        if (data !== null) {
+                            updateWindowWithPdfData(handler, data);
+                        } else {
+                            handler.close();
+                            return;
+                        }
+                    },
+                    onError: () => {
+                        handler.close();
+                        return;
+                    },
+                });
+            })
+            .catch(() => {
+                handler.close();
+                return;
+            });
+    };
+
     return (
         <>
             {data !== null ? (
@@ -78,6 +128,31 @@ export default function View() {
                             <CardTitle>Feladat</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <ButtonGroup className="mb-8 ml-auto">
+                                <Button
+                                    variant={"secondary"}
+                                    asChild
+                                    size={"sm"}
+                                >
+                                    <Link to={`/feladat/modositas/${data.id}`}>
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"secondary"}
+                                    onClick={() => handlePrint(data.id)}
+                                >
+                                    <Printer />
+                                </Button>
+                                <Button
+                                    size={"sm"}
+                                    variant={"destructive"}
+                                    onClick={() => handleDelete(data.id)}
+                                >
+                                    <Trash />
+                                </Button>
+                            </ButtonGroup>
                             <Table>
                                 <TableBody>
                                     <TableRow>
@@ -91,7 +166,7 @@ export default function View() {
                                                 to={`/munkalap/reszletek/${data.worksheet.id}`}
                                             >
                                                 {data.worksheet.display_id}{" "}
-                                                <Link
+                                                <LinkIcon
                                                     size={15}
                                                     className="inline"
                                                 />
@@ -105,7 +180,7 @@ export default function View() {
                                                 to={`/szolgaltatas/reszletek/${data.service.id}`}
                                             >
                                                 {data.service.name}{" "}
-                                                <Link
+                                                <LinkIcon
                                                     size={15}
                                                     className="inline"
                                                 />
@@ -145,7 +220,7 @@ export default function View() {
                                                 to={`/ado/reszletek/${data.tax.id}`}
                                             >
                                                 {data.tax.description}{" "}
-                                                <Link
+                                                <LinkIcon
                                                     size={15}
                                                     className="inline"
                                                 />
@@ -211,7 +286,7 @@ export default function View() {
                                     </TableRow>
                                 </TableBody>
                             </Table>
-                            <div className="mt-8">
+                            <div className="mt-8 text-right">
                                 <Button
                                     className="mr-3"
                                     type="submit"

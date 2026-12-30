@@ -185,12 +185,18 @@ export default function Edit({
         ).unwrap();
 
         handleApiResult(result, {
-            onSuccess: () => {
+            onSuccess: ({ data }) => {
                 toast.add({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                navigate("/feladat/lista");
+                if (typeof onSuccess === "function") {
+                    onSuccess(data);
+                } else if (typeof worksheetId !== "undefined") {
+                    navigate(`/munkalap/reszletek/${worksheetId}`);
+                } else {
+                    navigate(`/feladat/reszletek/${data.id}`);
+                }
             },
             onFieldErrors: setErrors,
         });

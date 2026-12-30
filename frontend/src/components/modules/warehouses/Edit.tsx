@@ -185,7 +185,9 @@ export default function Edit({
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("name")}>
-                                <FieldLabel htmlFor="name">Név</FieldLabel>
+                                <FieldLabel htmlFor="name" required>
+                                    Név
+                                </FieldLabel>
                                 <Input
                                     id="name"
                                     placeholder="Sopron 4"
@@ -248,7 +250,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.contact_phone} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

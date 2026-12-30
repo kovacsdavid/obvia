@@ -279,7 +279,10 @@ export default function Edit({
                                     >
                                         <div className="flex items-center w-full">
                                             <div className="flex flex-1 items-center">
-                                                <FieldLabel htmlFor="inventory_id">
+                                                <FieldLabel
+                                                    htmlFor="inventory_id"
+                                                    required
+                                                >
                                                     Raktárkészlet
                                                 </FieldLabel>
                                             </div>
@@ -345,7 +348,7 @@ export default function Edit({
                             )}
 
                             <Field data-invalid={isInvalidField("quantity")}>
-                                <FieldLabel htmlFor="quantity">
+                                <FieldLabel htmlFor="quantity" required>
                                     Mennyiség
                                 </FieldLabel>
                                 <Input
@@ -401,7 +404,9 @@ export default function Edit({
                             </Field>
 
                             <Field data-invalid={isInvalidField("tax_id")}>
-                                <FieldLabel htmlFor="tax_id">Adó</FieldLabel>
+                                <FieldLabel htmlFor="tax_id" required>
+                                    Adó
+                                </FieldLabel>
                                 <Select
                                     value={form.tax_id}
                                     onValueChange={(val) => {
@@ -431,7 +436,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("movement_type")}
                             >
-                                <FieldLabel htmlFor="movement_type">
+                                <FieldLabel htmlFor="movement_type" required>
                                     Művelet
                                 </FieldLabel>
                                 <Select

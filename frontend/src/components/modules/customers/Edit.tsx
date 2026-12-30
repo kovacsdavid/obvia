@@ -267,7 +267,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("customer_type")}
                             >
-                                <FieldLabel htmlFor="customer_type">
+                                <FieldLabel htmlFor="customer_type" required>
                                     Típus
                                 </FieldLabel>
                                 <Select
@@ -297,7 +297,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.customer_type} />
                             </Field>
                             <Field data-invalid={isInvalidField("name")}>
-                                <FieldLabel htmlFor="name">
+                                <FieldLabel htmlFor="name" required>
                                     {form.customer_type === "legal"
                                         ? "Jogi személy neve"
                                         : "Név"}
@@ -326,7 +326,10 @@ export default function Edit({
                                             "contact_name",
                                         )}
                                     >
-                                        <FieldLabel htmlFor="contact_name">
+                                        <FieldLabel
+                                            htmlFor="contact_name"
+                                            required
+                                        >
                                             Kapcsolattartó neve
                                         </FieldLabel>
                                         <Input
@@ -398,7 +401,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.phone_number} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

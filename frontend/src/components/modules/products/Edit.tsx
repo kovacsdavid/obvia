@@ -213,7 +213,9 @@ export default function Edit({
                         </FieldLegend>
                         <FieldGroup>
                             <Field data-invalid={isInvalidField("name")}>
-                                <FieldLabel htmlFor="name">Név</FieldLabel>
+                                <FieldLabel htmlFor="name" required>
+                                    Név
+                                </FieldLabel>
                                 <Input
                                     id="name"
                                     type="text"
@@ -250,7 +252,10 @@ export default function Edit({
                                     "unit_of_measure_id",
                                 )}
                             >
-                                <FieldLabel htmlFor="unit_of_measure_id">
+                                <FieldLabel
+                                    htmlFor="unit_of_measure_id"
+                                    required
+                                >
                                     Mértékegység
                                 </FieldLabel>
                                 <Select
@@ -303,7 +308,10 @@ export default function Edit({
                                             "new_unit_of_measure",
                                         )}
                                     >
-                                        <FieldLabel htmlFor="new_unit_of_measure">
+                                        <FieldLabel
+                                            htmlFor="new_unit_of_measure"
+                                            required
+                                        >
                                             Egyéb mértékegység
                                         </FieldLabel>
                                         <Input
@@ -330,7 +338,7 @@ export default function Edit({
                                 </>
                             ) : null}
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

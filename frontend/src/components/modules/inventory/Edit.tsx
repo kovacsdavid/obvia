@@ -322,7 +322,10 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("product_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="product_id">
+                                        <FieldLabel
+                                            htmlFor="product_id"
+                                            required
+                                        >
                                             Termék
                                         </FieldLabel>
                                     </div>
@@ -373,7 +376,10 @@ export default function Edit({
                             >
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="warehouse_id">
+                                        <FieldLabel
+                                            htmlFor="warehouse_id"
+                                            required
+                                        >
                                             Raktár
                                         </FieldLabel>
                                     </div>
@@ -470,7 +476,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("currency_code")}
                             >
-                                <FieldLabel htmlFor="currency_code">
+                                <FieldLabel htmlFor="currency_code" required>
                                     Pénznem
                                 </FieldLabel>
                                 <Select
@@ -505,7 +511,7 @@ export default function Edit({
                             </Field>
 
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

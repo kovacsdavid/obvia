@@ -266,7 +266,10 @@ export default function Edit({
                                     "is_rate_applicable",
                                 )}
                             >
-                                <FieldLabel htmlFor="is_rate_applicable">
+                                <FieldLabel
+                                    htmlFor="is_rate_applicable"
+                                    required
+                                >
                                     Adókulcs alkalmazandó
                                 </FieldLabel>
                                 <Select
@@ -302,7 +305,7 @@ export default function Edit({
                                     <Field
                                         data-invalid={isInvalidField("rate")}
                                     >
-                                        <FieldLabel htmlFor="rate">
+                                        <FieldLabel htmlFor="rate" required>
                                             Adókulcs (%)
                                         </FieldLabel>
                                         <Input
@@ -325,7 +328,7 @@ export default function Edit({
                                 </>
                             ) : null}
                             <Field data-invalid={isInvalidField("description")}>
-                                <FieldLabel htmlFor="description">
+                                <FieldLabel htmlFor="description" required>
                                     Megnevezés
                                 </FieldLabel>
                                 <Input
@@ -347,7 +350,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("country_code")}
                             >
-                                <FieldLabel htmlFor="country_code">
+                                <FieldLabel htmlFor="country_code" required>
                                     Ország
                                 </FieldLabel>
                                 <Combobox
@@ -387,7 +390,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("tax_category")}
                             >
-                                <FieldLabel htmlFor="tax_category">
+                                <FieldLabel htmlFor="tax_category" required>
                                     Adó kategória
                                 </FieldLabel>
                                 <Select
@@ -511,7 +514,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.legal_text} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

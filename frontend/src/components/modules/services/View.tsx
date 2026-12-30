@@ -54,6 +54,7 @@ import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { ActionTooltip } from "@/components/ui/action-tooltip";
 
 export default function View() {
     const [data, setData] = React.useState<ServiceFull | null>(null);
@@ -122,31 +123,37 @@ export default function View() {
                         </CardHeader>
                         <CardContent>
                             <ButtonGroup className="mb-8 ml-auto">
-                                <Button
-                                    variant={"secondary"}
-                                    asChild
-                                    size={"sm"}
-                                >
-                                    <Link
-                                        to={`/szolgaltatas/modositas/${data.id}`}
+                                <ActionTooltip label="Módosítás">
+                                    <Button
+                                        variant={"secondary"}
+                                        asChild
+                                        size={"sm"}
                                     >
-                                        <Pencil />
-                                    </Link>
-                                </Button>
-                                <Button
-                                    size={"sm"}
-                                    variant={"secondary"}
-                                    onClick={() => handlePrint(data.id)}
-                                >
-                                    <Printer />
-                                </Button>
-                                <Button
-                                    size={"sm"}
-                                    variant={"destructive"}
-                                    onClick={() => handleDelete(data.id)}
-                                >
-                                    <Trash />
-                                </Button>
+                                        <Link
+                                            to={`/szolgaltatas/modositas/${data.id}`}
+                                        >
+                                            <Pencil />
+                                        </Link>
+                                    </Button>
+                                </ActionTooltip>
+                                <ActionTooltip label="Nyomtatás">
+                                    <Button
+                                        size={"sm"}
+                                        variant={"secondary"}
+                                        onClick={() => handlePrint(data.id)}
+                                    >
+                                        <Printer />
+                                    </Button>
+                                </ActionTooltip>
+                                <ActionTooltip label="Törlés">
+                                    <Button
+                                        size={"sm"}
+                                        variant={"destructive"}
+                                        onClick={() => handleDelete(data.id)}
+                                    >
+                                        <Trash />
+                                    </Button>
+                                </ActionTooltip>
                             </ButtonGroup>
                             <Table>
                                 <TableBody>

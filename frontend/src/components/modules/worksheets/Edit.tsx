@@ -110,13 +110,10 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                const isDataSet = data != null;
-                if (isDataSet && typeof onSuccess === "function") {
+                if (typeof onSuccess === "function") {
                     onSuccess(data);
-                } else if (isDataSet) {
-                    navigate(`/munkalap/reszletek/${data.id}`);
                 } else {
-                    navigate("/munkalap/lista");
+                    navigate(`/munkalap/reszletek/${data.id}`);
                 }
             },
             onFieldErrors: setErrors,
@@ -151,12 +148,7 @@ export default function Edit({
                     type: "success",
                     title: "A mentés sikeresen megtörtént!",
                 });
-                const isDataSet = data != null;
-                if (isDataSet) {
-                    navigate(`/munkalap/reszletek/${data.id}`);
-                } else {
-                    navigate("/munkalap/lista");
-                }
+                navigate(`/munkalap/reszletek/${data.id}`);
             },
             onFieldErrors: setErrors,
         });

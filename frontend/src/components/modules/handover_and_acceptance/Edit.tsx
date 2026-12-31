@@ -430,7 +430,7 @@ export default function Edit({
                                     id="customer_id"
                                     value={form.customer_id}
                                     options={customersList}
-                                    placeholder="Válasszon vevőt"
+                                    placeholder="Válassz vevőt"
                                     invalid={isInvalidField("customer_id")}
                                     onValueChange={(value) => {
                                         clearError("customer_id");
@@ -463,8 +463,7 @@ export default function Edit({
                                         ...itemMakesList,
                                         { value: "other", title: "Új gyártó" },
                                     ]}
-                                    placeholder="Nincs megadva"
-                                    emptyOptionLabel="Nincs megadva"
+                                    placeholder="Válassz gyártót"
                                     invalid={isInvalidField("item_make_id")}
                                     onValueChange={(value) => {
                                         clearError("item_make_id");
@@ -515,8 +514,7 @@ export default function Edit({
                                         ...itemModelsList,
                                         { value: "other", title: "Új típus" },
                                     ]}
-                                    placeholder="Nincs megadva"
-                                    emptyOptionLabel="Nincs megadva"
+                                    placeholder="Válassz típust"
                                     invalid={isInvalidField("item_model_id")}
                                     onValueChange={(value) => {
                                         clearError("item_model_id");
@@ -567,7 +565,7 @@ export default function Edit({
                                             title: "Új azonosító típus",
                                         },
                                     ]}
-                                    placeholder="Válasszon"
+                                    placeholder="Válassz azonosító típust"
                                     invalid={isInvalidField(
                                         "item_identifier_type_id",
                                     )}
@@ -909,7 +907,7 @@ export default function Edit({
                                                         !!receivedAtError
                                                     }
                                                 >
-                                                    <SelectValue placeholder="Válasszon időeltolást" />
+                                                    <SelectValue placeholder="Válassz időeltolást" />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {receiptTimeResult.options.map(

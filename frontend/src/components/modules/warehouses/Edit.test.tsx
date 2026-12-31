@@ -76,8 +76,12 @@ describe("warehouse editor", () => {
         mocks.id = "parent-id";
         const onSuccess = vi.fn();
         render(<Edit createOnly onSuccess={onSuccess} />);
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("+36");
         fireEvent.change(screen.getByLabelText("Név"), {
             target: { value: "New" },
+        });
+        fireEvent.change(screen.getByLabelText("Kapcsolattartó telefonszáma"), {
+            target: { value: "301234567" },
         });
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(warehouse));
@@ -88,7 +92,7 @@ describe("warehouse editor", () => {
                     id: null,
                     name: "New",
                     contact_name: "",
-                    contact_phone: "",
+                    contact_phone: "+36301234567",
                     status: "active",
                 },
             },
@@ -126,6 +130,20 @@ describe("warehouse editor", () => {
         });
     });
 
+    it("creates a warehouse without an optional phone number", async () => {
+        render(<Edit />);
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("+36");
+        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        await waitFor(() =>
+            expect(mocks.dispatch).toHaveBeenCalledWith({
+                kind: "create",
+                payload: {
+                    input: expect.objectContaining({ contact_phone: "" }),
+                },
+            }),
+        );
+    });
+
     it("renders and clears backend field errors", async () => {
         mocks.dispatch.mockReturnValue({
             unwrap: async () => ({
@@ -153,5 +171,24 @@ describe("warehouse editor", () => {
         });
         expect(screen.queryByText("Name required")).not.toBeInTheDocument();
         expect(mocks.navigate).not.toHaveBeenCalled();
+    });
+
+    it("loads an existing international phone number", async () => {
+        mocks.id = "warehouse-id";
+        mocks.dispatch.mockImplementation(() => ({
+            unwrap: async () => ({
+                kind: "success",
+                data: {
+                    data: { ...warehouse, contact_phone: "+442079460123" },
+                },
+            }),
+        }));
+        render(<Edit />);
+        await waitFor(() =>
+            expect(screen.getByLabelText("Országhívószám")).toHaveValue("+44"),
+        );
+        expect(
+            screen.getByLabelText("Kapcsolattartó telefonszáma"),
+        ).toHaveValue("2079460123");
     });
 });

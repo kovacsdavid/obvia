@@ -56,6 +56,7 @@ import {
 } from "@/components/modules/address/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { toast } from "@/components/ui/toast-lib";
+import { PhoneInput } from "@/components/ui/phone-input";
 
 interface EditProps {
     showCard?: boolean;
@@ -401,21 +402,15 @@ export default function Edit({
                                         ? "Kapcsolattartó telefonszáma"
                                         : "Telefonszám"}
                                 </FieldLabel>
-                                <Input
+                                <PhoneInput
                                     id="phone_number"
-                                    type="text"
-                                    placeholder="+36301234567"
                                     value={form.phone_number}
-                                    onChange={(e) => {
+                                    defaultCountryCode={id ? undefined : "+36"}
+                                    onChange={(value) => {
                                         clearError("phone_number");
-                                        setFormField(
-                                            "phone_number",
-                                            e.target.value,
-                                        );
+                                        setFormField("phone_number", value);
                                     }}
-                                    aria-invalid={isInvalidField(
-                                        "phone_number",
-                                    )}
+                                    invalid={isInvalidField("phone_number")}
                                 />
                                 <FieldErrorV2 error={errors?.phone_number} />
                             </Field>

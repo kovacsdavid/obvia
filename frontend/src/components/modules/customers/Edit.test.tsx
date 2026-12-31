@@ -1,3 +1,22 @@
+/*
+ * This file is part of the Obvia ERP.
+ *
+ * Copyright (C) 2026 Kovács Dávid <kapcsolat@kovacsdavid.dev>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 import {
     cleanup,
     fireEvent,
@@ -67,9 +86,13 @@ describe("customer editor mode", () => {
         render(<Edit createOnly onSuccess={onSuccess} />);
 
         expect(screen.getByText("Vevő létrehozás")).toBeInTheDocument();
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("+36");
         expect(mocks.dispatch).not.toHaveBeenCalled();
         fireEvent.change(screen.getByLabelText("Név"), {
             target: { value: "New customer" },
+        });
+        fireEvent.change(screen.getByLabelText("Telefonszám"), {
+            target: { value: "301234567" },
         });
         fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
 
@@ -80,6 +103,7 @@ describe("customer editor mode", () => {
                 input: expect.objectContaining({
                     id: null,
                     name: "New customer",
+                    phone_number: "+36301234567",
                 }),
             },
         });
@@ -109,6 +133,7 @@ describe("customer editor mode", () => {
         await waitFor(() =>
             expect(screen.getByLabelText("Név")).toHaveValue("Customer"),
         );
+        expect(screen.getByLabelText("Országhívószám")).toHaveValue("");
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "get",
             payload: { uuid: "customer-id" },
@@ -145,6 +170,7 @@ describe("customer editor mode", () => {
                 input: expect.objectContaining({
                     id: null,
                     billing_address: undefined,
+                    phone_number: "",
                 }),
             },
         });
@@ -247,5 +273,20 @@ describe("customer editor mode", () => {
                 },
             }),
         );
+    });
+
+    it("loads an existing international phone number", async () => {
+        mocks.id = "customer-id";
+        mocks.dispatch.mockImplementation(() => ({
+            unwrap: async () => ({
+                kind: "success",
+                data: { data: { ...customer, phone_number: "+43123456789" } },
+            }),
+        }));
+        render(<Edit />);
+        await waitFor(() =>
+            expect(screen.getByLabelText("Országhívószám")).toHaveValue("+43"),
+        );
+        expect(screen.getByLabelText("Telefonszám")).toHaveValue("123456789");
     });
 });

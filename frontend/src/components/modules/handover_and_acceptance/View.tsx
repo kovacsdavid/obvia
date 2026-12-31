@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/card.tsx";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ActionTooltip } from "@/components/ui/action-tooltip";
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import {
     Table,
     TableBody,
@@ -140,15 +141,21 @@ export default function View() {
                                 <Printer />
                             </Button>
                         </ActionTooltip>
-                        <ActionTooltip label="Törlés">
-                            <Button
-                                size={"sm"}
-                                variant={"destructive"}
-                                onClick={() => handleDelete(data.id)}
-                            >
-                                <Trash />
-                            </Button>
-                        </ActionTooltip>
+                        <DeleteConfirmation
+                            onConfirm={() => handleDelete(data.id)}
+                        >
+                            {(requestDelete) => (
+                                <ActionTooltip label="Törlés">
+                                    <Button
+                                        size={"sm"}
+                                        variant={"destructive"}
+                                        onClick={requestDelete}
+                                    >
+                                        <Trash />
+                                    </Button>
+                                </ActionTooltip>
+                            )}
+                        </DeleteConfirmation>
                     </ButtonGroup>
                     <Table>
                         <TableBody>

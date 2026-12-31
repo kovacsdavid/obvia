@@ -118,6 +118,7 @@ describe("reservation list", () => {
             query: null,
         });
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "res-1" });
     });
@@ -125,6 +126,7 @@ describe("reservation list", () => {
         mocks.deleteItem.mockResolvedValue({ kind: "network_error" });
         await renderList();
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         expect(mocks.list).toHaveBeenCalledOnce();
     });
     it("displays successful PDF bytes", async () => {

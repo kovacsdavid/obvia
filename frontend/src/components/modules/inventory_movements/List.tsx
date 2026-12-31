@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import React, { useCallback, useEffect } from "react";
 import { NavLink } from "react-router";
 import { useAppDispatch } from "@/store/hooks.ts";
@@ -261,51 +262,69 @@ export default function InventoryMovementsList({
                             {data.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    className="h-8 w-8 p-0"
-                                                >
-                                                    <span className="sr-only">
-                                                        Menü megnyitása
-                                                    </span>
-                                                    <MoreHorizontal />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent
-                                                side={"bottom"}
-                                                align="start"
-                                            >
-                                                <DropdownMenuLabel>
-                                                    Műveletek
-                                                </DropdownMenuLabel>
-                                                <Link
-                                                    to={`/raktarkeszlet-mozgas/reszletek/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Eye /> Részletek
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <DropdownMenuItem
-                                                    className={"cursor-pointer"}
-                                                    onClick={() =>
-                                                        handlePrint(item.id)
-                                                    }
-                                                >
-                                                    <Printer /> Nyomtatás
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                    className={"cursor-pointer"}
-                                                    onClick={() =>
-                                                        handleDelete(item.id)
-                                                    }
-                                                >
-                                                    <Trash /> Törlés
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <DeleteConfirmation
+                                            onConfirm={() =>
+                                                handleDelete(item.id)
+                                            }
+                                        >
+                                            {(requestDelete) => (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        asChild
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            className="h-8 w-8 p-0"
+                                                        >
+                                                            <span className="sr-only">
+                                                                Menü megnyitása
+                                                            </span>
+                                                            <MoreHorizontal />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        side={"bottom"}
+                                                        align="start"
+                                                    >
+                                                        <DropdownMenuLabel>
+                                                            Műveletek
+                                                        </DropdownMenuLabel>
+                                                        <Link
+                                                            to={`/raktarkeszlet-mozgas/reszletek/${item.id}`}
+                                                        >
+                                                            <DropdownMenuItem>
+                                                                <Eye />{" "}
+                                                                Részletek
+                                                            </DropdownMenuItem>
+                                                        </Link>
+                                                        <DropdownMenuItem
+                                                            className={
+                                                                "cursor-pointer"
+                                                            }
+                                                            onClick={() =>
+                                                                handlePrint(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Printer />{" "}
+                                                            Nyomtatás
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            className={
+                                                                "cursor-pointer"
+                                                            }
+                                                            onClick={() =>
+                                                                requestDelete()
+                                                            }
+                                                        >
+                                                            <Trash /> Törlés
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
+                                        </DeleteConfirmation>
                                     </TableCell>
                                     <TableCell>
                                         <MovementType

@@ -98,6 +98,7 @@ describe("warehouse list", () => {
         await renderList();
         expect(mocks.list).toHaveBeenCalledWith({ query: null });
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "warehouse-id" });
     });
@@ -108,6 +109,7 @@ describe("warehouse list", () => {
         });
         await renderList();
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
     });
@@ -115,6 +117,7 @@ describe("warehouse list", () => {
         mocks.deleteItem.mockRejectedValue(new Error("delete failed"));
         await renderList();
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
     });

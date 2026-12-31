@@ -26,7 +26,8 @@ vi.mock("@/components/modules/customers/lib/slice.ts", () => ({
     update: (payload: unknown) => ({ kind: "update", payload }),
 }));
 vi.mock("@/components/modules/address/Address", () => ({
-    default: () => null,
+    default: ({ label, value }: { label: string; value: unknown }) =>
+        value == null ? null : <div>{label}</div>,
 }));
 vi.mock("@/components/ui/toast-lib", () => ({ toast: { add: vi.fn() } }));
 
@@ -40,6 +41,13 @@ const customer = {
     customer_type: "natural",
     billing_address: null,
     mailing_address: null,
+};
+const existingBillingAddress = {
+    id: "address-id",
+    type: "full_address",
+    country: { code: "HU", name: "Magyarország" },
+    postal_code: "1234",
+    settlement: "Budapest",
 };
 
 describe("customer editor mode", () => {
@@ -113,7 +121,12 @@ describe("customer editor mode", () => {
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "update",
-            payload: { input: expect.objectContaining({ id: "customer-id" }) },
+            payload: {
+                input: expect.objectContaining({
+                    id: "customer-id",
+                    billing_address: null,
+                }),
+            },
         });
     });
 
@@ -128,7 +141,111 @@ describe("customer editor mode", () => {
         );
         expect(mocks.dispatch).toHaveBeenCalledWith({
             kind: "create",
-            payload: { input: expect.objectContaining({ id: null }) },
+            payload: {
+                input: expect.objectContaining({
+                    id: null,
+                    billing_address: undefined,
+                }),
+            },
         });
+    });
+
+    it("only includes a billing address when enabled", async () => {
+        render(<Edit />);
+        const checkbox = screen.getByRole("checkbox", {
+            name: "Számlázási cím megadása",
+        });
+        expect(checkbox).not.toBeChecked();
+        expect(screen.queryByText("Számlázási cím")).not.toBeInTheDocument();
+
+        fireEvent.click(checkbox);
+        expect(checkbox).toBeChecked();
+        expect(screen.getByText("Számlázási cím")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+
+        await waitFor(() =>
+            expect(mocks.dispatch).toHaveBeenCalledWith({
+                kind: "create",
+                payload: {
+                    input: expect.objectContaining({
+                        billing_address: expect.objectContaining({
+                            id: "",
+                            country_code: "HU",
+                        }),
+                    }),
+                },
+            }),
+        );
+    });
+
+    it("preserves an existing billing address when toggled off and back on", async () => {
+        mocks.id = "customer-id";
+        mocks.dispatch.mockImplementation(() => ({
+            unwrap: async () => ({
+                kind: "success",
+                data: {
+                    data: {
+                        ...customer,
+                        billing_address: existingBillingAddress,
+                    },
+                },
+            }),
+        }));
+        render(<Edit />);
+        const checkbox = screen.getByRole("checkbox", {
+            name: "Számlázási cím megadása",
+        });
+        await waitFor(() => expect(checkbox).toBeChecked());
+        fireEvent.click(checkbox);
+        expect(screen.queryByText("Számlázási cím")).not.toBeInTheDocument();
+        fireEvent.click(checkbox);
+        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+
+        await waitFor(() =>
+            expect(mocks.dispatch).toHaveBeenCalledWith({
+                kind: "update",
+                payload: {
+                    input: expect.objectContaining({
+                        billing_address: expect.objectContaining({
+                            id: "address-id",
+                            postal_code: "1234",
+                        }),
+                    }),
+                },
+            }),
+        );
+    });
+
+    it("removes an existing billing address when disabled", async () => {
+        mocks.id = "customer-id";
+        mocks.dispatch.mockImplementation(() => ({
+            unwrap: async () => ({
+                kind: "success",
+                data: {
+                    data: {
+                        ...customer,
+                        billing_address: existingBillingAddress,
+                    },
+                },
+            }),
+        }));
+        render(<Edit />);
+        const checkbox = screen.getByRole("checkbox", {
+            name: "Számlázási cím megadása",
+        });
+        await waitFor(() => expect(checkbox).toBeChecked());
+        fireEvent.click(checkbox);
+        fireEvent.click(screen.getByRole("button", { name: "Módosítás" }));
+
+        await waitFor(() =>
+            expect(mocks.dispatch).toHaveBeenCalledWith({
+                kind: "update",
+                payload: {
+                    input: expect.objectContaining({
+                        billing_address: undefined,
+                    }),
+                },
+            }),
+        );
     });
 });

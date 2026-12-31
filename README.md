@@ -268,7 +268,7 @@ docker build -t obvia-backend backend
 docker build --build-arg VITE_GIT_COMMIT_HASH="$DOCKER_BUILT_HASH" -t obvia-frontend frontend
 ```
 
-Mount a complete backend TOML configuration at `/opt/config/default.toml` and expose port 3000:
+Before running either the standalone backend container or the Compose stack, create its configuration with `cp backend/config/default.toml.example backend/config/docker-default.toml`. Edit the server, database, authentication, and mail settings, using a PostgreSQL host reachable from the container. Mount the completed file at `/opt/config/default.toml` and expose port 3000:
 
 ```bash
 docker run --rm -v "$PWD/backend/config/docker-default.toml:/opt/config/default.toml:ro" -p 3000:3000 obvia-backend

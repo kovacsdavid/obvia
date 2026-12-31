@@ -462,7 +462,11 @@ export default function Edit({
                             >
                                 <FieldLabel
                                     htmlFor="item_make_id"
-                                    required={form.item_make_id === "other"}
+                                    required={
+                                        form.item_make_id === "other" ||
+                                        form.item_model_id.trim() !== "" ||
+                                        form.new_item_model.trim() !== ""
+                                    }
                                 >
                                     Tárgy gyártója
                                 </FieldLabel>

@@ -29,13 +29,7 @@ import {
     update,
 } from "@/components/modules/inventory/lib/slice.ts";
 import { type SelectOptionList } from "@/lib/interface.ts";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select.tsx";
+import { OptionCombobox } from "@/components/ui/combobox";
 import { useNavigate } from "react-router";
 import { useParams } from "react-router";
 import { ConditionalCard } from "@/components/ui/card.tsx";
@@ -56,6 +50,13 @@ import {
     FieldLegend,
     FieldSet,
 } from "@/components/ui/field";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select.tsx";
 
 interface EditProps {
     showCard?: boolean;
@@ -341,34 +342,17 @@ export default function Edit({
                                         </Button>
                                     </div>
                                 </div>
-                                <Select
+                                <OptionCombobox
+                                    id="product_id"
                                     value={form.product_id}
-                                    onValueChange={(val) => {
+                                    options={productList}
+                                    placeholder="Válasszon terméket"
+                                    invalid={isInvalidField("product_id")}
+                                    onValueChange={(value) => {
                                         resetError("product_id");
-                                        setFormField("product_id", val);
+                                        setFormField("product_id", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "product_id",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {productList.map((product) => {
-                                            return (
-                                                <SelectItem
-                                                    key={product.value}
-                                                    value={product.value}
-                                                >
-                                                    {product.title}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.product_id} />
                             </Field>
                             <Field
@@ -395,34 +379,17 @@ export default function Edit({
                                         </Button>
                                     </div>
                                 </div>
-                                <Select
+                                <OptionCombobox
+                                    id="warehouse_id"
                                     value={form.warehouse_id}
-                                    onValueChange={(val) => {
+                                    options={warehouseList}
+                                    placeholder="Válasszon raktárt"
+                                    invalid={isInvalidField("warehouse_id")}
+                                    onValueChange={(value) => {
                                         resetError("warehouse_id");
-                                        setFormField("warehouse_id", val);
+                                        setFormField("warehouse_id", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "warehouse_id",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {warehouseList.map((warehouse) => {
-                                            return (
-                                                <SelectItem
-                                                    key={warehouse.value}
-                                                    value={warehouse.value}
-                                                >
-                                                    {warehouse.title}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.warehouse_id} />
                             </Field>
                             <Field
@@ -479,34 +446,17 @@ export default function Edit({
                                 <FieldLabel htmlFor="currency_code" required>
                                     Pénznem
                                 </FieldLabel>
-                                <Select
+                                <OptionCombobox
+                                    id="currency_code"
                                     value={form.currency_code}
-                                    onValueChange={(val) => {
+                                    options={currencyList}
+                                    placeholder="Válasszon pénznemet"
+                                    invalid={isInvalidField("currency_code")}
+                                    onValueChange={(value) => {
                                         resetError("currency_code");
-                                        setFormField("currency_code", val);
+                                        setFormField("currency_code", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "currency_code",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {currencyList.map((currency) => {
-                                            return (
-                                                <SelectItem
-                                                    key={currency.value}
-                                                    value={currency.value}
-                                                >
-                                                    {currency.title}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.currency_code} />
                             </Field>
 

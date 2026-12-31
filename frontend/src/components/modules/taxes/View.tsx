@@ -52,6 +52,7 @@ import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import TaxCategory from "@/components/modules/taxes/Category";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { ActionTooltip } from "@/components/ui/action-tooltip";
 import { Pencil, Printer, Trash } from "lucide-react";
 
 export default function View() {
@@ -118,29 +119,35 @@ export default function View() {
                         </CardHeader>
                         <CardContent>
                             <ButtonGroup className="mb-8 ml-auto">
-                                <Button
-                                    variant={"secondary"}
-                                    asChild
-                                    size={"sm"}
-                                >
-                                    <Link to={`/ado/modositas/${data.id}`}>
-                                        <Pencil />
-                                    </Link>
-                                </Button>
-                                <Button
-                                    size={"sm"}
-                                    variant={"secondary"}
-                                    onClick={() => handlePrint(data.id)}
-                                >
-                                    <Printer />
-                                </Button>
-                                <Button
-                                    size={"sm"}
-                                    variant={"destructive"}
-                                    onClick={() => handleDelete(data.id)}
-                                >
-                                    <Trash />
-                                </Button>
+                                <ActionTooltip label="Módosítás">
+                                    <Button
+                                        variant={"secondary"}
+                                        asChild
+                                        size={"sm"}
+                                    >
+                                        <Link to={`/ado/modositas/${data.id}`}>
+                                            <Pencil />
+                                        </Link>
+                                    </Button>
+                                </ActionTooltip>
+                                <ActionTooltip label="Nyomtatás">
+                                    <Button
+                                        size={"sm"}
+                                        variant={"secondary"}
+                                        onClick={() => handlePrint(data.id)}
+                                    >
+                                        <Printer />
+                                    </Button>
+                                </ActionTooltip>
+                                <ActionTooltip label="Törlés">
+                                    <Button
+                                        size={"sm"}
+                                        variant={"destructive"}
+                                        onClick={() => handleDelete(data.id)}
+                                    >
+                                        <Trash />
+                                    </Button>
+                                </ActionTooltip>
                             </ButtonGroup>
                             <Table>
                                 <TableBody>

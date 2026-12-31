@@ -110,6 +110,7 @@ describe("movement list", () => {
             referenceType: "inventory",
         });
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "movement-1" });
     });

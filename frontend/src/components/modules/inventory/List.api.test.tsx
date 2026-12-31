@@ -108,6 +108,11 @@ async function chooseAction(name: string) {
 
 it("refreshes the list after deleting inventory", async () => {
     await chooseAction("Törlés");
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({
+        kind: "delete",
+        payload: { uuid: "inventory-id" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
     await waitFor(() =>
         expect(
             mocks.dispatch.mock.calls.filter(
@@ -116,6 +121,18 @@ it("refreshes the list after deleting inventory", async () => {
         ).toHaveLength(2),
     );
     expect(mocks.dispatch).toHaveBeenCalledWith({
+        kind: "delete",
+        payload: { uuid: "inventory-id" },
+    });
+});
+
+it("does not delete inventory when the dialog is dismissed", async () => {
+    await chooseAction("Törlés");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({
         kind: "delete",
         payload: { uuid: "inventory-id" },
     });

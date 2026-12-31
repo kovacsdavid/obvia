@@ -110,6 +110,7 @@ describe("product list", () => {
             limit: 25,
         });
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "product-1" });
         expect(mocks.list).toHaveBeenLastCalledWith({ query });

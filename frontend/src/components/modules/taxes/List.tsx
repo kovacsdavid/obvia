@@ -23,6 +23,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover.tsx";
 import { Button, Input, Label } from "@/components/ui";
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import {
     Eye,
     Funnel,
@@ -285,58 +286,77 @@ export default function List() {
                             {data.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    className="h-8 w-8 p-0"
-                                                >
-                                                    <span className="sr-only">
-                                                        Menü megnyitása
-                                                    </span>
-                                                    <MoreHorizontal />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent
-                                                side={"bottom"}
-                                                align="start"
-                                            >
-                                                <DropdownMenuLabel>
-                                                    Műveletek
-                                                </DropdownMenuLabel>
-                                                <Link
-                                                    to={`/ado/reszletek/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Eye /> Részletek
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <Link
-                                                    to={`/ado/modositas/${item.id}`}
-                                                >
-                                                    <DropdownMenuItem>
-                                                        <Pencil /> Szerkesztés
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                <DropdownMenuItem
-                                                    className={"cursor-pointer"}
-                                                    onClick={() =>
-                                                        handlePrint(item.id)
-                                                    }
-                                                >
-                                                    <Printer /> Nyomtatás
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                    className={"cursor-pointer"}
-                                                    onClick={() =>
-                                                        handleDelete(item.id)
-                                                    }
-                                                >
-                                                    <Trash /> Törlés
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <DeleteConfirmation
+                                            onConfirm={() =>
+                                                handleDelete(item.id)
+                                            }
+                                        >
+                                            {(requestDelete) => (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        asChild
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            className="h-8 w-8 p-0"
+                                                        >
+                                                            <span className="sr-only">
+                                                                Menü megnyitása
+                                                            </span>
+                                                            <MoreHorizontal />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        side={"bottom"}
+                                                        align="start"
+                                                    >
+                                                        <DropdownMenuLabel>
+                                                            Műveletek
+                                                        </DropdownMenuLabel>
+                                                        <Link
+                                                            to={`/ado/reszletek/${item.id}`}
+                                                        >
+                                                            <DropdownMenuItem>
+                                                                <Eye />{" "}
+                                                                Részletek
+                                                            </DropdownMenuItem>
+                                                        </Link>
+                                                        <Link
+                                                            to={`/ado/modositas/${item.id}`}
+                                                        >
+                                                            <DropdownMenuItem>
+                                                                <Pencil />{" "}
+                                                                Szerkesztés
+                                                            </DropdownMenuItem>
+                                                        </Link>
+                                                        <DropdownMenuItem
+                                                            className={
+                                                                "cursor-pointer"
+                                                            }
+                                                            onClick={() =>
+                                                                handlePrint(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Printer />{" "}
+                                                            Nyomtatás
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            className={
+                                                                "cursor-pointer"
+                                                            }
+                                                            onClick={() =>
+                                                                requestDelete()
+                                                            }
+                                                        >
+                                                            <Trash /> Törlés
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
+                                        </DeleteConfirmation>
                                     </TableCell>
                                     <TableCell>{item.rate}</TableCell>
                                     <TableCell>{item.description}</TableCell>

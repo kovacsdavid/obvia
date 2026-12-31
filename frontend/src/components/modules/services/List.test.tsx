@@ -146,6 +146,7 @@ describe("services list", () => {
         );
 
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
         expect(mocks.deleteItem).toHaveBeenCalledExactlyOnceWith({
             uuid: "service-1",
@@ -181,6 +182,7 @@ describe("services list", () => {
         await renderList();
 
         await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.deleteItem).toHaveBeenCalledOnce());
         expect(mocks.list).toHaveBeenCalledOnce();
         expect(screen.getByText("Javítás")).toBeInTheDocument();

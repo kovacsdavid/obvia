@@ -92,8 +92,18 @@ describe("tax list", () => {
         expect(mocks.list).toHaveBeenCalledWith({ query: null });
         expect(screen.getByText("2")).toBeInTheDocument();
         await chooseAction("Törlés");
+        expect(mocks.deleteItem).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
         await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
         expect(mocks.deleteItem).toHaveBeenCalledWith({ uuid: "tax-1" });
+    });
+
+    it("does not delete when confirmation is cancelled", async () => {
+        await showList();
+        await chooseAction("Törlés");
+        fireEvent.click(screen.getByRole("button", { name: "Mégsem" }));
+        expect(mocks.deleteItem).not.toHaveBeenCalled();
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
 
     it("displays returned PDF bytes", async () => {

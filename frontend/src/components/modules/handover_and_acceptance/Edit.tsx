@@ -500,19 +500,6 @@ export default function Edit({
                                                 {make.title}
                                             </SelectItem>
                                         ))}
-                                        {form.item_make_id &&
-                                            form.item_make_id !== "other" &&
-                                            !itemMakesList.some(
-                                                (make) =>
-                                                    make.value ===
-                                                    form.item_make_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={form.item_make_id}
-                                                >
-                                                    Meglévő gyártó
-                                                </SelectItem>
-                                            )}
                                         <SelectItem value="other">
                                             Új gyártó
                                         </SelectItem>
@@ -578,19 +565,6 @@ export default function Edit({
                                                 {model.title}
                                             </SelectItem>
                                         ))}
-                                        {form.item_model_id &&
-                                            form.item_model_id !== "other" &&
-                                            !itemModelsList.some(
-                                                (model) =>
-                                                    model.value ===
-                                                    form.item_model_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={form.item_model_id}
-                                                >
-                                                    Meglévő típus
-                                                </SelectItem>
-                                            )}
                                         <SelectItem value="other">
                                             Új típus
                                         </SelectItem>
@@ -658,22 +632,6 @@ export default function Edit({
                                                 </SelectItem>
                                             ),
                                         )}
-                                        {form.item_identifier_type_id &&
-                                            form.item_identifier_type_id !==
-                                                "other" &&
-                                            !itemIdentifierTypesList.some(
-                                                (identifierType) =>
-                                                    identifierType.value ===
-                                                    form.item_identifier_type_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={
-                                                        form.item_identifier_type_id
-                                                    }
-                                                >
-                                                    Meglévő típus
-                                                </SelectItem>
-                                            )}
                                         <SelectItem value="other">
                                             Új azonosító típus
                                         </SelectItem>

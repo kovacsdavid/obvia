@@ -248,25 +248,6 @@ export default function Edit({
                             {`Munkalap ${id ? "módosítás" : "létrehozás"}`}
                         </FieldLegend>
                         <FieldGroup>
-                            <Field data-invalid={isInvalidField("description")}>
-                                <FieldLabel htmlFor="description">
-                                    Leírás
-                                </FieldLabel>
-                                <Input
-                                    id="description"
-                                    type="text"
-                                    value={form.description}
-                                    onChange={(e) => {
-                                        clearError("description");
-                                        setFormField(
-                                            "description",
-                                            e.target.value,
-                                        );
-                                    }}
-                                    aria-invalid={isInvalidField("description")}
-                                />
-                                <FieldErrorV2 error={errors?.description} />
-                            </Field>
                             <Field data-invalid={isInvalidField("customer_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
@@ -301,6 +282,25 @@ export default function Edit({
                                     }}
                                 />
                                 <FieldErrorV2 error={errors?.customer_id} />
+                            </Field>
+                            <Field data-invalid={isInvalidField("description")}>
+                                <FieldLabel htmlFor="description">
+                                    Leírás
+                                </FieldLabel>
+                                <Input
+                                    id="description"
+                                    type="text"
+                                    value={form.description}
+                                    onChange={(e) => {
+                                        clearError("description");
+                                        setFormField(
+                                            "description",
+                                            e.target.value,
+                                        );
+                                    }}
+                                    aria-invalid={isInvalidField("description")}
+                                />
+                                <FieldErrorV2 error={errors?.description} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
                                 <FieldLabel htmlFor="status" required>

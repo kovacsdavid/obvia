@@ -23,7 +23,6 @@ import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import {
     InputGroup,
@@ -31,6 +30,7 @@ import {
     InputGroupButton,
     InputGroupInput,
 } from "@/components/ui/input-group";
+import type { SelectOptionList } from "@/lib/interface";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -312,6 +312,75 @@ function ComboboxChipsInput({
     );
 }
 
+const EMPTY_OPTION_VALUE = "__empty_option__";
+
+interface OptionComboboxProps {
+    id: string;
+    value: string;
+    options: SelectOptionList;
+    placeholder: string;
+    invalid?: boolean;
+    emptyOptionLabel?: string;
+    onValueChange: (value: string) => void;
+}
+
+function OptionCombobox({
+    id,
+    value,
+    options,
+    placeholder,
+    invalid = false,
+    emptyOptionLabel,
+    onValueChange,
+}: OptionComboboxProps) {
+    const optionLabels = new Map(
+        options.map(({ value, title }) => [value, title]),
+    );
+    const items = options.map(({ value }) => value);
+
+    if (emptyOptionLabel !== undefined) {
+        optionLabels.set(EMPTY_OPTION_VALUE, emptyOptionLabel);
+        items.unshift(EMPTY_OPTION_VALUE);
+    }
+
+    return (
+        <Combobox
+            value={
+                value ||
+                (emptyOptionLabel !== undefined ? EMPTY_OPTION_VALUE : null)
+            }
+            onValueChange={(selectedValue) =>
+                onValueChange(
+                    selectedValue === EMPTY_OPTION_VALUE
+                        ? ""
+                        : (selectedValue ?? ""),
+                )
+            }
+            items={items}
+            itemToStringLabel={(optionValue) =>
+                optionLabels.get(optionValue) ?? ""
+            }
+        >
+            <ComboboxInput
+                id={id}
+                placeholder={placeholder}
+                aria-invalid={invalid}
+                className="w-full"
+            />
+            <ComboboxContent>
+                <ComboboxEmpty>Nincs találat.</ComboboxEmpty>
+                <ComboboxList>
+                    {(optionValue: string) => (
+                        <ComboboxItem key={optionValue} value={optionValue}>
+                            {optionLabels.get(optionValue)}
+                        </ComboboxItem>
+                    )}
+                </ComboboxList>
+            </ComboboxContent>
+        </Combobox>
+    );
+}
+
 export {
     Combobox,
     ComboboxInput,
@@ -328,4 +397,5 @@ export {
     ComboboxChipsInput,
     ComboboxTrigger,
     ComboboxValue,
+    OptionCombobox,
 };

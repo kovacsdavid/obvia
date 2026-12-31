@@ -82,31 +82,71 @@ describe("receipt date and time form", () => {
         mocks.id = undefined;
         mocks.timezone = "Europe/Budapest";
         mocks.dispatch.mockReset();
-        mocks.dispatch.mockImplementation((action: { kind: string }) => ({
-            unwrap: async () => ({
-                kind: "success",
-                data: {
-                    data:
-                        action.kind === "get"
-                            ? {
-                                  customer: { id: "customer" },
-                                  item_identifier_type: { id: "identifier" },
-                                  item_identifier_value: "serial",
-                                  received_at: "2026-10-25T01:30:12.123456Z",
-                              }
-                            : action.kind === "list"
-                              ? []
-                              : action.kind === "create" ||
-                                  action.kind === "update"
-                                ? { id: "handover-id" }
-                                : null,
-                },
+        mocks.dispatch.mockImplementation(
+            (action: { kind: string; payload?: { list?: string } }) => ({
+                unwrap: async () => ({
+                    kind: "success",
+                    data: {
+                        data:
+                            action.kind === "get"
+                                ? {
+                                      customer: { id: "customer" },
+                                      item_identifier_type: {
+                                          id: "identifier",
+                                      },
+                                      item_identifier_value: "serial",
+                                      received_at:
+                                          "2026-10-25T01:30:12.123456Z",
+                                  }
+                                : action.kind === "list"
+                                  ? action.payload?.list === "customers"
+                                      ? [
+                                            {
+                                                value: "customer-1",
+                                                title: "Northwind Repair",
+                                            },
+                                            {
+                                                value: "customer-2",
+                                                title: "Southwind Repair",
+                                            },
+                                        ]
+                                      : []
+                                  : action.kind === "create" ||
+                                      action.kind === "update"
+                                    ? { id: "handover-id" }
+                                    : null,
+                    },
+                }),
             }),
-        }));
+        );
     });
     afterEach(() => {
         cleanup();
         vi.useRealTimers();
+    });
+
+    it("filters customers and submits the selected customer ID", async () => {
+        render(<Edit />);
+        const customer = screen.getByRole("combobox", { name: "Vevő" });
+        fireEvent.keyDown(customer, { key: "ArrowDown" });
+        fireEvent.change(customer, { target: { value: "Northwind" } });
+        fireEvent.click(
+            await screen.findByRole("option", { name: "Northwind Repair" }),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Létrehozás" }));
+        await waitFor(() =>
+            expect(mocks.dispatch).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    kind: "create",
+                    payload: expect.objectContaining({
+                        input: expect.objectContaining({
+                            customer_id: "customer-1",
+                        }),
+                    }),
+                }),
+            ),
+        );
     });
 
     it("defaults to now in the account timezone and submits that instant untouched", async () => {

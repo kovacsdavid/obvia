@@ -62,6 +62,7 @@ import {
 } from "@/components/modules/handover_and_acceptance/lib/receivedAt";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { toast } from "@/components/ui/toast-lib";
+import { OptionCombobox } from "@/components/ui/combobox";
 
 interface EditProps {
     showCard?: boolean;
@@ -425,32 +426,17 @@ export default function Edit({
                                         <Plus />
                                     </Button>
                                 </div>
-                                <Select
+                                <OptionCombobox
+                                    id="customer_id"
                                     value={form.customer_id}
+                                    options={customersList}
+                                    placeholder="Válassz vevőt"
+                                    invalid={isInvalidField("customer_id")}
                                     onValueChange={(value) => {
                                         clearError("customer_id");
                                         setFormField("customer_id", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className="w-full"
-                                        aria-invalid={isInvalidField(
-                                            "customer_id",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {customersList.map((customer) => (
-                                            <SelectItem
-                                                key={customer.value}
-                                                value={customer.value}
-                                            >
-                                                {customer.title}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.customer_id} />
                             </Field>
 
@@ -470,12 +456,15 @@ export default function Edit({
                                 >
                                     Tárgy gyártója
                                 </FieldLabel>
-                                <Select
-                                    value={
-                                        form.item_make_id === ""
-                                            ? ""
-                                            : form.item_make_id
-                                    }
+                                <OptionCombobox
+                                    id="item_make_id"
+                                    value={form.item_make_id}
+                                    options={[
+                                        ...itemMakesList,
+                                        { value: "other", title: "Új gyártó" },
+                                    ]}
+                                    placeholder="Válassz gyártót"
+                                    invalid={isInvalidField("item_make_id")}
                                     onValueChange={(value) => {
                                         clearError("item_make_id");
                                         clearError("new_item_make");
@@ -484,40 +473,7 @@ export default function Edit({
                                         setFormField("new_item_model", "");
                                         void loadItemModels(value);
                                     }}
-                                >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Nincs megadva" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="">
-                                            Nincs megadva
-                                        </SelectItem>
-                                        {itemMakesList.map((make) => (
-                                            <SelectItem
-                                                key={make.value}
-                                                value={make.value}
-                                            >
-                                                {make.title}
-                                            </SelectItem>
-                                        ))}
-                                        {form.item_make_id &&
-                                            form.item_make_id !== "other" &&
-                                            !itemMakesList.some(
-                                                (make) =>
-                                                    make.value ===
-                                                    form.item_make_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={form.item_make_id}
-                                                >
-                                                    Meglévő gyártó
-                                                </SelectItem>
-                                            )}
-                                        <SelectItem value="other">
-                                            Új gyártó
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                />
                                 {form.item_make_id === "other" && (
                                     <Input
                                         value={form.new_item_make}
@@ -551,51 +507,21 @@ export default function Edit({
                                 >
                                     Tárgy típusa
                                 </FieldLabel>
-                                <Select
-                                    value={
-                                        form.item_model_id === ""
-                                            ? ""
-                                            : form.item_model_id
-                                    }
+                                <OptionCombobox
+                                    id="item_model_id"
+                                    value={form.item_model_id}
+                                    options={[
+                                        ...itemModelsList,
+                                        { value: "other", title: "Új típus" },
+                                    ]}
+                                    placeholder="Válassz típust"
+                                    invalid={isInvalidField("item_model_id")}
                                     onValueChange={(value) => {
                                         clearError("item_model_id");
                                         clearError("new_item_model");
                                         setFormField("item_model_id", value);
                                     }}
-                                >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Nincs megadva" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="">
-                                            Nincs megadva
-                                        </SelectItem>
-                                        {itemModelsList.map((model) => (
-                                            <SelectItem
-                                                key={model.value}
-                                                value={model.value}
-                                            >
-                                                {model.title}
-                                            </SelectItem>
-                                        ))}
-                                        {form.item_model_id &&
-                                            form.item_model_id !== "other" &&
-                                            !itemModelsList.some(
-                                                (model) =>
-                                                    model.value ===
-                                                    form.item_model_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={form.item_model_id}
-                                                >
-                                                    Meglévő típus
-                                                </SelectItem>
-                                            )}
-                                        <SelectItem value="other">
-                                            Új típus
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                />
                                 {form.item_model_id === "other" && (
                                     <Input
                                         value={form.new_item_model}
@@ -629,12 +555,20 @@ export default function Edit({
                                 >
                                     Azonosító típusa
                                 </FieldLabel>
-                                <Select
-                                    value={
-                                        form.item_identifier_type_id === ""
-                                            ? ""
-                                            : form.item_identifier_type_id
-                                    }
+                                <OptionCombobox
+                                    id="item_identifier_type_id"
+                                    value={form.item_identifier_type_id}
+                                    options={[
+                                        ...itemIdentifierTypesList,
+                                        {
+                                            value: "other",
+                                            title: "Új azonosító típus",
+                                        },
+                                    ]}
+                                    placeholder="Válassz azonosító típust"
+                                    invalid={isInvalidField(
+                                        "item_identifier_type_id",
+                                    )}
                                     onValueChange={(value) => {
                                         clearError("item_identifier_type_id");
                                         clearError("new_item_identifier_type");
@@ -643,42 +577,7 @@ export default function Edit({
                                             value,
                                         );
                                     }}
-                                >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Válasszon" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {itemIdentifierTypesList.map(
-                                            (identifierType) => (
-                                                <SelectItem
-                                                    key={identifierType.value}
-                                                    value={identifierType.value}
-                                                >
-                                                    {identifierType.title}
-                                                </SelectItem>
-                                            ),
-                                        )}
-                                        {form.item_identifier_type_id &&
-                                            form.item_identifier_type_id !==
-                                                "other" &&
-                                            !itemIdentifierTypesList.some(
-                                                (identifierType) =>
-                                                    identifierType.value ===
-                                                    form.item_identifier_type_id,
-                                            ) && (
-                                                <SelectItem
-                                                    value={
-                                                        form.item_identifier_type_id
-                                                    }
-                                                >
-                                                    Meglévő típus
-                                                </SelectItem>
-                                            )}
-                                        <SelectItem value="other">
-                                            Új azonosító típus
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                />
                                 {form.item_identifier_type_id === "other" && (
                                     <Input
                                         value={form.new_item_identifier_type}
@@ -1008,7 +907,7 @@ export default function Edit({
                                                         !!receivedAtError
                                                     }
                                                 >
-                                                    <SelectValue placeholder="Válasszon időeltolást" />
+                                                    <SelectValue placeholder="Válassz időeltolást" />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {receiptTimeResult.options.map(

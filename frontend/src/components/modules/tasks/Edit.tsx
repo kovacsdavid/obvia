@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/field";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { toast } from "@/components/ui/toast-lib";
+import { OptionCombobox } from "@/components/ui/combobox";
 
 interface EditProps {
     showCard?: boolean;
@@ -448,32 +449,17 @@ export default function Edit({
                                         </Button>
                                     </div>
                                 </div>
-                                <Select
+                                <OptionCombobox
+                                    id="service_id"
                                     value={form.service_id}
-                                    onValueChange={(val) => {
+                                    options={serviceList}
+                                    placeholder="Válasszon szolgáltatást"
+                                    invalid={isInvalidField("service_id")}
+                                    onValueChange={(value) => {
                                         clearError("service_id");
-                                        setFormField("service_id", val);
+                                        setFormField("service_id", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "service_id",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {serviceList.map((service) => (
-                                            <SelectItem
-                                                key={service.value}
-                                                value={service.value}
-                                            >
-                                                {service.title}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.service_id} />
                             </Field>
 
@@ -502,34 +488,17 @@ export default function Edit({
                                 <FieldLabel htmlFor="currency_code" required>
                                     Pénznem
                                 </FieldLabel>
-                                <Select
+                                <OptionCombobox
+                                    id="currency_code"
                                     value={form.currency_code}
-                                    onValueChange={(val) => {
+                                    options={currencyList}
+                                    placeholder="Válasszon pénznemet"
+                                    invalid={isInvalidField("currency_code")}
+                                    onValueChange={(value) => {
                                         clearError("currency_code");
-                                        setFormField("currency_code", val);
+                                        setFormField("currency_code", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "currency_code",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {currencyList.map((currency) => {
-                                            return (
-                                                <SelectItem
-                                                    key={currency.value}
-                                                    value={currency.value}
-                                                >
-                                                    {currency.title}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.currency_code} />
                             </Field>
                             <Field data-invalid={isInvalidField("quantity")}>

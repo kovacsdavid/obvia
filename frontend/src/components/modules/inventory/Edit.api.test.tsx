@@ -150,11 +150,11 @@ it("shows backend field errors without navigating", async () => {
 });
 
 it.each([
-    ["Termék létrehozása", "Complete product", "New product", 0],
-    ["Raktár létrehozása", "Complete warehouse", "New warehouse", 1],
+    ["Termék létrehozása", "Complete product", "New product", "Termék", 0],
+    ["Raktár létrehozása", "Complete warehouse", "New warehouse", "Raktár", 1],
 ])(
     "refreshes lists and selects newly created %s",
-    async (dialog, button, selected, index) => {
+    async (dialog, button, selected, fieldLabel, index) => {
         const { container } = render(<Edit createOnly />);
         await waitFor(() => expect(mocks.dispatch).toHaveBeenCalledTimes(3));
         const buttons = container.querySelectorAll(
@@ -172,11 +172,7 @@ it.each([
             ).not.toBeInTheDocument(),
         );
         await waitFor(() =>
-            expect(
-                screen.getByText(selected, {
-                    selector: "span[data-slot='select-value']",
-                }),
-            ).toBeVisible(),
+            expect(screen.getByLabelText(fieldLabel)).toHaveValue(selected),
         );
         expect(
             mocks.dispatch.mock.calls.filter(

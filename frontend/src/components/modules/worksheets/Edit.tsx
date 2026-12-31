@@ -29,13 +29,7 @@ import {
     update,
 } from "@/components/modules/worksheets/lib/slice.ts";
 import { type SelectOptionList } from "@/lib/interface.ts";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select.tsx";
+import { OptionCombobox } from "@/components/ui/combobox";
 import { useSelectList } from "@/hooks/use_select_list.ts";
 import { useNavigate } from "react-router";
 import { useParams } from "react-router";
@@ -54,6 +48,13 @@ import {
 } from "@/components/ui/field";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { toast } from "@/components/ui/toast-lib";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select.tsx";
 
 interface EditProps {
     showCard?: boolean;
@@ -247,25 +248,6 @@ export default function Edit({
                             {`Munkalap ${id ? "módosítás" : "létrehozás"}`}
                         </FieldLegend>
                         <FieldGroup>
-                            <Field data-invalid={isInvalidField("description")}>
-                                <FieldLabel htmlFor="description">
-                                    Leírás
-                                </FieldLabel>
-                                <Input
-                                    id="description"
-                                    type="text"
-                                    value={form.description}
-                                    onChange={(e) => {
-                                        clearError("description");
-                                        setFormField(
-                                            "description",
-                                            e.target.value,
-                                        );
-                                    }}
-                                    aria-invalid={isInvalidField("description")}
-                                />
-                                <FieldErrorV2 error={errors?.description} />
-                            </Field>
                             <Field data-invalid={isInvalidField("customer_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
@@ -288,35 +270,37 @@ export default function Edit({
                                         </Button>
                                     </div>
                                 </div>
-                                <Select
+                                <OptionCombobox
+                                    id="customer_id"
                                     value={form.customer_id}
-                                    onValueChange={(val) => {
+                                    options={customersList}
+                                    placeholder="Válasszon vevőt"
+                                    invalid={isInvalidField("customer_id")}
+                                    onValueChange={(value) => {
                                         clearError("customer_id");
-                                        setFormField("customer_id", val);
+                                        setFormField("customer_id", value);
                                     }}
-                                >
-                                    <SelectTrigger
-                                        className={"w-full"}
-                                        aria-invalid={isInvalidField(
-                                            "customer_id",
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {customersList.map((customer) => {
-                                            return (
-                                                <SelectItem
-                                                    key={customer.value}
-                                                    value={customer.value}
-                                                >
-                                                    {customer.title}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <FieldErrorV2 error={errors?.customer_id} />
+                            </Field>
+                            <Field data-invalid={isInvalidField("description")}>
+                                <FieldLabel htmlFor="description">
+                                    Leírás
+                                </FieldLabel>
+                                <Input
+                                    id="description"
+                                    type="text"
+                                    value={form.description}
+                                    onChange={(e) => {
+                                        clearError("description");
+                                        setFormField(
+                                            "description",
+                                            e.target.value,
+                                        );
+                                    }}
+                                    aria-invalid={isInvalidField("description")}
+                                />
+                                <FieldErrorV2 error={errors?.description} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
                                 <FieldLabel htmlFor="status" required>

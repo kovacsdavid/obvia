@@ -82,9 +82,11 @@ export default function Edit({
         email: "",
         phone_number: "",
         status: "active",
-        billing_address: defaultAddress(),
+        billing_address: undefined,
         mailing_address: undefined,
     });
+    const savedBillingAddress =
+        React.useRef<CustomerFormState["billing_address"]>(undefined);
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const [errors, setErrors] = React.useState<CustomerErrors | null>(null);
@@ -104,6 +106,26 @@ export default function Edit({
             setFormField("mailing_address", defaultAddress());
         } else {
             setFormField("mailing_address", undefined);
+        }
+    };
+
+    const handleNeedBillingAddressChange = () => {
+        if (form.billing_address == null) {
+            setFormField(
+                "billing_address",
+                savedBillingAddress.current ?? defaultAddress(),
+            );
+        } else {
+            savedBillingAddress.current = form.billing_address;
+            setFormField("billing_address", undefined);
+            setErrors((prev) => {
+                if (!prev) return prev;
+                const billingAddressErrors = { ...prev.billing_address };
+                for (const field of Object.keys(billingAddressErrors)) {
+                    billingAddressErrors[field] = null;
+                }
+                return { ...prev, billing_address: billingAddressErrors };
+            });
         }
     };
 
@@ -186,6 +208,7 @@ export default function Edit({
                                     mailing_address,
                                 } = data;
 
+                                savedBillingAddress.current = undefined;
                                 setForm({
                                     customer_type,
                                     name,
@@ -194,8 +217,7 @@ export default function Edit({
                                     phone_number: phone_number ?? "",
                                     status,
                                     billing_address:
-                                        normalizeAddress(billing_address) ??
-                                        defaultAddress(),
+                                        normalizeAddress(billing_address),
                                     mailing_address:
                                         normalizeAddress(mailing_address),
                                 });
@@ -428,6 +450,19 @@ export default function Edit({
                             </Field>
                         </FieldGroup>
                     </FieldSet>
+                    <FieldGroup className="mt-8">
+                        <Field orientation="horizontal">
+                            <Checkbox
+                                id="need_billing_address"
+                                checked={form.billing_address != null}
+                                onCheckedChange={handleNeedBillingAddressChange}
+                            />
+                            <FieldLabel htmlFor="need_billing_address">
+                                Számlázási cím megadása
+                            </FieldLabel>
+                        </Field>
+                    </FieldGroup>
+
                     <div className="mt-8">
                         <Address
                             label="Számlázási cím"
@@ -456,7 +491,7 @@ export default function Edit({
                                 }
                             />
                             <FieldLabel htmlFor="need_mailing_address">
-                                Levelezési cím eltér
+                                Levelezési cím megadása
                             </FieldLabel>
                         </Field>
                     </FieldGroup>

@@ -233,6 +233,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn customer_user_input_accepts_missing_or_null_billing_address() {
+        let helper = CustomerUserInputHelper {
+            id: None,
+            name: String::from("Teszt Elek"),
+            contact_name: String::new(),
+            email: String::new(),
+            phone_number: String::new(),
+            status: String::from("active"),
+            customer_type: String::from("natural"),
+            billing_address: None,
+            mailing_address: None,
+        };
+        let mut input = serde_json::to_value(helper).unwrap();
+
+        for omit_address in [false, true] {
+            if omit_address {
+                input.as_object_mut().unwrap().remove("billing_address");
+            }
+            let helper: CustomerUserInputHelper = serde_json::from_value(input.clone()).unwrap();
+            let customer = CustomerUserInput::try_from(helper).unwrap();
+            assert!(customer.billing_address.is_none());
+        }
+    }
+
+    #[test]
     fn valid_customer_user_input_natural() {
         let customer_user_input = CustomerUserInput::try_from(CustomerUserInputHelper {
             id: None,

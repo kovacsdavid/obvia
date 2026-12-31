@@ -29,12 +29,14 @@ interface useDataQueryProps {
     updateSpecialQueryParams?: ((parsedQuery: GetQuery) => void) | null;
     defaultOrderBy?: string;
     defaultOrder?: "asc" | "desc";
+    queryKey?: string;
 }
 
 export function useDataDisplayCommon({
     updateSpecialQueryParams = null,
     defaultOrderBy = "updated_at",
     defaultOrder = "desc",
+    queryKey = "q",
 }: useDataQueryProps = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const [page, setPage] = React.useState<number>(0);
@@ -42,7 +44,10 @@ export function useDataDisplayCommon({
     const [total, setTotal] = React.useState<number>(0);
     const [orderBy, setOrderBy] = React.useState("");
     const [order, setOrder] = React.useState("");
-    const rawQuery = useMemo(() => searchParams.get("q"), [searchParams]);
+    const rawQuery = useMemo(
+        () => searchParams.get(queryKey),
+        [searchParams, queryKey],
+    );
     const parsedQuery = useMemo(
         () => decode_url_encoded_get_query(rawQuery),
         [rawQuery],
@@ -94,7 +99,7 @@ export function useDataDisplayCommon({
 
     const paginatorSelect = (pageNumber: number) => {
         const currentQuery = decode_url_encoded_get_query(
-            searchParams.get("q"),
+            searchParams.get(queryKey),
         );
         if (
             typeof currentQuery.paging?.page === "number" &&
@@ -107,12 +112,12 @@ export function useDataDisplayCommon({
                 limit,
             };
         }
-        searchParams.set("q", encode_url_encoded_get_query(currentQuery));
+        searchParams.set(queryKey, encode_url_encoded_get_query(currentQuery));
         setSearchParams(searchParams);
     };
     const orderSelect = (orderBy: string) => {
         const currentQuery = decode_url_encoded_get_query(
-            searchParams.get("q"),
+            searchParams.get(queryKey),
         );
 
         if (
@@ -129,24 +134,30 @@ export function useDataDisplayCommon({
                 order: "asc",
             };
         }
-        searchParams.set("q", encode_url_encoded_get_query(currentQuery));
+        searchParams.set(queryKey, encode_url_encoded_get_query(currentQuery));
         setSearchParams(searchParams);
     };
 
     const filterSelect = (field: string, value: string) => {
         const currentQuery = decode_url_encoded_get_query(
-            searchParams.get("q"),
+            searchParams.get(queryKey),
         );
         if (value.trim().length > 0) {
             currentQuery.filtering = {
                 filter_by: field,
                 value,
             };
-            searchParams.set("q", encode_url_encoded_get_query(currentQuery));
+            searchParams.set(
+                queryKey,
+                encode_url_encoded_get_query(currentQuery),
+            );
             setSearchParams(searchParams);
         } else {
             delete currentQuery.filtering;
-            searchParams.set("q", encode_url_encoded_get_query(currentQuery));
+            searchParams.set(
+                queryKey,
+                encode_url_encoded_get_query(currentQuery),
+            );
             setSearchParams(searchParams);
         }
     };

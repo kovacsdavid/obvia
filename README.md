@@ -116,7 +116,7 @@ obvia/
    cargo run --bin obvia_server
    ```
 
-   The server binds to `0.0.0.0:3000` by default. On startup it creates or migrates the main database and all known tenant databases.
+   The server binds to `0.0.0.0:3000` by default. Create the configured main database before starting the server. Startup runs migrations on the main database and all known tenant databases; those databases must already exist and be accessible with the configured credentials.
 
 ### API Documentation
 

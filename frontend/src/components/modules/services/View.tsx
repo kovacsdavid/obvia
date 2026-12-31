@@ -55,6 +55,7 @@ import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { handleApiResult } from "@/lib/api/handleApiResult";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ActionTooltip } from "@/components/ui/action-tooltip";
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 
 export default function View() {
     const [data, setData] = React.useState<ServiceFull | null>(null);
@@ -145,15 +146,21 @@ export default function View() {
                                         <Printer />
                                     </Button>
                                 </ActionTooltip>
-                                <ActionTooltip label="Törlés">
-                                    <Button
-                                        size={"sm"}
-                                        variant={"destructive"}
-                                        onClick={() => handleDelete(data.id)}
-                                    >
-                                        <Trash />
-                                    </Button>
-                                </ActionTooltip>
+                                <DeleteConfirmation
+                                    onConfirm={() => handleDelete(data.id)}
+                                >
+                                    {(requestDelete) => (
+                                        <ActionTooltip label="Törlés">
+                                            <Button
+                                                size={"sm"}
+                                                variant={"destructive"}
+                                                onClick={requestDelete}
+                                            >
+                                                <Trash />
+                                            </Button>
+                                        </ActionTooltip>
+                                    )}
+                                </DeleteConfirmation>
                             </ButtonGroup>
                             <Table>
                                 <TableBody>

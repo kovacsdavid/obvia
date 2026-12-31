@@ -52,6 +52,7 @@ import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ActionTooltip } from "@/components/ui/action-tooltip";
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { Pencil, Printer, Trash } from "lucide-react";
 
 export default function View() {
@@ -140,15 +141,21 @@ export default function View() {
                                         <Printer />
                                     </Button>
                                 </ActionTooltip>
-                                <ActionTooltip label="Törlés">
-                                    <Button
-                                        size={"sm"}
-                                        variant={"destructive"}
-                                        onClick={() => handleDelete(data.id)}
-                                    >
-                                        <Trash />
-                                    </Button>
-                                </ActionTooltip>
+                                <DeleteConfirmation
+                                    onConfirm={() => handleDelete(data.id)}
+                                >
+                                    {(requestDelete) => (
+                                        <ActionTooltip label="Törlés">
+                                            <Button
+                                                size={"sm"}
+                                                variant={"destructive"}
+                                                onClick={requestDelete}
+                                            >
+                                                <Trash />
+                                            </Button>
+                                        </ActionTooltip>
+                                    )}
+                                </DeleteConfirmation>
                             </ButtonGroup>
                             <Table>
                                 <TableBody>

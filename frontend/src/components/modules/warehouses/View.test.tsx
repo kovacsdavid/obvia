@@ -17,7 +17,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -39,6 +45,7 @@ vi.mock("@/components/modules/activity_feed/ActivityFeed", () => ({
 }));
 vi.mock("@/components/modules/warehouses/lib/slice.ts", () => ({
     get_full: (payload: unknown) => ({ kind: "get_full", payload }),
+    deleteItem: (payload: unknown) => ({ kind: "delete", payload }),
 }));
 afterEach(cleanup);
 
@@ -68,4 +75,43 @@ it("loads the full warehouse and renders it", async () => {
         kind: "get_full",
         payload: { uuid: "warehouse-id" },
     });
+});
+
+it("only deletes the warehouse after confirmation", async () => {
+    mocks.dispatch.mockClear();
+    mocks.navigate.mockClear();
+    mocks.dispatch.mockImplementation((action: { kind: string }) => ({
+        unwrap: async () =>
+            action.kind === "get_full"
+                ? {
+                      kind: "success",
+                      data: {
+                          data: {
+                              id: "warehouse-id",
+                              name: "Main warehouse",
+                              status: "active",
+                              created_by: apiUser,
+                              created_at: "2026-01-01T00:00:00Z",
+                              updated_at: "2026-01-01T00:00:00Z",
+                          },
+                      },
+                  }
+                : { kind: "success", data: {} },
+    }));
+    render(<View />);
+    await screen.findByText("Main warehouse");
+    fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({
+        kind: "delete",
+        payload: { uuid: "warehouse-id" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mégsem" }));
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
+    fireEvent.click(screen.getByRole("button", { name: "Törlés" }));
+    expect(mocks.dispatch).toHaveBeenCalledWith({
+        kind: "delete",
+        payload: { uuid: "warehouse-id" },
+    });
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(-1));
 });

@@ -49,6 +49,7 @@ import { useAuth } from "@/hooks/use_auth";
 import { getUserDisplayName } from "@/components/modules/users/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ActionTooltip } from "@/components/ui/action-tooltip";
+import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { deleteItem, print } from "@/components/modules/inventory/lib/slice.ts";
 import InventoryMovementsList from "@/components/modules/inventory_movements/List";
 import InventoryReservationsList from "@/components/modules/inventory_reservations/List";
@@ -141,15 +142,21 @@ export default function View() {
                                         <Printer />
                                     </Button>
                                 </ActionTooltip>
-                                <ActionTooltip label="Törlés">
-                                    <Button
-                                        size={"sm"}
-                                        variant={"destructive"}
-                                        onClick={() => handleDelete(data.id)}
-                                    >
-                                        <Trash />
-                                    </Button>
-                                </ActionTooltip>
+                                <DeleteConfirmation
+                                    onConfirm={() => handleDelete(data.id)}
+                                >
+                                    {(requestDelete) => (
+                                        <ActionTooltip label="Törlés">
+                                            <Button
+                                                size={"sm"}
+                                                variant={"destructive"}
+                                                onClick={requestDelete}
+                                            >
+                                                <Trash />
+                                            </Button>
+                                        </ActionTooltip>
+                                    )}
+                                </DeleteConfirmation>
                             </ButtonGroup>
                             <Table>
                                 <TableBody>

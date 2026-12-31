@@ -249,7 +249,10 @@ export default function Edit() {
                                         >
                                             <div className="flex items-center w-full">
                                                 <div className="flex flex-1 items-center">
-                                                    <FieldLabel htmlFor="inventory_id">
+                                                    <FieldLabel
+                                                        htmlFor="inventory_id"
+                                                        required
+                                                    >
                                                         Raktárkészlet
                                                     </FieldLabel>
                                                 </div>
@@ -319,7 +322,7 @@ export default function Edit() {
                                 <Field
                                     data-invalid={isInvalidField("quantity")}
                                 >
-                                    <FieldLabel htmlFor="quantity">
+                                    <FieldLabel htmlFor="quantity" required>
                                         Mennyiség
                                     </FieldLabel>
                                     <Input
@@ -346,7 +349,10 @@ export default function Edit() {
                                         "reference_type",
                                     )}
                                 >
-                                    <FieldLabel htmlFor="reference_type">
+                                    <FieldLabel
+                                        htmlFor="reference_type"
+                                        required={form.reference_id !== ""}
+                                    >
                                         Hivatkozás típusa
                                     </FieldLabel>
                                     <Select
@@ -430,7 +436,10 @@ export default function Edit() {
                                         "reserved_until",
                                     )}
                                 >
-                                    <FieldLabel htmlFor="reserved_until">
+                                    <FieldLabel
+                                        htmlFor="reserved_until"
+                                        required
+                                    >
                                         Foglalás lejárata
                                     </FieldLabel>
                                     <Input
@@ -454,7 +463,7 @@ export default function Edit() {
                                 </Field>
 
                                 <Field data-invalid={isInvalidField("status")}>
-                                    <FieldLabel htmlFor="status">
+                                    <FieldLabel htmlFor="status" required>
                                         Státusz
                                     </FieldLabel>
                                     <Select

@@ -408,7 +408,10 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("customer_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="customer_id">
+                                        <FieldLabel
+                                            htmlFor="customer_id"
+                                            required
+                                        >
                                             Vevő
                                         </FieldLabel>
                                     </div>
@@ -457,7 +460,14 @@ export default function Edit({
                                     isInvalidField("new_item_make")
                                 }
                             >
-                                <FieldLabel htmlFor="item_make_id">
+                                <FieldLabel
+                                    htmlFor="item_make_id"
+                                    required={
+                                        form.item_make_id === "other" ||
+                                        form.item_model_id.trim() !== "" ||
+                                        form.new_item_model.trim() !== ""
+                                    }
+                                >
                                     Tárgy gyártója
                                 </FieldLabel>
                                 <Select
@@ -535,7 +545,10 @@ export default function Edit({
                                     isInvalidField("new_item_model")
                                 }
                             >
-                                <FieldLabel htmlFor="item_model_id">
+                                <FieldLabel
+                                    htmlFor="item_model_id"
+                                    required={form.item_model_id === "other"}
+                                >
                                     Tárgy típusa
                                 </FieldLabel>
                                 <Select
@@ -610,7 +623,10 @@ export default function Edit({
                                     isInvalidField("new_item_identifier_type")
                                 }
                             >
-                                <FieldLabel htmlFor="item_identifier_type_id">
+                                <FieldLabel
+                                    htmlFor="item_identifier_type_id"
+                                    required
+                                >
                                     Azonosító típusa
                                 </FieldLabel>
                                 <Select
@@ -691,7 +707,10 @@ export default function Edit({
                                     "item_identifier_value",
                                 )}
                             >
-                                <FieldLabel htmlFor="item_identifier_value">
+                                <FieldLabel
+                                    htmlFor="item_identifier_value"
+                                    required
+                                >
                                     Azonosító értéke
                                 </FieldLabel>
                                 <Input
@@ -944,7 +963,7 @@ export default function Edit({
                                     isInvalidField("received_at")
                                 }
                             >
-                                <FieldLabel htmlFor="received_at">
+                                <FieldLabel htmlFor="received_at" required>
                                     Átvétel dátuma és időpontja{" "}
                                     {claims?.tz ? `(${claims.tz})` : ""}
                                 </FieldLabel>

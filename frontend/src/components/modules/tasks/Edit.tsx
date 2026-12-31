@@ -374,7 +374,10 @@ export default function Edit({
                                 >
                                     <div className="flex items-center w-full">
                                         <div className="flex flex-1 items-center">
-                                            <FieldLabel htmlFor="worksheet_id">
+                                            <FieldLabel
+                                                htmlFor="worksheet_id"
+                                                required
+                                            >
                                                 Munkalap
                                             </FieldLabel>
                                         </div>
@@ -426,7 +429,10 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("service_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="service_id">
+                                        <FieldLabel
+                                            htmlFor="service_id"
+                                            required
+                                        >
                                             Szolgáltatás
                                         </FieldLabel>
                                     </div>
@@ -493,7 +499,7 @@ export default function Edit({
                             <Field
                                 data-invalid={isInvalidField("currency_code")}
                             >
-                                <FieldLabel htmlFor="currency_code">
+                                <FieldLabel htmlFor="currency_code" required>
                                     Pénznem
                                 </FieldLabel>
                                 <Select
@@ -569,7 +575,7 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("tax_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="tax_id">
+                                        <FieldLabel htmlFor="tax_id" required>
                                             Adó
                                         </FieldLabel>
                                     </div>
@@ -612,7 +618,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.tax_id} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

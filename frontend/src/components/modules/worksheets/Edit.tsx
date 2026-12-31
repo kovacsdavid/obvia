@@ -269,7 +269,10 @@ export default function Edit({
                             <Field data-invalid={isInvalidField("customer_id")}>
                                 <div className="flex items-center w-full">
                                     <div className="flex flex-1 items-center">
-                                        <FieldLabel htmlFor="customer_id">
+                                        <FieldLabel
+                                            htmlFor="customer_id"
+                                            required
+                                        >
                                             Vevő
                                         </FieldLabel>
                                     </div>
@@ -316,7 +319,7 @@ export default function Edit({
                                 <FieldErrorV2 error={errors?.customer_id} />
                             </Field>
                             <Field data-invalid={isInvalidField("status")}>
-                                <FieldLabel htmlFor="status">
+                                <FieldLabel htmlFor="status" required>
                                     Státusz
                                 </FieldLabel>
                                 <Select

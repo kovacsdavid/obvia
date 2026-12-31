@@ -191,7 +191,7 @@ export default function Address({
                     <FieldLegend>{label}</FieldLegend>
                     <FieldGroup>
                         <Field data-invalid={typeof errors?.type === "string"}>
-                            <FieldLabel htmlFor={`${id_prefix}_type`}>
+                            <FieldLabel htmlFor={`${id_prefix}_type`} required>
                                 Típus
                             </FieldLabel>
                             <Select
@@ -232,7 +232,10 @@ export default function Address({
                                 "string"
                             }
                         >
-                            <FieldLabel htmlFor={`${id_prefix}_country_code`}>
+                            <FieldLabel
+                                htmlFor={`${id_prefix}_country_code`}
+                                required
+                            >
                                 Ország
                             </FieldLabel>
                             {/*
@@ -301,7 +304,10 @@ export default function Address({
                                 typeof errors?.postal_code === "string"
                             }
                         >
-                            <FieldLabel htmlFor={`${id_prefix}_postal_code`}>
+                            <FieldLabel
+                                htmlFor={`${id_prefix}_postal_code`}
+                                required
+                            >
                                 Irányítószám
                             </FieldLabel>
                             <Input
@@ -329,7 +335,10 @@ export default function Address({
                                 typeof errors?.settlement === "string"
                             }
                         >
-                            <FieldLabel htmlFor={`${id_prefix}_settlement`}>
+                            <FieldLabel
+                                htmlFor={`${id_prefix}_settlement`}
+                                required
+                            >
                                 Település
                             </FieldLabel>
                             <Input
@@ -422,6 +431,7 @@ export default function Address({
                                 >
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_name_of_public_space`}
+                                        required
                                     >
                                         Közterület neve
                                     </FieldLabel>
@@ -459,6 +469,7 @@ export default function Address({
                                 >
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_type_of_public_space`}
+                                        required
                                     >
                                         Közterület neve
                                     </FieldLabel>
@@ -495,6 +506,7 @@ export default function Address({
                                 >
                                     <FieldLabel
                                         htmlFor={`${id_prefix}_house_number`}
+                                        required
                                     >
                                         Házszám
                                     </FieldLabel>

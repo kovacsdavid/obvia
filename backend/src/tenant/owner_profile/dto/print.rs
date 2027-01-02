@@ -25,6 +25,13 @@ use derive_builder::Builder;
 use serde::Serialize;
 use uuid::Uuid;
 
+#[derive(Clone, Serialize, PartialEq, Debug)]
+pub struct PrintWithOwner<T> {
+    #[serde(flatten)]
+    pub data: T,
+    pub owner_profile: OwnerProfilePrint,
+}
+
 #[derive(Clone, Serialize, PartialEq, Debug, Builder)]
 #[builder(build_fn(error = "CommonBuilderError"))]
 pub struct OwnerProfilePrint {
@@ -111,6 +118,18 @@ mod tests {
 
     use super::*;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn print_with_owner_serializes_flat_payload() {
+        let payload = PrintWithOwner {
+            data: serde_json::json!({"name": "Example"}),
+            owner_profile: (test_owner_profile_full_builder().build().unwrap(), *TEST_TZ).into(),
+        };
+        let serialized = serde_json::to_value(payload).unwrap();
+        assert_eq!(serialized["name"], "Example");
+        assert!(serialized["owner_profile"].is_object());
+        assert!(serialized.get("data").is_none());
+    }
 
     #[test]
     fn test_from_owner_profile_full() {

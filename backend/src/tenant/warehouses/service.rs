@@ -27,6 +27,8 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::warehouses::dto::print::WarehousePrint;
 use crate::tenant::warehouses::dto::user_input::WarehouseUserInput;
 use crate::tenant::warehouses::model::{Warehouse, WarehouseFull, test_warehouse_full_builder};
@@ -202,25 +204,45 @@ where
             .await?)
     }
     async fn print(&self, payload: Uuid) -> WarehousesServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WarehouseView,
-            WarehousePrint::from((
-                self.app_state()
-                    .warehouses_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: WarehousePrint::from((
+                    self.app_state()
+                        .warehouses_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> WarehousesServiceResult<()> {
         let warehouse_id = "4f321721-37c6-4e91-8e42-6281c36937bc".parse()?;
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::WarehouseView,
-            WarehousePrint::from((
-                test_warehouse_full_builder().id(warehouse_id).build()?,
-                *TEST_TZ,
-            )),
+            PrintWithOwner {
+                data: WarehousePrint::from((
+                    test_warehouse_full_builder().id(warehouse_id).build()?,
+                    *TEST_TZ,
+                )),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()?,
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

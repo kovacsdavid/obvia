@@ -28,6 +28,8 @@ use crate::common::query_parser::ResourceQuery;
 use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::{AppStateInterface, CommonBuilderError, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::services::model::test_service_full_builder;
 use crate::tenant::tasks::dto::print::TaskPrint;
 use crate::tenant::tasks::dto::user_input::TaskUserInput;
@@ -257,15 +259,26 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> TasksServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaskView,
-            TaskPrint::from((
-                self.app_state()
-                    .tasks_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: TaskPrint::from((
+                    self.app_state()
+                        .tasks_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
 
@@ -274,13 +287,22 @@ where
         let service_id = "0db82400-91a3-446a-8374-195f326fb5c7".parse()?;
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::TaskView,
-            TaskPrint::from((
-                test_task_full_builder()
-                    .id(task_id)
-                    .service(test_service_full_builder().id(service_id).build()?)
-                    .build()?,
-                *TEST_TZ,
-            )),
+            PrintWithOwner {
+                data: TaskPrint::from((
+                    test_task_full_builder()
+                        .id(task_id)
+                        .service(test_service_full_builder().id(service_id).build()?)
+                        .build()?,
+                    *TEST_TZ,
+                )),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()?,
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

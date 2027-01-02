@@ -17,64 +17,33 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Szolgáltatás*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let service = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(service, "owner_profile", default: none), "Szolgáltatás")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Szolgáltatás adatai", (
+	field(service, "id"),
+	field(service, "name"),
+	field(service, "description"),
+	field(service, "default_price"),
+	field(field(service, "default_tax", default: none), "description"),
+	field(service, "currency"),
+	field(service, "status"),
+))
+#row("Azonosító", field(service, "id"))
+#row("Megnevezés", field(service, "name"))
+#row("Leírás", field(service, "description"))
+#row("Alapértelmezett ár", field(service, "default_price"))
+#row("Alapértelmezett adózás", field(field(service, "default_tax", default: none), "description"))
+#row("Alapértelmezett pénznem", field(service, "currency"))
+#row("Státusz", field(service, "status"))
 
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#let service = json(bytes(sys.inputs.at("payload", default: "[]")))
-#let default_tax = service.default_tax
-#let currency = service.currency
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Szolgáltatás adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(service, "id")),
-  ..row("Megnevezés", field(service, "name")),
-  ..row("Leírás", field(service, "description")),
-  ..row("Alapértelmezett ár", field(service, "default_price")),
-  ..row("Alapértelmezett adózás", if service.default_tax == none { "-" } else { field(service.default_tax, "description") }),
-  ..row("Alapértelmezett pénznem", field(service, "currency")),
-  ..row("Státusz", field(service, "status")),
-  ..row("Létrehozta", user-display(service.created_by)),
-  ..row("Létrehozva", field(service, "created_at")),
-  ..row("Frissítve", field(service, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(service, "created_by", default: none)),
+	field(service, "created_at"),
+	field(service, "updated_at"),
+))
+#row("Létrehozta", user-display(field(service, "created_by", default: none)))
+#row("Létrehozva", field(service, "created_at"))
+#row("Frissítve", field(service, "updated_at"))

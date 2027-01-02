@@ -39,6 +39,8 @@ use crate::tenant::inventory_movements::model::{InventoryMovement, InventoryMove
 use crate::tenant::inventory_movements::types::{
     InventoryMovementFilterBy, InventoryMovementOrderBy,
 };
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::products::model::test_product_full_builder;
 use crate::tenant::warehouses::model::test_warehouse_full_builder;
 use axum::http::StatusCode;
@@ -366,15 +368,26 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> InventoryMovementsServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            InventoryMovementPrint::from((
-                self.app_state()
-                    .inventory_movements_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: InventoryMovementPrint::from((
+                    self.app_state()
+                        .inventory_movements_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> InventoryMovementsServiceResult<()> {
@@ -385,20 +398,29 @@ where
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryMovementView,
-            InventoryMovementPrint::from((
-                test_inventory_movement_full_builder()
-                    .id(inventory_movement_id)
-                    .reference_id(Some(reference_id))
-                    .inventory(
-                        test_inventory_full_builder()
-                            .id(inventory_id)
-                            .product(test_product_full_builder().build()?)
-                            .warehouse(test_warehouse_full_builder().build()?)
-                            .build()?,
-                    )
-                    .build()?,
-                *TEST_TZ,
-            )),
+            PrintWithOwner {
+                data: InventoryMovementPrint::from((
+                    test_inventory_movement_full_builder()
+                        .id(inventory_movement_id)
+                        .reference_id(Some(reference_id))
+                        .inventory(
+                            test_inventory_full_builder()
+                                .id(inventory_id)
+                                .product(test_product_full_builder().build()?)
+                                .warehouse(test_warehouse_full_builder().build()?)
+                                .build()?,
+                        )
+                        .build()?,
+                    *TEST_TZ,
+                )),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()?,
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

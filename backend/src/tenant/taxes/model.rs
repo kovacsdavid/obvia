@@ -71,6 +71,15 @@ pub struct TaxFull {
     pub deleted_at: Option<DateTime<Utc>>,
 }
 
+impl TaxFull {
+    pub fn gross_amount(&self, net_amount: &BigDecimal) -> BigDecimal {
+        match (&self.rate, self.is_rate_applicable) {
+            (Some(rate), true) => net_amount * (BigDecimal::from(1) + rate / BigDecimal::from(100)),
+            _ => net_amount.clone(),
+        }
+    }
+}
+
 impl From<(Tax, Country, User)> for TaxFull {
     fn from((tax, country, created_by): (Tax, Country, User)) -> Self {
         Self {
@@ -112,4 +121,23 @@ pub fn test_tax_full_builder() -> TaxFullBuilder {
         .deleted_at(None);
 
     builder
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gross_amount_respects_tax_applicability_and_missing_rate() {
+        let net = "200".parse::<BigDecimal>().unwrap();
+        let mut tax = test_tax_full_builder().build().unwrap();
+        assert_eq!(tax.gross_amount(&net), "254".parse::<BigDecimal>().unwrap());
+
+        tax.is_rate_applicable = false;
+        assert_eq!(tax.gross_amount(&net), net);
+
+        tax.is_rate_applicable = true;
+        tax.rate = None;
+        assert_eq!(tax.gross_amount(&net), net);
+    }
 }

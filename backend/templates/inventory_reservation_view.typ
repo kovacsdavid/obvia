@@ -17,64 +17,33 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Készletfoglalás*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let reservation = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(reservation, "owner_profile", default: none), "Készletfoglalás")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Készletfoglalás adatai", (
+	field(reservation, "id"),
+	field(field(reservation, "inventory", default: none), "id"),
+	field(reservation, "quantity"),
+	field(reservation, "reference_type"),
+	field(reservation, "reference_id"),
+	field(reservation, "reserved_until"),
+	field(reservation, "status"),
+))
+#row("Azonosító", field(reservation, "id"))
+#row("Raktárkészlet", field(field(reservation, "inventory", default: none), "id"))
+#row("Mennyiség", field(reservation, "quantity"))
+#row("Hivatkozás típusa", field(reservation, "reference_type"))
+#row("Hivatkozás azonosító", field(reservation, "reference_id"))
+#row("Lefoglalva eddig", field(reservation, "reserved_until"))
+#row("Státusz", field(reservation, "status"))
 
-#let inventory_reservation = json(bytes(sys.inputs.at("payload", default: "{}")))
-#let created_by = inventory_reservation.created_by
-#let inventory = inventory_reservation.inventory
-
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Készletfoglalás adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(inventory_reservation, "id")),
-  ..row("Raktárkészlet", field(inventory, "id")),
-  ..row("Mennyiség", field(inventory_reservation, "quantity")),
-  ..row("Hivatkozás típusa", field(inventory_reservation, "reference_type")),
-  ..row("Hivatkozás azonosító", field(inventory_reservation, "reference_id")),
-  ..row("Lefoglalva eddig", field(inventory_reservation, "reserved_until")),
-  ..row("Státusz", field(inventory_reservation, "status")),
-  ..row("Létrehozta", user-display(created_by)),
-  ..row("Létrehozva", field(inventory_reservation, "created_at")),
-  ..row("Módosítva", field(inventory_reservation, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(reservation, "created_by", default: none)),
+	field(reservation, "created_at"),
+	field(reservation, "updated_at"),
+))
+#row("Létrehozta", user-display(field(reservation, "created_by", default: none)))
+#row("Létrehozva", field(reservation, "created_at"))
+#row("Módosítva", field(reservation, "updated_at"))

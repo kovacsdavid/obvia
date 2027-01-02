@@ -40,12 +40,11 @@ static MC_WC_CTE: &str = r#"
     WITH material_costs AS (
         SELECT reference_id as worksheet_id,
             sum(
-                abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)
+                COALESCE(inventory_movements.total_price, 0)
             ) as net_material_cost,
             sum(
-                (abs(inventory_movements.quantity) * COALESCE(inventory_movements.unit_price, 0)
-            ) * (
-                    CASE WHEN taxes.is_rate_applicable THEN ((taxes.rate / 100) + 1)
+                COALESCE(inventory_movements.total_price, 0) * (
+                    CASE WHEN taxes.is_rate_applicable THEN COALESCE((taxes.rate / 100) + 1, 1)
                     ELSE 1
                     END
                 )

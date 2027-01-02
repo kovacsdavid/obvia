@@ -17,29 +17,24 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#import "document_layout.typ" as layout
+
 // Extract data from JSON
 #let handover = json(bytes(sys.inputs.at("payload", default: "{}")))
 #let customer = handover.customer
 #let owner_profile = handover.owner_profile
 
-#let title-font-size = 12pt
-#let subtitle-font-size = 10pt
-#let section-title-font-size = 10pt
-#let label-font-size = 9pt
-#let data-font-size = 9pt
-#let header-font-size = 9pt
-#let footer-font-size = 9pt
 #let signature-font-size = 9pt
 
-#let display-value(value, fallback: "-") = {
-  if value == none or value == "" {
-    fallback
-  } else {
-    value
-  }
-}
-
-#let has-value(value) = value != none and value != ""
+#show: layout.document.with(
+  owner_profile,
+  "Átadás-átvételi adatlap",
+  heading: "Átadás-átvételi adatlap",
+  subtitle: "Átvételi és ügyfélkapcsolati adatok",
+)
+#let row = layout.row.with(label-width: 2.8cm)
+#let section = layout.section
+#let user-display = layout.user-display
 
 #let address-display(address) = {
   if address == none {
@@ -48,98 +43,6 @@
     address.display
   }
 }
-
-#let user-display(user) = {
-  if (user.last_name == none or user.last_name == "") and (user.first_name == none or user.first_name == "") {
-    none
-  } else if user.last_name == none or user.last_name == "" {
-    user.first_name
-  } else if user.first_name == none or user.first_name == "" {
-    user.last_name
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#set page(
-  margin: (top: 2cm, bottom: 2cm, left: 2cm, right: 2cm),
-  numbering: "1 / 1",
-  header: [
-    #grid(
-      columns: (1fr, auto),
-      align(left)[#text(header-font-size)[
-        #display-value(
-          if owner_profile.name == "" {
-            owner_profile.email
-          } else if owner_profile.email == "" {
-            owner_profile.name
-          } else {
-            owner_profile.name + " <" + owner_profile.email + ">"
-          },
-          fallback: "Beállítások / Saját adatok / Név",
-        )
-      ]],
-      align(right)[#text(header-font-size)[Átadás-átvételi adatlap]],
-    )
-    #line(length: 100%)
-  ],
-  footer: [
-    #line(length: 100%)
-    #grid(
-      columns: (1fr, auto),
-      align(left)[#text(footer-font-size, fill: rgb("000000"))[
-        #display-value(
-          owner_profile.website,
-          fallback: "Beállítások / Saját adatok / Weboldal",
-        )
-      ]],
-      align(right)[#text(footer-font-size, fill: rgb("000000"))[
-        #display-value(
-          address-display(owner_profile.billing_address),
-          fallback: "Beállítások / Saját adatok / Számlázási cím",
-        )
-      ]],
-    )
-  ],
-)
-
-#let row(label, value) = [
-  #if has-value(value) {
-    grid(
-      columns: (2.8cm, 1fr),
-      gutter: 0.35cm,
-      [#text(size: label-font-size, weight: "bold")[#label:]],
-      [#text(data-font-size)[#value]],
-    )
-  }
-]
-
-#let section(title, values) = [
-  #if values.any(has-value) {
-    v(0.35cm)
-    block(
-      fill: rgb("EAEAEA"),
-      inset: (x: 10pt, y: 6pt),
-      radius: 4pt,
-      width: 100%,
-    )[
-      #text(size: section-title-font-size, weight: "bold")[#title]
-    ]
-    v(0.2cm)
-  }
-]
-
-#align(center)[
-  #text(size: title-font-size, weight: "bold")[Átadás-átvételi adatlap]
-]
-
-#v(0.2cm)
-
-#align(center)[
-  #text(subtitle-font-size)[Átvételi és ügyfélkapcsolati adatok]
-]
-
-#v(0.6cm)
 
 #grid(
   columns: (1fr, 1fr),

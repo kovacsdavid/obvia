@@ -171,10 +171,6 @@
     #row("Munkalap azonosító", worksheet.display_id)
     #row("Leírás", worksheet.description)
     #row("Állapot", worksheet.status)
-    #row("Nettó anyagköltség", worksheet.net_material_cost)
-    #row("Bruttó anyagköltség", worksheet.gross_material_cost)
-    #row("Nettó munkadíj", worksheet.net_work_cost)
-    #row("Bruttó munkadíj", worksheet.gross_work_cost)
   ],
   [
     #section("Ügyfél adatai", (
@@ -229,6 +225,13 @@
   ]
   #v(0.25cm)
 ]
+#align(right)[
+  #table(
+    columns: (4.8cm, 5cm),
+    [#text(size: label-font-size, weight: "bold")[Összesen (nettó / bruttó)]],
+    [#text(size: data-font-size)[#display-value(worksheet.net_work_cost, "-") / #display-value(worksheet.gross_work_cost, "-")]],
+  )
+]
 
 #if materials != none and materials.len() > 0 [
   #section("Felhasznált anyagok", materials)
@@ -260,38 +263,17 @@
 
 #align(right)[
   #table(
-    columns: (4.8cm, 2.3cm),
-    [#text(size: label-font-size, weight: "bold")[Szolgáltatások összesen (nettó)]], [#text(size: data-font-size)[#display-value(worksheet.net_work_cost, "-")]],
-    [#text(size: label-font-size, weight: "bold")[Anyagköltség (nettó)]], [#text(size: data-font-size)[#display-value(worksheet.net_material_cost, "-")]],
-    [#text(size: label-font-size, weight: "bold")[Végösszeg (nettó)]], [#text(size: data-font-size)[#display-value(worksheet.net_total, "-")]],
+    columns: (4.8cm, 5cm),
+    [#text(size: label-font-size, weight: "bold")[Összesen (nettó / bruttó)]],
+    [#text(size: data-font-size)[#display-value(worksheet.net_material_cost, "-") / #display-value(worksheet.gross_material_cost, "-")]],
   )
 ]
 
 #align(right)[
   #table(
-    columns: (4.8cm, 2.3cm),
-    [#text(size: label-font-size, weight: "bold")[Anyagköltség (bruttó)]], [#text(size: data-font-size)[#display-value(worksheet.gross_material_cost, "-")]],
-    [#text(size: label-font-size, weight: "bold")[Szolgáltatások összesen (bruttó)]], [#text(size: data-font-size)[#display-value(worksheet.gross_work_cost, "-")]],
-    [#text(size: label-font-size, weight: "bold")[Végösszeg (bruttó)]], [#text(size: data-font-size)[#display-value(worksheet.gross_total, "-")]],
-  )
-]
-
-#v(1cm)
-
-#block(breakable: false)[
-  #grid(
-    columns: (1fr, 1fr),
-    gutter: 1.5cm,
-    [
-      #v(0.1cm)
-      #line(length: 100%)
-      #align(center)[#text(signature-font-size)[Szerviz aláírása]]
-    ],
-    [
-      #v(0.1cm)
-      #line(length: 100%)
-      #align(center)[#text(signature-font-size)[Ügyfél aláírása]]
-    ],
+    columns: (4.8cm, 5cm),
+    [#text(size: label-font-size, weight: "bold")[Végösszeg (nettó / bruttó)]],
+    [#text(size: data-font-size)[#display-value(worksheet.net_total, "-") / #display-value(worksheet.gross_total, "-")]],
   )
 ]
 

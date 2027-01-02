@@ -70,6 +70,8 @@
   ..row("Pénznem", field(task, "currency_code")),
   ..row("Munkaóra", field(task, "quantity")),
   ..row("Ár", field(task, "price")),
+  ..row("Összeg (nettó)", field(task, "net_total_price")),
+  ..row("Összeg (bruttó)", field(task, "gross_total_price")),
   ..row("Adó", field(task.tax, "description")),
   ..row("Státusz", field(task, "status")),
   ..row("Prioritás", field(task, "priority")),

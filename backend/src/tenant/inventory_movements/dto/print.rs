@@ -38,7 +38,8 @@ pub struct InventoryMovementPrint {
     pub reference_type: Option<String>,
     pub reference_id: Option<Uuid>,
     pub unit_price: Option<String>,
-    pub total_price: Option<String>,
+    pub net_total_price: Option<String>,
+    pub gross_total_price: Option<String>,
     pub tax: TaxPrint,
     pub movement_date: String,
     pub created_by: UserPrint,
@@ -67,13 +68,22 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
     ) -> Self {
         let date_format_string = format!("%Y. %m. %d. %H:%M:%S ({tz})");
 
+        let currency_code = &inventory.currency.code;
+        let format_amount = |amount: &bigdecimal::BigDecimal| {
+            format!(
+                "{} {currency_code}",
+                thousand_separated_number_bigdecimal(amount, 2)
+            )
+        };
+        let net_total_price = total_price.as_ref().map(&format_amount);
+        let gross_total_price = total_price
+            .as_ref()
+            .map(|amount| format_amount(&tax.gross_amount(amount)));
         let quantity = format!(
             "{} {}",
             thousand_separated_number_bigdecimal(&quantity.abs(), 2),
             inventory.product.unit_of_measure.unit_of_measure,
         );
-
-        let currency_code = &inventory.currency.code;
 
         let unit_price = unit_price.map(|v| {
             format!(
@@ -81,13 +91,6 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
                 thousand_separated_number_bigdecimal(&v, 2)
             )
         });
-        let total_price = total_price.map(|v| {
-            format!(
-                "{} {currency_code}",
-                thousand_separated_number_bigdecimal(&v, 2)
-            )
-        });
-
         Self {
             id,
             inventory: (inventory, tz).into(),
@@ -96,7 +99,8 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
             reference_type: reference_type.map(|v| Self::map_reference_type(&v)),
             reference_id,
             unit_price,
-            total_price,
+            net_total_price,
+            gross_total_price,
             tax: (tax, tz).into(),
             movement_date: movement_date
                 .with_timezone(&tz)
@@ -140,6 +144,39 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[test]
+    fn material_line_totals_include_applicable_tax() {
+        let mut movement = test_inventory_movement_full_builder().build().unwrap();
+        movement.quantity = "-2".parse().unwrap();
+        movement.unit_price = Some("100".parse().unwrap());
+        movement.total_price = Some("200".parse().unwrap());
+        let print = InventoryMovementPrint::from((movement.clone(), *TEST_TZ));
+        assert_eq!(print.net_total_price.as_deref(), Some("200.00 HUF"));
+        assert_eq!(print.gross_total_price.as_deref(), Some("254.00 HUF"));
+
+        movement.tax.is_rate_applicable = false;
+        let print = InventoryMovementPrint::from((movement.clone(), *TEST_TZ));
+        assert_eq!(print.gross_total_price.as_deref(), Some("200.00 HUF"));
+
+        movement.unit_price = None;
+        movement.total_price = None;
+        let print = InventoryMovementPrint::from((movement, *TEST_TZ));
+        assert_eq!(print.net_total_price, None);
+        assert_eq!(print.gross_total_price, None);
+    }
+
+    #[test]
+    fn material_line_totals_use_database_rounded_total() {
+        let mut movement = test_inventory_movement_full_builder().build().unwrap();
+        movement.quantity = "-1.25".parse().unwrap();
+        movement.unit_price = Some("0.10".parse().unwrap());
+        movement.total_price = Some("0.13".parse().unwrap());
+
+        let print = InventoryMovementPrint::from((movement, *TEST_TZ));
+        assert_eq!(print.net_total_price.as_deref(), Some("0.13 HUF"));
+        assert_eq!(print.gross_total_price.as_deref(), Some("0.17 HUF"));
+    }
+
+    #[test]
     fn test_from_inventory_movements_full() {
         let inventory_movement = test_inventory_movement_full_builder().build().unwrap();
         let InventoryMovementFull {
@@ -157,6 +194,19 @@ mod tests {
         } = inventory_movement.clone();
         let print = InventoryMovementPrint::from((inventory_movement, *TEST_TZ));
 
+        let currency_code = &inventory.currency.code;
+        let net_total_price = total_price.as_ref().map(|amount| {
+            format!(
+                "{} {currency_code}",
+                thousand_separated_number_bigdecimal(amount, 2)
+            )
+        });
+        let gross_total_price = total_price.as_ref().map(|amount| {
+            format!(
+                "{} {currency_code}",
+                thousand_separated_number_bigdecimal(&tax.gross_amount(amount), 2)
+            )
+        });
         let quantity = format!(
             "{} {}",
             thousand_separated_number_bigdecimal(&quantity.abs(), 2),
@@ -171,12 +221,6 @@ mod tests {
                 thousand_separated_number_bigdecimal(&v, 2)
             )
         });
-        let total_price = total_price.map(|v| {
-            format!(
-                "{} {currency_code}",
-                thousand_separated_number_bigdecimal(&v, 2)
-            )
-        });
         let print_expected = InventoryMovementPrint {
             id,
             inventory: (inventory, *TEST_TZ).into(),
@@ -185,7 +229,8 @@ mod tests {
             reference_type: reference_type.map(|v| InventoryMovementPrint::map_reference_type(&v)),
             reference_id,
             unit_price,
-            total_price,
+            net_total_price,
+            gross_total_price,
             tax: (tax, *TEST_TZ).into(),
             movement_date: TEST_TIME_TZ.clone(),
             created_by: (created_by, *TEST_TZ).into(),

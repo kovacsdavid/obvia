@@ -206,13 +206,14 @@
   #section("Elvégzett szolgáltatások", tasks)
   #block(width: 100%)[
   #table(
-    columns: (0.5fr, 3fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Szolgáltatás megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
     ),
     ..for (i, task) in tasks.enumerate() {
       (
@@ -220,7 +221,8 @@
         [#text(size: table-font-size)[#display-value(task.service.name, "-")]],
         [#text(size: table-font-size)[#display-value(task.quantity, "-")]],
         [#text(size: table-font-size)[#display-value(task.price, "-")]],
-        [#text(size: table-font-size)[#display-value(task.total_price, "-")]],
+        [#text(size: table-font-size)[#display-value(task.net_total_price, "-")]],
+        [#text(size: table-font-size)[#display-value(task.gross_total_price, "-")]],
       )
     },
   )
@@ -232,13 +234,14 @@
   #section("Felhasznált anyagok", materials)
   #block(width: 100%)[
   #table(
-    columns: (0.5fr, 3fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Anyag megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
     ),
     ..for (i, material) in materials.enumerate() {
       (
@@ -246,7 +249,8 @@
         [#text(size: table-font-size)[#display-value(material.inventory.product.name, "-")]],
         [#text(size: table-font-size)[#display-value(material.quantity, "-")]],
         [#text(size: table-font-size)[#display-value(material.unit_price, "-")]],
-        [#text(size: table-font-size)[#display-value(material.total_price, "-")]],
+        [#text(size: table-font-size)[#display-value(material.net_total_price, "-")]],
+        [#text(size: table-font-size)[#display-value(material.gross_total_price, "-")]],
       )
     },
   )

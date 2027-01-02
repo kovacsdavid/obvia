@@ -45,6 +45,14 @@
 
 #let has-value(value) = value != none and value != ""
 
+#let tax-rate-display(tax) = {
+  if tax.is_rate_applicable and has-value(tax.rate) {
+    [#tax.rate\%]
+  } else {
+    [-]
+  }
+}
+
 #let user-display(user) = {
   if (user.last_name == none or user.last_name == "") and (user.first_name == none or user.first_name == "") {
     none
@@ -202,25 +210,23 @@
   #section("Elvégzett szolgáltatások", tasks)
   #block(width: 100%)[
   #table(
-    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 0.9fr, 3fr, 3fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Szolgáltatás megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár (bruttó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Adókulcs*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó / bruttó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó / bruttó)*]],
     ),
     ..for (i, task) in tasks.enumerate() {
       (
         [#text(size: table-font-size)[#(i + 1)]],
         [#text(size: table-font-size)[#display-value(task.service.name, "-")]],
         [#text(size: table-font-size)[#display-value(task.quantity, "-")]],
-        [#text(size: table-font-size)[#display-value(task.net_unit_price, "-")]],
-        [#text(size: table-font-size)[#display-value(task.gross_unit_price, "-")]],
-        [#text(size: table-font-size)[#display-value(task.net_total_price, "-")]],
-        [#text(size: table-font-size)[#display-value(task.gross_total_price, "-")]],
+        [#text(size: table-font-size)[#tax-rate-display(task.tax)]],
+        [#text(size: table-font-size)[#display-value(task.net_unit_price, "-") / #display-value(task.gross_unit_price, "-")]],
+        [#text(size: table-font-size)[#display-value(task.net_total_price, "-") / #display-value(task.gross_total_price, "-")]],
       )
     },
   )
@@ -239,25 +245,23 @@
   #section("Felhasznált anyagok", materials)
   #block(width: 100%)[
   #table(
-    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 0.9fr, 3fr, 3fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Anyag megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Egységár (bruttó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
-      [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Adókulcs*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (nettó / bruttó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Összesen (nettó / bruttó)*]],
     ),
     ..for (i, material) in materials.enumerate() {
       (
         [#text(size: table-font-size)[#(i + 1)]],
         [#text(size: table-font-size)[#display-value(material.inventory.product.name, "-")]],
         [#text(size: table-font-size)[#display-value(material.quantity, "-")]],
-        [#text(size: table-font-size)[#display-value(material.net_unit_price, "-")]],
-        [#text(size: table-font-size)[#display-value(material.gross_unit_price, "-")]],
-        [#text(size: table-font-size)[#display-value(material.net_total_price, "-")]],
-        [#text(size: table-font-size)[#display-value(material.gross_total_price, "-")]],
+        [#text(size: table-font-size)[#tax-rate-display(material.tax)]],
+        [#text(size: table-font-size)[#display-value(material.net_unit_price, "-") / #display-value(material.gross_unit_price, "-")]],
+        [#text(size: table-font-size)[#display-value(material.net_total_price, "-") / #display-value(material.gross_total_price, "-")]],
       )
     },
   )

@@ -17,67 +17,39 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Készletmozgás*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let movement = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(movement, "owner_profile", default: none), "Készletmozgás")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Készletmozgás adatai", (
+	field(movement, "id"),
+	field(field(movement, "inventory", default: none), "id"),
+	field(movement, "movement_type"),
+	field(movement, "quantity"),
+	field(movement, "net_unit_price"),
+	field(movement, "net_total_price"),
+	field(movement, "gross_total_price"),
+	field(field(movement, "tax", default: none), "description"),
+	field(movement, "movement_date"),
+	field(movement, "reference_type"),
+	field(movement, "reference_id"),
+))
+#row("Azonosító", field(movement, "id"))
+#row("Raktárkészlet", field(field(movement, "inventory", default: none), "id"))
+#row("Típus", field(movement, "movement_type"))
+#row("Mennyiség", field(movement, "quantity"))
+#row("Egységár", field(movement, "net_unit_price"))
+#row("Összeg (nettó)", field(movement, "net_total_price"))
+#row("Összeg (bruttó)", field(movement, "gross_total_price"))
+#row("Adó", field(field(movement, "tax", default: none), "description"))
+#row("Mozgás dátuma", field(movement, "movement_date"))
+#row("Hivatkozás típusa", field(movement, "reference_type"))
+#row("Hivatkozás azonosító", field(movement, "reference_id"))
 
-#let inventory_movement = json(bytes(sys.inputs.at("payload", default: "{}")))
-#let inventory = inventory_movement.inventory
-#let tax = inventory_movement.tax
-
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-  #v(0.5cm)
-
-  #align(center)[
-    #text(size: 16pt, weight: "bold")[Készletmozgás adatai]
-  ]
-
-  #v(0.5cm)
-
-  #table(
-    columns: (1fr, 2fr),
-    table.header([*Mező*], [*Érték*]),
-
-    ..row("Azonosító", field(inventory_movement, "id")),
-    ..row("Raktárkészlet", field(inventory, "id")),
-    ..row("Típus", field(inventory_movement, "movement_type")),
-    ..row("Mennyiség", field(inventory_movement, "quantity")),
-    ..row("Egységár", field(inventory_movement, "net_unit_price")),
-    ..row("Összeg (nettó)", field(inventory_movement, "net_total_price")),
-    ..row("Összeg (bruttó)", field(inventory_movement, "gross_total_price")),
-    ..row("Adó", field(tax, "description")),
-    ..row("Mozgás dátuma", field(inventory_movement, "movement_date")),
-    ..row("Létrehozta", user-display(inventory_movement.created_by)),
-    ..row("Létrehozva", field(inventory_movement, "created_at")),
-    ..row("Hivatkozás típusa", field(inventory_movement, "reference_type")),
-    ..row("Hivatkozás azonosító", field(inventory_movement, "reference_id")),
-  )
-
-  #pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(movement, "created_by", default: none)),
+	field(movement, "created_at"),
+))
+#row("Létrehozta", user-display(field(movement, "created_by", default: none)))
+#row("Létrehozva", field(movement, "created_at"))

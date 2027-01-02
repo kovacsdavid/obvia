@@ -17,60 +17,29 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Raktár*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let warehouse = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(warehouse, "owner_profile", default: none), "Raktár")
 
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
+#section("Raktár adatai", (
+	field(warehouse, "id"),
+	field(warehouse, "name"),
+	field(warehouse, "contact_name"),
+	field(warehouse, "contact_phone"),
+	field(warehouse, "status"),
+))
+#row("Azonosító", field(warehouse, "id"))
+#row("Név", field(warehouse, "name"))
+#row("Kapcsolattartó neve", field(warehouse, "contact_name"))
+#row("Kapcsolattartó telefonszáma", field(warehouse, "contact_phone"))
+#row("Státusz", field(warehouse, "status"))
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
-
-#let warehouse = json(bytes(sys.inputs.at("payload", default: "[]")))
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Raktár adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(warehouse, "id")),
-  ..row("Név", field(warehouse, "name")),
-  ..row("Kapcsolattartó neve", field(warehouse, "contact_name")),
-  ..row("Kapcsolattartó telefonszáma", field(warehouse, "contact_phone")),
-  ..row("Státusz", field(warehouse, "status")),
-  ..row("Létrehozta", user-display(warehouse.created_by)),
-  ..row("Létrehozva", field(warehouse, "created_at")),
-  ..row("Frissítve", field(warehouse, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(warehouse, "created_by", default: none)),
+	field(warehouse, "created_at"),
+	field(warehouse, "updated_at"),
+))
+#row("Létrehozta", user-display(field(warehouse, "created_by", default: none)))
+#row("Létrehozva", field(warehouse, "created_at"))
+#row("Frissítve", field(warehouse, "updated_at"))

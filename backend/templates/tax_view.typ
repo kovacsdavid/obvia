@@ -17,63 +17,35 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Adó*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let tax = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(tax, "owner_profile", default: none), "Adó")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Adó adatai", (
+	field(tax, "id"),
+	field(tax, "rate"),
+	field(tax, "description"),
+	field(field(tax, "country", default: none), "name"),
+	field(tax, "tax_category"),
+	field(tax, "legal_text"),
+	field(tax, "reporting_code"),
+	field(tax, "status"),
+))
+#row("Azonosító", field(tax, "id"))
+#row("Adókulcs (%)", field(tax, "rate"))
+#row("Leírás", field(tax, "description"))
+#row("Ország", field(field(tax, "country", default: none), "name"))
+#row("Adó kategória", field(tax, "tax_category"))
+#row("Jogi szöveg", field(tax, "legal_text"))
+#row("Jelentési kód (NAV)", field(tax, "reporting_code"))
+#row("Státusz", field(tax, "status"))
 
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#let tax = json(bytes(sys.inputs.at("payload", default: "[]")))
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Adó adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(tax, "id")),
-  ..row("Adókulcs (%)", field(tax, "rate")),
-  ..row("Leírás", field(tax, "description")),
-  ..row("Ország", field(tax.country, "name")),
-  ..row("Adó kategória", field(tax, "tax_category")),
-  ..row("Jogi szöveg", field(tax, "legal_text")),
-  ..row("Jelentési kód (NAV)", field(tax, "reporting_code")),
-  ..row("Státusz", field(tax, "status")),
-  ..row("Létrehozta", user-display(tax.created_by)),
-  ..row("Létrehozva", field(tax, "created_at")),
-  ..row("Frissítve", field(tax, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(tax, "created_by", default: none)),
+	field(tax, "created_at"),
+	field(tax, "updated_at"),
+))
+#row("Létrehozta", user-display(field(tax, "created_by", default: none)))
+#row("Létrehozva", field(tax, "created_at"))
+#row("Frissítve", field(tax, "updated_at"))

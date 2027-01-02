@@ -29,6 +29,8 @@ use crate::common::service::{BaseService, BaseServiceError};
 use crate::common::value_object::ValueObjectError;
 use crate::common::{AppStateInterface, TEST_TZ};
 use crate::manager::auth::dto::claims::ClaimsError;
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::products::dto::print::ProductsPrint;
 use crate::tenant::products::dto::user_input::ProductUserInput;
 use crate::tenant::products::model::{
@@ -245,15 +247,26 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> ProductsServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ProductView,
-            ProductsPrint::from((
-                self.app_state()
-                    .products_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: ProductsPrint::from((
+                    self.app_state()
+                        .products_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
 
@@ -264,20 +277,30 @@ where
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::ProductView,
-            ProductsPrint::from((
-                test_product_full_builder()
-                    .id(product_id)
-                    .unit_of_measure(
-                        test_unit_of_measure_builder()
-                            .id(unit_of_measure_id)
-                            .build()
-                            .unwrap(),
-                    )
-                    .created_by(test_user_builder().id(created_by_id).build().unwrap())
-                    .build()
-                    .unwrap(),
-                *TEST_TZ,
-            )),
+            PrintWithOwner {
+                data: ProductsPrint::from((
+                    test_product_full_builder()
+                        .id(product_id)
+                        .unit_of_measure(
+                            test_unit_of_measure_builder()
+                                .id(unit_of_measure_id)
+                                .build()
+                                .unwrap(),
+                        )
+                        .created_by(test_user_builder().id(created_by_id).build().unwrap())
+                        .build()
+                        .unwrap(),
+                    *TEST_TZ,
+                )),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()
+                        .unwrap(),
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

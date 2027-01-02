@@ -37,6 +37,8 @@ use crate::tenant::inventory_reservations::model::{
 use crate::tenant::inventory_reservations::types::{
     InventoryReservationFilterBy, InventoryReservationOrderBy,
 };
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::users::model::test_user_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
@@ -283,15 +285,26 @@ where
     }
 
     async fn print(&self, payload: Uuid) -> InventoryReservationsServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryReservationView,
-            InventoryReservationPrint::from((
-                self.app_state()
-                    .inventory_reservations_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: InventoryReservationPrint::from((
+                    self.app_state()
+                        .inventory_reservations_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> InventoryReservationsServiceResult<()> {
@@ -303,15 +316,24 @@ where
 
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::InventoryReservationView,
-            InventoryReservationPrint::from((
-                test_inventory_reservation_full_builder()
-                    .id(inventory_reservation_id)
-                    .reference_id(reference_id)
-                    .created_by(test_user_builder().id(created_by_id).build()?)
-                    .inventory(test_inventory_full_builder().id(inventory_id).build()?)
-                    .build()?,
-                *TEST_TZ,
-            )),
+            PrintWithOwner {
+                data: InventoryReservationPrint::from((
+                    test_inventory_reservation_full_builder()
+                        .id(inventory_reservation_id)
+                        .reference_id(reference_id)
+                        .created_by(test_user_builder().id(created_by_id).build()?)
+                        .inventory(test_inventory_full_builder().id(inventory_id).build()?)
+                        .build()?,
+                    *TEST_TZ,
+                )),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()?,
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

@@ -17,6 +17,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#import "document_layout.typ" as layout
+
 // Extract data from json
 #let worksheet = json(bytes(sys.inputs.at("payload", default: "{}")))
 #let customer = worksheet.customer
@@ -24,15 +26,20 @@
 #let tasks = worksheet.tasks
 #let materials = worksheet.materials
 
-#let title-font-size = 18pt
-#let subtitle-font-size = 10pt
-#let section-title-font-size = 11pt
 #let label-font-size = 9pt
 #let data-font-size = 9pt
 #let table-font-size = 8pt
-#let header-font-size = 10pt
-#let footer-font-size = 9pt
-#let signature-font-size = 9pt
+
+#show: layout.document.with(
+  owner_profile,
+  "Munkalap",
+  heading: "Munkalap",
+  subtitle: "Nyilvántartási és ügyfélkapcsolati adatlap",
+  title-size: 18pt,
+  header-size: 10pt,
+)
+#let row = layout.row.with(label-width: 2.8cm, gutter: 0.25cm)
+#let section = layout.section.with(title-size: 11pt, before: 0.2cm, after: 0.1cm)
 
 // Helper: show fallback if value is empty or none
 #let display-value(value, fallback) = {
@@ -43,25 +50,11 @@
   }
 }
 
-#let has-value(value) = value != none and value != ""
-
 #let tax-rate-display(tax) = {
-  if tax.is_rate_applicable and has-value(tax.rate) {
+  if tax.is_rate_applicable and layout.has-value(tax.rate) {
     [#tax.rate\%]
   } else {
     [-]
-  }
-}
-
-#let user-display(user) = {
-  if (user.last_name == none or user.last_name == "") and (user.first_name == none or user.first_name == "") {
-    none
-  } else if user.last_name == none or user.last_name == "" {
-    display-value(user.first_name)
-  } else if user.first_name == none or user.first_name == "" {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
   }
 }
 
@@ -73,93 +66,11 @@
   }
 }
 
-// Page setup: margins, page numbering, header and footer
-#set page(
-  margin: (top: 2cm, bottom: 2cm, left: 2cm, right: 2cm),
-  numbering: "1 / 1",
-  header: [
-    #grid(
-      columns: (1fr, auto),
-      align(left)[#text(header-font-size)[
-          #display-value(
-           if owner_profile.name == "" {
-             owner_profile.email
-           } else if owner_profile.email == "" {
-             owner_profile.name
-           } else {
-             owner_profile.name + " <" + owner_profile.email + ">"
-           },
-          "Beállítások / Saját adatok / Név"
-        )
-      ]],
-      align(right)[#text(header-font-size)[Munkalap]],
-    )
-    #line(length: 100%)
-  ],
-  footer: [
-    #line(length: 100%)
-    #grid(
-      columns: (1fr, auto),
-      align(left)[#text(footer-font-size, fill: rgb("000000"))[
-        #display-value(owner_profile.website, "Beállítások / Saját adatok / Weboldal")]
-      ],
-      align(right)[#text(footer-font-size, fill: rgb("000000"))[
-        #display-value(address-display(owner_profile.billing_address), "Beállítások / Saját adatok / Számlázási cím")]
-      ]
-    )
-  ],
-)
-
-
-// Helper: render a two-column label/value row
-#let row(label, value) = [
-  #if has-value(value) {
-    grid(
-      columns: (2.8cm, 1fr),
-      gutter: 0.25cm,
-      [#text(size: label-font-size, weight: "bold")[#label:]],
-      [#text(size: data-font-size)[#value]],
-    )
-  }
-]
-
-// Helper: render a gray section heading block
-#let section(title, values) = [
-  #if values.any(has-value) {
-    v(0.2cm)
-    block(
-      fill: rgb("EAEAEA"),
-      inset: (x: 10pt, y: 6pt),
-      radius: 4pt,
-      width: 100%,
-    )[
-      #text(size: section-title-font-size, weight: "bold")[#title]
-    ]
-    v(0.1cm)
-  }
-]
-
 // Default table styling
 #set table(
   stroke: (paint: rgb("D9D9D9"), thickness: 0.6pt),
   inset: (x: 2pt, y: 4pt),
 )
-
-// Document title
-#align(center)[
-  #text(size: title-font-size, weight: "bold")[Munkalap]
-]
-
-#v(0.2cm)
-
-// Subtitle
-#align(center)[
-  #text(subtitle-font-size, fill: rgb("000000"))[
-    Nyilvántartási és ügyfélkapcsolati adatlap
-  ]
-]
-
-#v(0.6cm)
 
 // Worksheet details, costs, and operational sections
 #grid(

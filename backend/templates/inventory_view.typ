@@ -17,67 +17,39 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Raktárkészlet*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let inventory = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(inventory, "owner_profile", default: none), "Raktárkészlet")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Raktárkészlet adatai", (
+	field(inventory, "id"),
+	field(field(inventory, "product", default: none), "name"),
+	field(field(inventory, "warehouse", default: none), "name"),
+	field(inventory, "quantity_on_hand"),
+	field(inventory, "quantity_reserved"),
+	field(inventory, "quantity_available"),
+	field(inventory, "minimum_stock"),
+	field(inventory, "maximum_stock"),
+	field(inventory, "status"),
+	field(inventory, "currency"),
+))
+#row("Azonosító", field(inventory, "id"))
+#row("Termék", field(field(inventory, "product", default: none), "name"))
+#row("Raktár", field(field(inventory, "warehouse", default: none), "name"))
+#row("Készlet (raktáron)", field(inventory, "quantity_on_hand"))
+#row("Foglalt", field(inventory, "quantity_reserved"))
+#row("Rendelkezésre álló", field(inventory, "quantity_available"))
+#row("Minimum készlet", field(inventory, "minimum_stock"))
+#row("Maximum készlet", field(inventory, "maximum_stock"))
+#row("Státusz", field(inventory, "status"))
+#row("Pénznem", field(inventory, "currency"))
 
-#let inventory = json(bytes(sys.inputs.at("payload", default: "[]")))
-#let product = inventory.product
-#let warehouse = inventory.warehouse
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Raktárkészlet adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(inventory, "id")),
-  ..row("Termék", field(product, "name")),
-  ..row("Raktár", field(warehouse, "name")),
-  ..row("Készlet (raktáron)", field(inventory, "quantity_on_hand")),
-  ..row("Foglalt", field(inventory, "quantity_reserved")),
-  ..row("Rendelkezésre álló", field(inventory, "quantity_available")),
-  ..row("Minimum készlet", field(inventory, "minimum_stock")),
-  ..row("Maximum készlet", field(inventory, "maximum_stock")),
-  ..row("Státusz", field(inventory, "status")),
-  ..row("Pénznem", field(inventory, "currency")),
-  ..row("Létrehozta", user-display(inventory.created_by)),
-  ..row("Létrehozva", field(inventory, "created_at")),
-  ..row("Frissítve", field(inventory, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(inventory, "created_by", default: none)),
+	field(inventory, "created_at"),
+	field(inventory, "updated_at"),
+))
+#row("Létrehozta", user-display(field(inventory, "created_by", default: none)))
+#row("Létrehozva", field(inventory, "created_at"))
+#row("Frissítve", field(inventory, "updated_at"))

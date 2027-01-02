@@ -31,6 +31,8 @@ use crate::tenant::customers::dto::print::CustomerFullPrint;
 use crate::tenant::customers::dto::user_input::CustomerUserInput;
 use crate::tenant::customers::model::{Customer, CustomerFull, test_customer_full_builder};
 use crate::tenant::customers::types::customer::{CustomerFilterBy, CustomerOrderBy};
+use crate::tenant::owner_profile::dto::print::PrintWithOwner;
+use crate::tenant::owner_profile::model::test_owner_profile_full_builder;
 use crate::tenant::users::model::test_user_builder;
 use axum::http::StatusCode;
 use mockall_double::double;
@@ -216,15 +218,26 @@ where
             .await?)
     }
     async fn print(&self, payload: Uuid) -> CustomersServiceResult<Vec<u8>> {
+        let tz = self.claims()?.tz()?;
         Ok(PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::CustomerView,
-            CustomerFullPrint::from((
-                self.app_state()
-                    .customers_repo(self.active_tenant()?)?
-                    .get_full(payload)
-                    .await?,
-                self.claims()?.tz()?,
-            )),
+            PrintWithOwner {
+                data: CustomerFullPrint::from((
+                    self.app_state()
+                        .customers_repo(self.active_tenant()?)?
+                        .get_full(payload)
+                        .await?,
+                    tz,
+                )),
+                owner_profile: (
+                    self.app_state()
+                        .owner_profile_repo(self.active_tenant()?)?
+                        .get_full()
+                        .await?,
+                    tz,
+                )
+                    .into(),
+            },
         )?)
     }
     async fn print_snapshot(&self, path: &Path) -> CustomersServiceResult<()> {
@@ -236,7 +249,16 @@ where
             .build()?;
         let pdf = PdfGenerator::gen_pdf_temporary(
             &PdfTemplates::CustomerView,
-            CustomerFullPrint::from((customer, *TEST_TZ)),
+            PrintWithOwner {
+                data: CustomerFullPrint::from((customer, *TEST_TZ)),
+                owner_profile: (
+                    test_owner_profile_full_builder()
+                        .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+                        .build()?,
+                    *TEST_TZ,
+                )
+                    .into(),
+            },
         )?;
         let mut file = File::create(path)?;
         file.write_all(&pdf)?;

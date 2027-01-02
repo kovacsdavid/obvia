@@ -17,68 +17,43 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Feladat*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let task = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(task, "owner_profile", default: none), "Feladat")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Feladat adatai", (
+	field(task, "id"),
+	field(field(task, "service", default: none), "name"),
+	field(task, "description"),
+	field(task, "currency_code"),
+	field(task, "quantity"),
+	field(task, "net_unit_price"),
+	field(task, "net_total_price"),
+	field(task, "gross_total_price"),
+	field(field(task, "tax", default: none), "description"),
+	field(task, "status"),
+	field(task, "priority"),
+	field(task, "due_date"),
+))
+#row("Azonosító", field(task, "id"))
+#row("Szolgáltatás", field(field(task, "service", default: none), "name"))
+#row("Leírás", field(task, "description"))
+#row("Pénznem", field(task, "currency_code"))
+#row("Munkaóra", field(task, "quantity"))
+#row("Ár", field(task, "net_unit_price"))
+#row("Összeg (nettó)", field(task, "net_total_price"))
+#row("Összeg (bruttó)", field(task, "gross_total_price"))
+#row("Adó", field(field(task, "tax", default: none), "description"))
+#row("Státusz", field(task, "status"))
+#row("Prioritás", field(task, "priority"))
+#row("Határidő", field(task, "due_date"))
 
-#let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
-  } else {
-    user.last_name + " " + user.first_name
-  }
-}
-
-#let task = json(bytes(sys.inputs.at("payload", default: "[]")))
-#let service = task.service
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Feladat adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(task, "id")),
-  ..row("Szolgáltatás", field(service, "name")),
-  ..row("Leírás", field(task, "description")),
-  ..row("Pénznem", field(task, "currency_code")),
-  ..row("Munkaóra", field(task, "quantity")),
-  ..row("Ár", field(task, "net_unit_price")),
-  ..row("Összeg (nettó)", field(task, "net_total_price")),
-  ..row("Összeg (bruttó)", field(task, "gross_total_price")),
-  ..row("Adó", field(task.tax, "description")),
-  ..row("Státusz", field(task, "status")),
-  ..row("Prioritás", field(task, "priority")),
-  ..row("Határidő", field(task, "due_date")),
-  ..row("Létrehozta", user-display(task.created_by)),
-  ..row("Létrehozva", field(task, "created_at")),
-  ..row("Frissítve", field(task, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(task, "created_by", default: none)),
+	field(task, "created_at"),
+	field(task, "updated_at"),
+))
+#row("Létrehozta", user-display(field(task, "created_by", default: none)))
+#row("Létrehozva", field(task, "created_at"))
+#row("Frissítve", field(task, "updated_at"))

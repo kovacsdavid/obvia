@@ -17,53 +17,33 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#set page(
-  header: grid(
-    columns: (1fr, 1fr),
-    align(left)[*Vevő*],
-    align(right)[https://obvia.hu],
-  ),
-  numbering: "1/1",
-)
+#import "document_layout.typ": document, field, row, section, user-display
 
-#let row(label, value) = ([*#label*], [#value])
+#let customer = json(bytes(sys.inputs.at("payload", default: "{}")))
+#show: document.with(field(customer, "owner_profile", default: none), "Vevő")
 
-#let field(obj, key, default: "-") = {
-  let value = obj.at(key, default: none)
-  if value == none or value == "" { default } else { value }
-}
+#section("Vevő adatai", (
+	field(customer, "id"),
+	field(customer, "name"),
+	field(customer, "customer_type"),
+	field(customer, "contact_name"),
+	field(customer, "email"),
+	field(customer, "phone_number"),
+	field(customer, "status"),
+))
+#row("Azonosító", field(customer, "id"))
+#row("Név", field(customer, "name"))
+#row("Típus", field(customer, "customer_type"))
+#row("Kapcsolattartó neve", field(customer, "contact_name"))
+#row("E-mail cím", field(customer, "email"))
+#row("Telefonszám", field(customer, "phone_number"))
+#row("Státusz", field(customer, "status"))
 
-#let customer = json(bytes(sys.inputs.at("payload", default: "[]")))
-#let created_by = customer.created_by
-
-#set table(
-  fill: (_, y) => if calc.odd(y) { rgb("F2F2F2") },
-  stroke: none,
-  inset: 8pt,
-)
-
-#v(0.5cm)
-
-#align(center)[
-  #text(size: 16pt, weight: "bold")[Vevő adatai]
-]
-
-#v(0.5cm)
-
-#table(
-  columns: (1fr, 2fr),
-  table.header([*Mező*], [*Érték*]),
-
-  ..row("Azonosító", field(customer, "id")),
-  ..row("Név", field(customer, "name")),
-  ..row("Típus", field(customer, "customer_type")),
-  ..row("Kapcsolattartó neve", field(customer, "contact_name")),
-  ..row("E-mail cím", field(customer, "email")),
-  ..row("Telefonszám", field(customer, "phone_number")),
-  ..row("Státusz", field(customer, "status")),
-  ..row("Létrehozta", field(created_by, "last_name") + " " + field(created_by, "first_name")),
-  ..row("Létrehozva", field(customer, "created_at")),
-  ..row("Frissítve", field(customer, "updated_at")),
-)
-
-#pagebreak(weak: true)
+#section("Nyilvántartási adatok", (
+	user-display(field(customer, "created_by", default: none)),
+	field(customer, "created_at"),
+	field(customer, "updated_at"),
+))
+#row("Létrehozta", user-display(field(customer, "created_by", default: none)))
+#row("Létrehozva", field(customer, "created_at"))
+#row("Frissítve", field(customer, "updated_at"))

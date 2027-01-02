@@ -2297,13 +2297,34 @@ mod tests {
             .times(1)
             .return_const(test_config.clone());
 
-        let pdf_gen_payload_expected =
-            InventoryMovementPrint::from((inventory_movement_full, *TEST_TZ));
+        use crate::tenant::owner_profile::{
+            dto::print::PrintWithOwner, model::test_owner_profile_full_builder,
+            repository::MockOwnerProfileRepository,
+        };
+        let owner_profile_full = test_owner_profile_full_builder()
+            .id(Uuid::from_u128(0xde6c4563640e483cad2dd47b1c9115b7))
+            .build()
+            .unwrap();
+        let mut owner_profile_repo = MockOwnerProfileRepository::new();
+        owner_profile_repo.expect_get_full().times(1).returning({
+            let owner_profile_full = owner_profile_full.clone();
+            move || Ok(owner_profile_full.clone())
+        });
+        let owner_profile_repo = Arc::new(owner_profile_repo);
+        app_state
+            .expect_owner_profile_repo()
+            .with(eq(active_tenant_id))
+            .times(1)
+            .returning(move |_| Ok(owner_profile_repo.clone()));
+        let pdf_gen_payload_expected = PrintWithOwner {
+            data: InventoryMovementPrint::from((inventory_movement_full, *TEST_TZ)),
+            owner_profile: (owner_profile_full, *TEST_TZ).into(),
+        };
 
         let _m = PDF_GENERATOR_TEST_SYNC.lock();
         let pdf_gen = MockPdfGenerator::gen_pdf_temporary_context();
         pdf_gen
-            .expect::<InventoryMovementPrint>()
+            .expect::<PrintWithOwner<InventoryMovementPrint>>()
             .times(1)
             .with(
                 eq(PdfTemplates::InventoryMovementView),

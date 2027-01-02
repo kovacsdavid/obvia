@@ -1,359 +1,294 @@
 # Obvia ERP
 
-A modern Enterprise Resource Planning (ERP) system built with Rust and React. Obvia ERP features a multi-tenant
-architecture designed for scalability and security.
+A modern Enterprise Resource Planning (ERP) system built with Rust and React for multi-tenant businesses.
 
 ## Overview
 
-Obvia ERP is designed as a full-stack web application:
+Obvia ERP is a full-stack ERP application with tenant-isolated business data and a system-wide management area.
 
-- **Backend**: RESTful API built with Rust using the Axum web framework
-- **Frontend**: React-based single-page application (SPA) with TypeScript
-- **Architecture**: Multi-tenant system with PostgreSQL databases
-- **Authentication**: JWT-based authentication with Argon2 password hashing
-- **Security**: No unsafe code allowed (enforced at compile time)
+- **Backend**: Axum 0.8 REST API written in Rust with SQLx and PostgreSQL
+- **Frontend**: React 19 single-page application built with Vite and TypeScript
+- **Architecture**: Multi-tenant PostgreSQL databases with automatic main and tenant migrations
+- **Authentication**: JWT access and refresh tokens, Argon2 password hashing, email verification, and TOTP 2FA
+- **Reporting**: Typst-generated PDF documents and PDF test snapshots
+- **State**: Redux Toolkit with Redux Persist
+- **API documentation**: Public Swagger UI and OpenAPI specification
+- **Security**: Unsafe Rust is forbidden by the package configuration and `lib.rs`
+
+The included tenant modules cover activity feeds, addresses and comments, currencies, customers, handover and acceptance records, inventory and inventory movements/reservations, owner profiles, products and services, tasks, taxes, warehouses, and worksheets.
 
 ## Technology Stack
 
 ### Backend
 
-- **Language**: Rust
-- **Web Framework**: Axum
+- **Language**: Rust 2024 edition
+- **Web framework**: Axum
 - **Database**: PostgreSQL with SQLx
-- **Authentication**: JWT (jsonwebtoken), Argon2 for password hashing
-- **Async Runtime**: Tokio
-- **Configuration**: TOML-based configuration files (config crate)
-- **Error Handling**: thiserror, anyhow
-- **Testing**: pretty_assertions, mockall
+- **Authentication**: JSON Web Tokens, Argon2, and TOTP
+- **Async runtime**: Tokio
+- **Configuration**: TOML with `config`
+- **API docs**: Utoipa and Swagger UI
+- **Document generation**: Typst
+- **Mail**: Lettre
+- **Testing**: Inline Rust tests, Mockall, and Pretty Assertions
 
 ### Frontend
 
 - **Framework**: React
 - **Language**: TypeScript
-- **Build Tool**: Vite
-- **Styling**: TailwindCSS
-- **State Management**: Redux Toolkit
+- **Build tool**: Vite
+- **Styling**: Tailwind CSS
+- **State management**: Redux Toolkit and Redux Persist
 - **Routing**: React Router
-- **UI Components**: Radix UI components
+- **UI components**: Radix UI, Base UI, and shadcn-style components
 - **Icons**: Lucide React
-- **Testing**: Vitest
-- **Linting**: ESLint with TypeScript ESLint
+- **Validation**: Zod
+- **Testing**: Vitest and Testing Library
+- **Linting**: ESLint
 
 ## Project Structure
 
-```
+```text
 obvia/
-├── backend/                        # Backend Rust application
+├── backend/
 │   ├── src/
-│   │   ├── main.rs                 # Main application entry point
-│   │   ├── common/                 # Common utilities and types
-│   │   ├── manager/                # System-wide operations (auth, users, tenants)
-│   │   └── tenant/                 # Tenant-specific business logic
-│   ├── config/                     # Configuration files
-│   │   └── default.toml.example    # Example configuration
-│   ├── migrations/                 # Database migrations
-│   │   ├── main/                   # Main database migrations
-│   │   └── tenant/                 # Tenant database migrations
-│   ├── Cargo.toml                  # Rust package manifest
-│   └── Dockerfile                  # Backend container definition
-├── frontend/                       # Frontend React application
-│   ├── src/                        # Frontend source code
-│   ├── public/                     # Static assets
-│   ├── package.json                # Node.js dependencies and scripts
-│   ├── vite.config.ts              # Vite build configuration
-│   ├── tsconfig.json               # TypeScript configuration
-│   ├── eslint.config.js            # ESLint configuration
-│   ├── httpd.conf                  # Apache HTTP server configuration
-│   └── Dockerfile                  # Frontend container definition
-├── CONTRIBUTING.md                 # Contribution guidelines
-├── CONTRIBUTORS.md                 # List of contributors
-├── DCO                             # Developer Certificate of Origin
-├── LICENSE                         # GNU AGPL v3 license
-├── Jenkinsfile                     # CI/CD pipeline configuration
-└── README.md                       # This file
+│   │   ├── bin/
+│   │   │   ├── obvia_server.rs       # Axum HTTP server binary
+│   │   │   └── obvia_cli.rs          # Development PDF snapshot CLI
+│   │   ├── common/                   # Configuration, database, PDF, and shared types
+│   │   ├── manager/                  # Auth, users, and tenant management
+│   │   └── tenant/                   # Tenant business modules
+│   ├── config/                       # TOML configuration files
+│   ├── migrations/
+│   │   ├── main/                     # System database migrations
+│   │   └── tenant/                   # Per-tenant database migrations
+│   ├── templates/                    # Typst document templates
+│   ├── Dockerfile
+│   └── Cargo.toml
+├── frontend/
+│   ├── src/
+│   │   ├── components/modules/       # Feature pages and components
+│   │   ├── hooks/                    # Shared React hooks
+│   │   ├── services/                 # API and application services
+│   │   └── store/                    # Redux state and persistence
+│   ├── Dockerfile
+│   └── package.json
+├── operations/                       # Database and server operations scripts
+├── docs/api/latest.json              # Exported OpenAPI document
+├── compose.yml                       # Local development stack
+├── AGENTS.md                         # Repository-specific development guidance
+├── GUIDELINES.md
+└── README.md
 ```
 
 ## Requirements
 
-### Backend
-
-- **Rust**: 1.90.0 or later
-- **PostgreSQL**: Database server (version 18 or later required)
-- **Cargo**: Package manager (included with Rust)
-
-### Frontend
-
-- **Node.js**: 24 or later
-- **npm**: Package manager (included with Node.js)
-
-### Optional
-
-- **Docker**: For containerized deployment
-- **Docker Compose**: For local development with containers
+- **Rust**: Edition 2024 toolchain
+- **PostgreSQL**: Version 18 or later is required
+- **Node.js**: 26 for parity with the frontend container
+- **npm**: Included with Node.js
+- **Typst**: Required only for local PDF generation; the backend container installs it automatically
+- **Docker and Docker Compose**: Optional for containerized development
 
 ## Setup and Installation
 
 ### Backend Setup
 
-1. **Install Rust** (if not already installed):
+1. Create the local configuration from the example:
+
    ```bash
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   cp backend/config/default.toml.example backend/config/default.toml
    ```
 
-2. **Navigate to the backend directory**:
+   Update the server, PostgreSQL, authentication, and mail sections for your environment. The `log_directory` field is required. Do not reuse example credentials or JWT secrets in production.
+
+2. From the repository root, build and run the server:
+
+   ```bash
+   cargo build --manifest-path backend/Cargo.toml --bin obvia_server
+   cargo run --manifest-path backend/Cargo.toml --bin obvia_server
+   ```
+
+   Alternatively, run from `backend/`:
+
    ```bash
    cd backend
+   cargo run --bin obvia_server
    ```
 
-3. **Configure the application**:
-   ```bash
-   cp config/default.toml.example config/default.toml
-   ```
-   Edit `config/default.toml` with your database credentials and settings. See
-   the [Configuration](#backend-configuration-backendconfigdefaulttoml) section for details.
-
-4. **Build the backend**:
-   ```bash
-   # Development build
-   cargo build
-   
-   # Production build (optimized)
-   cargo build --release
-   ```
-
-5. **Run the backend**:
-   ```bash
-   # Development mode
-   cargo run --bin obvia_backend
-   
-   # Production mode (after release build)
-   ./target/release/obvia_backend
-   ```
-
-   The backend will start on `http://0.0.0.0:3000` (or the configured host/port).
-   Database migrations will be automatically executed on startup.
+   The server binds to `0.0.0.0:3000` by default. Create the configured main database before starting the server. Startup runs migrations on the main database and all known tenant databases; those databases must already exist and be accessible with the configured credentials.
 
 ### API Documentation
 
-The backend API is documented at `/api/swagger-ui/`; the OpenAPI JSON is available at
-`/api/api-docs/openapi.json`. These routes are public, including in production. For the default
-backend address, open `http://localhost:3000/api/swagger-ui/`; the same paths work through the
-development and Compose proxies. The specification covers the endpoints registered in the manager
-authentication, users, and tenants routers and the tenant activity feed, address, comments,
-customers, handover and acceptance, inventory, inventory movements, inventory reservations, owner
-profile, products, services, tasks, taxes, warehouses, and worksheets routers.
+Swagger UI is available at `/api/swagger-ui/` and the OpenAPI JSON at `/api/api-docs/openapi.json` on the backend. For the default setup, open:
 
-Customer operations require a JWT with an active tenant. Obtain a token through the existing
-authentication flow and enter it using Swagger UI's **Authorize** button.
+- `http://localhost:3000/api/swagger-ui/`
+- `http://localhost:3000/api/api-docs/openapi.json`
+
+The specification includes authentication, account and tenant management, activity feeds, addresses, comments, currencies, customers, handover and acceptance, inventory, movements, reservations, owner profiles, products, services, tasks, taxes, warehouses, and worksheets.
+
+Tenant operations require an active tenant in the JWT. Use Swagger UI's **Authorize** button after obtaining a bearer token.
 
 ### Frontend Setup
 
-1. **Navigate to the frontend directory**:
+1. Install dependencies:
+
    ```bash
-   cd frontend
+   npm --prefix frontend install
    ```
 
-2. **Install dependencies**:
+2. Start the Vite development server:
+
    ```bash
-   npm install
+   npm --prefix frontend run dev
    ```
 
-3. **Run the development server**:
+   The frontend is available at `http://localhost:5173` by default. Vite proxies `/api` requests to `http://localhost:3000`, so the backend must also be running.
+
+3. Build the production frontend:
+
    ```bash
-   npm run dev
+   npm --prefix frontend run build
    ```
 
-   The frontend will be available at `http://localhost:5173` (default Vite port).
-
-   **Note**: The development server is configured to proxy API requests from `/api` to `http://localhost:3000` (the
-   backend server). Ensure the backend is running before making API calls.
-
-4. **Build for production**:
-   ```bash
-   npm run build
-   ```
-
-   The production build will be output to the `dist/` directory.
+   The static build is written to `frontend/dist/`.
 
 ## Environment Variables and Configuration
 
-### Backend Configuration (`backend/config/default.toml`)
+### Backend Configuration
 
-The backend uses TOML configuration files located in `backend/config/`. Create `default.toml` from the example file and
-customize it for your environment.
-
-**Key Configuration Sections:**
-
-#### Server Settings
+The server reads `backend/config/default.toml` relative to the backend working directory. Create it from `backend/config/default.toml.example` and edit it before startup.
 
 ```toml
 [server]
-bind_address = "0.0.0.0"           # Server host address
-bind_port = 3000                   # Server port
-public_base_url = "example.com"    # Server hostname
-environment = "prod"               # Server environment
+bind_address = "0.0.0.0"
+bind_port = 3000
+public_base_url = "example.com"
+environment = "prod"
 log_level = "trace"
-log_directory = "/path/to/log/directory"
-```
+log_directory = "/var/log/obvia"
 
-#### Main Database
-
-```toml
 [main_database]
-host = "localhost"      # PostgreSQL host
-port = 5432             # PostgreSQL port
-username = "db_user"    # Database username
-password = "db_pass"    # Database password
-database = "obvia_main" # Main database name
-pool_size = 10          # Connection pool size
-```
+host = "localhost"
+port = 5432
+username = "db_user"
+password = "db_password"
+database = "obvia_main"
+pool_size = 10
 
-#### Authentication
-
-```toml
 [auth]
-jwt_secret = "your_super_secret_jwt_key"    # Secret key for JWT signing (change this!)
-jwt_issuer = "obvia"                        # JWT issuer
-jwt_audience = "obvia_users"                # JWT audience
-jwt_expiration_mins = "480"                 # Token expiration (8 hours)
-access_token_expiration_mins = 5            # Access token expiration in mins
-refresh_token_expiration_mins = 480         # Refresh token expiration in mins
-```
+jwt_secret = "replace_with_a_strong_random_secret"
+jwt_issuer = "obvia"
+jwt_audience = "obvia_users"
+access_token_expiration_mins = 5
+refresh_token_expiration_mins = 480
 
-#### Mailing
-```toml
 [mail]
-mail_enabled = true                                         # Is mailing enabled
-smtp_host = "smtp_host"                                     # SMTP host
-smtp_user = "smtp_user"                                     # SMTP user
-smtp_passwd = "smtp_passwd"                                 # SMTP password
-default_from = "default_from"                               # Default from address
-default_from_name = "default_from_name"                     # Default from display name
-default_notification_email = "default_notification_email"   # Default admin notification email
+mail_enabled = true
+smtp_host = "smtp.example.com"
+smtp_user = "smtp-user"
+smtp_passwd = "smtp-password"
+default_from = "noreply@example.com"
+default_from_name = "Obvia ERP"
+default_notification_email = "admin@example.com"
 ```
 
-**Important**: Always change the `jwt_secret` to a strong, random value in production environments.
+Use strong, unique JWT and database secrets in production. The Docker Compose setup additionally uses `backend/config/docker-default.toml` mounted at `/opt/config/default.toml`.
 
 ### Frontend Environment Variables
 
-The frontend can use environment variables during the build process:
+- `VITE_GIT_COMMIT_HASH`: Optional build-time commit identifier used by the frontend build
 
-- `VITE_GIT_COMMIT_HASH`: Git commit hash (automatically set during Docker build)
+Vite environment variables must use the `VITE_` prefix. The development proxy is configured in `frontend/vite.config.ts`.
 
-Additional environment variables can be added following
-the [Vite environment variable conventions](https://vitejs.dev/guide/env-and-mode.html) (prefix with `VITE_`).
+## Running Tests and Validation
 
-### Development Proxy Configuration
+Run the narrowest relevant check first, then the broader repository checks when needed.
 
-The frontend development server (`npm run dev`) is configured to proxy API requests:
-
-- All requests to `/api/*` are forwarded to `http://localhost:3000`
-- This is configured in `frontend/vite.config.ts`
-
-## Running Tests
-
-### Backend Tests
-
-The backend uses inline test modules (co-located with source code) and includes unit tests with mocking support.
-
-Run all backend tests:
-```bash
-cd backend
-cargo test
-```
-
-Run tests with output (shows `println!` statements):
-```bash
-cargo test -- --nocapture
-```
-
-Run specific test module or function:
+### Backend
 
 ```bash
-cargo test <module_or_function_name>
+cargo test --manifest-path backend/Cargo.toml
+cargo fmt --manifest-path backend/Cargo.toml -- --check
+cargo clippy --manifest-path backend/Cargo.toml --all-targets
+cargo build --manifest-path backend/Cargo.toml
 ```
 
-Run tests with verbose output:
+Backend tests are co-located with source code. Use `cargo test --manifest-path backend/Cargo.toml test_name` to run a focused test.
+
+### Frontend
 
 ```bash
-cargo test --verbose
+npm --prefix frontend test -- --run
+npm --prefix frontend run lint
+npm --prefix frontend run fmt-check
+npm --prefix frontend run build
 ```
 
-### Frontend Tests
+## Development CLI
 
-Run tests in watch mode (default for Vitest):
-```bash
-cd frontend
-npx vitest
-```
-
-Run tests once and exit:
+The backend package includes `obvia_cli` for generating PDF test snapshots:
 
 ```bash
-cd frontend
-npx vitest run
+cargo run --manifest-path backend/Cargo.toml --bin obvia_cli -- dev pdf-test-snapshot customers testing/pdf/snapshots
 ```
 
-## Available Scripts
+The CLI requires working database and Typst configuration. Supported module names are exposed as enum values by the CLI.
 
-### Backend Scripts
+## Package Scripts
 
-Run these commands from the `backend/` directory:
+Backend commands can be run from the repository root with `--manifest-path backend/Cargo.toml`, or from `backend/` without it:
 
-- **`cargo build`**: Build the backend in debug mode
-- **`cargo build --release`**: Build optimized production binary
-- **`cargo run --bin obvia_backend`**: Run the backend in development mode
-- **`cargo test`**: Run all tests
-- **`cargo clippy`**: Run linter for code quality checks
-- **`cargo fmt`**: Format Rust source files
-- **`cargo check`**: Check for compilation errors without building
+- `cargo run --bin obvia_server`: Start the API server
+- `cargo run --bin obvia_cli -- <arguments>`: Run development utilities
+- `cargo test`: Run backend tests
+- `cargo clippy --all-targets`: Run backend lint checks
+- `cargo fmt -- --check`: Check Rust formatting
+- `cargo build --release`: Build optimized binaries
 
-### Frontend Scripts
+Frontend package scripts:
 
-Run these commands from the `frontend/` directory:
+- `npm --prefix frontend run dev`: Start Vite with hot reload
+- `npm --prefix frontend run build`: Type-check and build the production bundle
+- `npm --prefix frontend run preview`: Preview the production bundle
+- `npm --prefix frontend run lint`: Run ESLint
+- `npm --prefix frontend test -- --run`: Run Vitest once
+- `npm --prefix frontend run fmt-check`: Check Prettier formatting
 
-- **`npm run dev`**: Start development server with hot reload (port 5173)
-- **`npm run build`**: Build for production (TypeScript compilation + Vite build)
-- **`npm run preview`**: Preview production build locally
-- **`npm run lint`**: Run ESLint for code quality
-- **`npx vitest`**: Run tests with Vitest
+## Docker and Compose
 
-## Docker Deployment
-
-### Building Docker Images
-
-**Backend:**
-```bash
-cd backend
-docker build -t obvia-backend .
-```
-
-**Frontend:**
-```bash
-cd frontend
-docker build --build-arg VITE_GIT_COMMIT_HASH=$(git rev-parse --short HEAD) -t obvia-frontend .
-```
-
-### Running Containers
-
-**Backend** (exposes port 3000):
-```bash
-docker run -v /path/to/config:/opt/config -p 3000:3000 obvia-backend 
-```
-
-**Frontend** (exposes port 80):
+Build and run the standalone images:
 
 ```bash
-docker run -p 80:80 obvia-frontend
+# Backend image
+DOCKER_BUILT_HASH=$(git rev-parse --short HEAD)
+docker build -t obvia-backend backend
+
+# Frontend image
+docker build --build-arg VITE_GIT_COMMIT_HASH="$DOCKER_BUILT_HASH" -t obvia-frontend frontend
 ```
 
-The frontend container uses Apache HTTP Server (httpd 2.4) to serve the static build.
+Before running either the standalone backend container or the Compose stack, create its configuration with `cp backend/config/default.toml.example backend/config/docker-default.toml`. Edit the server, database, authentication, and mail settings, using a PostgreSQL host reachable from the container. Mount the completed file at `/opt/config/default.toml` and expose port 3000:
 
-### Docker Platform Support
+```bash
+docker run --rm -v "$PWD/backend/config/docker-default.toml:/opt/config/default.toml:ro" -p 3000:3000 obvia-backend
+```
 
-Both Dockerfiles support multi-platform builds:
+For the development Compose stack:
 
-- **Backend**: Supports `linux/amd64` and `linux/arm64` with cross-compilation
+```bash
+docker compose up --build
+```
+
+The stack exposes:
+
+- Frontend at `http://localhost:5174`
+- Traefik dashboard at `http://localhost:8080`
+- Backend through `/api` at the same `5174` frontend origin
+
+The current Compose file expects PostgreSQL to be reachable as host `pg18` on the external `obvia_dev` network, and it mounts `backend/config/docker-default.toml`. The `obvia_dev` network must already exist unless you replace that setup with a database service or another network configuration.
+
+Both Dockerfiles support the current target platform and the backend Dockerfile cross-builds `linux/arm64` when needed. The frontend image serves the static Vite build with Apache httpd 2.4.
 
 ## Database Migrations
 
@@ -371,24 +306,19 @@ applied to avoid re-running them.
 
 Obvia ERP implements a multi-tenant architecture with separate database schemas:
 
-- **Manager Module** (`backend/src/manager/`): Handles system-wide operations including:
-    - Authentication and authorization
-    - User management
-    - Tenant management
+- **Manager module** (`backend/src/manager/`): Authentication, refresh/logout, email verification, forgotten passwords, TOTP 2FA, users, and tenant management
+- **Tenant modules** (`backend/src/tenant/`): Activity feeds, addresses, comments, currencies, customers, handover and acceptance, inventory, inventory movements and reservations, owner profiles, products, services, tasks, taxes, warehouses, and worksheets
 
-- **Tenant Module** (`backend/src/tenant/`): Contains tenant-specific business logic:
-    - Products
-    - Services
-    - Customers
-    - Taxes
-    - And other tenant-isolated data
+The server migrates the main database and initializes/migrates tenant pools during startup.
 
 ### Security
 
-- **No Unsafe Code**: The package is configured to deny unsafe code via Clippy metadata and `#![forbid(unsafe_code)]`
-- **Password Hashing**: Uses Argon2 for secure password hashing
-- **JWT Authentication**: Stateless authentication with configurable expiration
-- **SQL Injection Protection**: All database queries use parameterized queries via SQLx
+- Unsafe Rust is forbidden through `#![forbid(unsafe_code)]` and Clippy package metadata
+- Passwords use Argon2
+- Authentication uses signed JWT access and refresh tokens
+- Email verification and TOTP 2FA are supported
+- Tenant operations validate the active tenant in the JWT context
+- SQLx parameterized queries protect database operations from SQL injection
 
 ## Contributing
 

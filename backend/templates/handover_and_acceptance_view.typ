@@ -30,6 +30,8 @@
   }
 }
 
+#let has-value(value) = value != none and value != ""
+
 #let address-display(address) = {
   if address == none {
     none
@@ -39,10 +41,12 @@
 }
 
 #let user-display(user) = {
-  if user.last_name == none {
-    display-value(user.first_name)
-  } else if user.first_name == none {
-    display-value(user.last_name)
+  if (user.last_name == none or user.last_name == "") and (user.first_name == none or user.first_name == "") {
+    none
+  } else if user.last_name == none or user.last_name == "" {
+    user.first_name
+  } else if user.first_name == none or user.first_name == "" {
+    user.last_name
   } else {
     user.last_name + " " + user.first_name
   }
@@ -91,25 +95,29 @@
 )
 
 #let row(label, value) = [
-  #grid(
-    columns: (4.6cm, 1fr),
-    gutter: 0.35cm,
-    [#text(weight: "bold")[#label:]],
-    [#display-value(value)],
-  )
+  #if has-value(value) {
+    grid(
+      columns: (4.6cm, 1fr),
+      gutter: 0.35cm,
+      [#text(weight: "bold")[#label:]],
+      [#value],
+    )
+  }
 ]
 
-#let section(title) = [
-  #v(0.35cm)
-  #block(
-    fill: rgb("EAEAEA"),
-    inset: (x: 10pt, y: 6pt),
-    radius: 4pt,
-    width: 100%,
-  )[
-    #text(size: 11pt, weight: "bold")[#title]
-  ]
-  #v(0.2cm)
+#let section(title, values) = [
+  #if values.any(has-value) {
+    v(0.35cm)
+    block(
+      fill: rgb("EAEAEA"),
+      inset: (x: 10pt, y: 6pt),
+      radius: 4pt,
+      width: 100%,
+    )[
+      #text(size: 11pt, weight: "bold")[#title]
+    ]
+    v(0.2cm)
+  }
 ]
 
 #align(center)[
@@ -124,13 +132,26 @@
 
 #v(0.6cm)
 
-#section("Átvétel adatai")
+#section("Átvétel adatai", (
+  handover.display_id,
+  handover.received_at,
+  user-display(handover.accepted_by),
+))
 
 #row("Azonosító", handover.display_id)
 #row("Átvétel időpontja", handover.received_at)
 #row("Átvevő", user-display(handover.accepted_by))
 
-#section("Ügyfél adatai")
+#section("Ügyfél adatai", (
+  customer.id,
+  customer.name,
+  customer.contact_name,
+  customer.email,
+  customer.phone_number,
+  customer.customer_type,
+  address-display(customer.billing_address),
+  address-display(customer.mailing_address),
+))
 
 #row("Ügyfél azonosító", customer.id)
 #row("Ügyfél neve", customer.name)
@@ -141,7 +162,18 @@
 #row("Számlázási cím", address-display(customer.billing_address))
 #row("Levelezési cím", address-display(customer.mailing_address))
 
-#section("Átvett eszköz adatai")
+#section("Átvett eszköz adatai", (
+  handover.item,
+  handover.item_identifier_type,
+  handover.item_identifier_value,
+  handover.reported_issue,
+  handover.condition_at_receipt,
+  if handover.included_accessories == none or handover.included_accessories.len() == 0 {
+    none
+  } else {
+    handover.included_accessories.join(", ")
+  },
+))
 
 #row("Eszköz", handover.item)
 #row("Azonosító típusa", handover.item_identifier_type)
@@ -157,14 +189,18 @@
   },
 )
 
-#section("Engedélyezett munkák")
+#section("Engedélyezett munkák", (
+  handover.authorized_work,
+  handover.repair_limit,
+  handover.terms_version,
+))
 
 #row("Engedélyezett munka", handover.authorized_work)
 #row("Javítási értékhatár", handover.repair_limit)
 #row("Feltételek verziója", handover.terms_version)
 
 #block(breakable: false)[
-  #section("Nyilvántartási adatok")
+  #section("Nyilvántartási adatok", (handover.created_at,))
   #row("Létrehozva", handover.created_at)
 ]
 

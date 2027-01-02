@@ -22,6 +22,15 @@
 #let customer = handover.customer
 #let owner_profile = handover.owner_profile
 
+#let title-font-size = 12pt
+#let subtitle-font-size = 10pt
+#let section-title-font-size = 10pt
+#let label-font-size = 9pt
+#let data-font-size = 9pt
+#let header-font-size = 9pt
+#let footer-font-size = 9pt
+#let signature-font-size = 9pt
+
 #let display-value(value, fallback: "-") = {
   if value == none or value == "" {
     fallback
@@ -58,7 +67,7 @@
   header: [
     #grid(
       columns: (1fr, auto),
-      align(left)[#text(10pt)[
+      align(left)[#text(header-font-size)[
         #display-value(
           if owner_profile.name == "" {
             owner_profile.email
@@ -70,7 +79,7 @@
           fallback: "Beállítások / Saját adatok / Név",
         )
       ]],
-      align(right)[#text(10pt)[Átadás-átvételi adatlap]],
+      align(right)[#text(header-font-size)[Átadás-átvételi adatlap]],
     )
     #line(length: 100%)
   ],
@@ -78,13 +87,13 @@
     #line(length: 100%)
     #grid(
       columns: (1fr, auto),
-      align(left)[#text(9pt, fill: rgb("000000"))[
+      align(left)[#text(footer-font-size, fill: rgb("000000"))[
         #display-value(
           owner_profile.website,
           fallback: "Beállítások / Saját adatok / Weboldal",
         )
       ]],
-      align(right)[#text(9pt, fill: rgb("000000"))[
+      align(right)[#text(footer-font-size, fill: rgb("000000"))[
         #display-value(
           address-display(owner_profile.billing_address),
           fallback: "Beállítások / Saját adatok / Számlázási cím",
@@ -99,8 +108,8 @@
     grid(
       columns: (4.6cm, 1fr),
       gutter: 0.35cm,
-      [#text(weight: "bold")[#label:]],
-      [#value],
+      [#text(size: label-font-size, weight: "bold")[#label:]],
+      [#text(data-font-size)[#value]],
     )
   }
 ]
@@ -114,20 +123,20 @@
       radius: 4pt,
       width: 100%,
     )[
-      #text(size: 11pt, weight: "bold")[#title]
+      #text(size: section-title-font-size, weight: "bold")[#title]
     ]
     v(0.2cm)
   }
 ]
 
 #align(center)[
-  #text(size: 18pt, weight: "bold")[Átadás-átvételi adatlap]
+  #text(size: title-font-size, weight: "bold")[Átadás-átvételi adatlap]
 ]
 
 #v(0.2cm)
 
 #align(center)[
-  #text(10pt)[Átvételi és ügyfélkapcsolati adatok]
+  #text(subtitle-font-size)[Átvételi és ügyfélkapcsolati adatok]
 ]
 
 #v(0.6cm)
@@ -212,11 +221,11 @@
   [
     #v(1.2cm)
     #line(length: 100%)
-    #align(center)[#text(9pt)[Ügyfél aláírása]]
+    #align(center)[#text(signature-font-size)[Ügyfél aláírása]]
   ],
   [
     #v(1.2cm)
     #line(length: 100%)
-    #align(center)[#text(9pt)[Átvevő aláírása]]
+    #align(center)[#text(signature-font-size)[Átvevő aláírása]]
   ],
 )

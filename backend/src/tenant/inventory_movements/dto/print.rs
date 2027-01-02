@@ -37,7 +37,8 @@ pub struct InventoryMovementPrint {
     pub quantity: String,
     pub reference_type: Option<String>,
     pub reference_id: Option<Uuid>,
-    pub unit_price: Option<String>,
+    pub net_unit_price: Option<String>,
+    pub gross_unit_price: Option<String>,
     pub net_total_price: Option<String>,
     pub gross_total_price: Option<String>,
     pub tax: TaxPrint,
@@ -79,13 +80,16 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
         let gross_total_price = total_price
             .as_ref()
             .map(|amount| format_amount(&tax.gross_amount(amount)));
+        let gross_unit_price = unit_price
+            .as_ref()
+            .map(|amount| format_amount(&tax.gross_amount(amount)));
         let quantity = format!(
             "{} {}",
             thousand_separated_number_bigdecimal(&quantity.abs(), 2),
             inventory.product.unit_of_measure.unit_of_measure,
         );
 
-        let unit_price = unit_price.map(|v| {
+        let net_unit_price = unit_price.map(|v| {
             format!(
                 "{} {currency_code}",
                 thousand_separated_number_bigdecimal(&v, 2)
@@ -98,7 +102,8 @@ impl From<(InventoryMovementFull, Tz)> for InventoryMovementPrint {
             quantity,
             reference_type: reference_type.map(|v| Self::map_reference_type(&v)),
             reference_id,
-            unit_price,
+            net_unit_price,
+            gross_unit_price,
             net_total_price,
             gross_total_price,
             tax: (tax, tz).into(),
@@ -152,16 +157,24 @@ mod tests {
         let print = InventoryMovementPrint::from((movement.clone(), *TEST_TZ));
         assert_eq!(print.net_total_price.as_deref(), Some("200.00 HUF"));
         assert_eq!(print.gross_total_price.as_deref(), Some("254.00 HUF"));
+        assert_eq!(print.net_unit_price.as_deref(), Some("100.00 HUF"));
+        assert_eq!(print.gross_unit_price.as_deref(), Some("127.00 HUF"));
+        let serialized = serde_json::to_value(&print).unwrap();
+        assert_eq!(serialized["net_unit_price"], "100.00 HUF");
+        assert!(serialized.get("unit_price").is_none());
 
         movement.tax.is_rate_applicable = false;
         let print = InventoryMovementPrint::from((movement.clone(), *TEST_TZ));
         assert_eq!(print.gross_total_price.as_deref(), Some("200.00 HUF"));
+        assert_eq!(print.gross_unit_price.as_deref(), Some("100.00 HUF"));
 
         movement.unit_price = None;
         movement.total_price = None;
         let print = InventoryMovementPrint::from((movement, *TEST_TZ));
         assert_eq!(print.net_total_price, None);
         assert_eq!(print.gross_total_price, None);
+        assert_eq!(print.net_unit_price, None);
+        assert_eq!(print.gross_unit_price, None);
     }
 
     #[test]
@@ -195,6 +208,12 @@ mod tests {
         let print = InventoryMovementPrint::from((inventory_movement, *TEST_TZ));
 
         let currency_code = &inventory.currency.code;
+        let gross_unit_price = unit_price.as_ref().map(|amount| {
+            format!(
+                "{} {currency_code}",
+                thousand_separated_number_bigdecimal(&tax.gross_amount(amount), 2)
+            )
+        });
         let net_total_price = total_price.as_ref().map(|amount| {
             format!(
                 "{} {currency_code}",
@@ -215,7 +234,7 @@ mod tests {
 
         let currency_code = &inventory.currency.code;
 
-        let unit_price = unit_price.map(|v| {
+        let net_unit_price = unit_price.map(|v| {
             format!(
                 "{} {currency_code}",
                 thousand_separated_number_bigdecimal(&v, 2)
@@ -228,7 +247,8 @@ mod tests {
             quantity,
             reference_type: reference_type.map(|v| InventoryMovementPrint::map_reference_type(&v)),
             reference_id,
-            unit_price,
+            net_unit_price,
+            gross_unit_price,
             net_total_price,
             gross_total_price,
             tax: (tax, *TEST_TZ).into(),

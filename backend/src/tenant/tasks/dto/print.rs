@@ -36,7 +36,8 @@ pub struct TaskPrint {
     pub service: ServicesFullPrint,
     pub currency_code: String,
     pub quantity: Option<String>,
-    pub price: Option<String>,
+    pub net_unit_price: Option<String>,
+    pub gross_unit_price: Option<String>,
     pub net_total_price: Option<String>,
     pub gross_total_price: Option<String>,
     pub tax: TaxPrint,
@@ -89,6 +90,9 @@ impl From<(TaskFull, Tz)> for TaskPrint {
         let gross_total_price = net_amount
             .as_ref()
             .map(|amount| format_amount(&tax.gross_amount(amount)));
+        let gross_unit_price = price
+            .as_ref()
+            .map(|amount| format_amount(&tax.gross_amount(amount)));
         let quantity = quantity.map(|v| {
             format!(
                 "{} {}",
@@ -97,7 +101,7 @@ impl From<(TaskFull, Tz)> for TaskPrint {
             )
         });
 
-        let price = price.map(|v| {
+        let net_unit_price = price.map(|v| {
             format!(
                 "{} {currency_code}",
                 thousand_separated_number_bigdecimal(&v, 2)
@@ -110,7 +114,8 @@ impl From<(TaskFull, Tz)> for TaskPrint {
             service: (service, tz).into(),
             currency_code,
             quantity,
-            price,
+            net_unit_price,
+            gross_unit_price,
             net_total_price,
             gross_total_price,
             tax: (tax, tz).into(),
@@ -176,6 +181,11 @@ mod tests {
         let print = TaskPrint::from((task.clone(), *TEST_TZ));
         assert_eq!(print.net_total_price.as_deref(), Some("200.00 HUF"));
         assert_eq!(print.gross_total_price.as_deref(), Some("254.00 HUF"));
+        assert_eq!(print.net_unit_price.as_deref(), Some("100.00 HUF"));
+        assert_eq!(print.gross_unit_price.as_deref(), Some("127.00 HUF"));
+        let serialized = serde_json::to_value(&print).unwrap();
+        assert_eq!(serialized["net_unit_price"], "100.00 HUF");
+        assert!(serialized.get("price").is_none());
         assert!(
             serde_json::to_value(&print)
                 .unwrap()
@@ -186,11 +196,17 @@ mod tests {
         task.tax.is_rate_applicable = false;
         let print = TaskPrint::from((task.clone(), *TEST_TZ));
         assert_eq!(print.gross_total_price.as_deref(), Some("200.00 HUF"));
+        assert_eq!(print.gross_unit_price.as_deref(), Some("100.00 HUF"));
 
         task.quantity = None;
-        let print = TaskPrint::from((task, *TEST_TZ));
+        let print = TaskPrint::from((task.clone(), *TEST_TZ));
         assert_eq!(print.net_total_price, None);
         assert_eq!(print.gross_total_price, None);
+        assert_eq!(print.gross_unit_price.as_deref(), Some("100.00 HUF"));
+        task.price = None;
+        let print = TaskPrint::from((task, *TEST_TZ));
+        assert_eq!(print.net_unit_price, None);
+        assert_eq!(print.gross_unit_price, None);
     }
 
     #[test]
@@ -213,6 +229,12 @@ mod tests {
         let print = TaskPrint::from((task, *TEST_TZ));
 
         let currency_code = currency.code;
+        let gross_unit_price = price.as_ref().map(|amount| {
+            format!(
+                "{} {currency_code}",
+                thousand_separated_number_bigdecimal(&tax.gross_amount(amount), 2)
+            )
+        });
         let net_amount = quantity
             .as_ref()
             .zip(price.as_ref())
@@ -237,7 +259,7 @@ mod tests {
             )
         });
 
-        let price = price.map(|v| {
+        let net_unit_price = price.map(|v| {
             format!(
                 "{} {currency_code}",
                 thousand_separated_number_bigdecimal(&v, 2)
@@ -249,7 +271,8 @@ mod tests {
             service: (service, *TEST_TZ).into(),
             currency_code,
             quantity,
-            price,
+            net_unit_price,
+            gross_unit_price,
             net_total_price,
             gross_total_price,
             tax: (tax, *TEST_TZ).into(),

@@ -202,12 +202,13 @@
   #section("Elvégzett szolgáltatások", tasks)
   #block(width: 100%)[
   #table(
-    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr, 1.5fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Szolgáltatás megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
       [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (bruttó)*]],
       [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
       [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
     ),
@@ -216,7 +217,8 @@
         [#text(size: table-font-size)[#(i + 1)]],
         [#text(size: table-font-size)[#display-value(task.service.name, "-")]],
         [#text(size: table-font-size)[#display-value(task.quantity, "-")]],
-        [#text(size: table-font-size)[#display-value(task.price, "-")]],
+        [#text(size: table-font-size)[#display-value(task.net_unit_price, "-")]],
+        [#text(size: table-font-size)[#display-value(task.gross_unit_price, "-")]],
         [#text(size: table-font-size)[#display-value(task.net_total_price, "-")]],
         [#text(size: table-font-size)[#display-value(task.gross_total_price, "-")]],
       )
@@ -237,12 +239,13 @@
   #section("Felhasznált anyagok", materials)
   #block(width: 100%)[
   #table(
-    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr),
+    columns: (0.4fr, 2.8fr, 1.2fr, 1.5fr, 1.5fr, 1.5fr, 1.5fr),
     table.header(
       [#text(size: table-font-size, weight: "bold")[*\#*]],
       [#text(size: table-font-size, weight: "bold")[*Anyag megnevezése*]],
       [#text(size: table-font-size, weight: "bold")[*Mennyiség*]],
       [#text(size: table-font-size, weight: "bold")[*Egységár (nettó)*]],
+      [#text(size: table-font-size, weight: "bold")[*Egységár (bruttó)*]],
       [#text(size: table-font-size, weight: "bold")[*Összesen (nettó)*]],
       [#text(size: table-font-size, weight: "bold")[*Összesen (bruttó)*]],
     ),
@@ -251,7 +254,8 @@
         [#text(size: table-font-size)[#(i + 1)]],
         [#text(size: table-font-size)[#display-value(material.inventory.product.name, "-")]],
         [#text(size: table-font-size)[#display-value(material.quantity, "-")]],
-        [#text(size: table-font-size)[#display-value(material.unit_price, "-")]],
+        [#text(size: table-font-size)[#display-value(material.net_unit_price, "-")]],
+        [#text(size: table-font-size)[#display-value(material.gross_unit_price, "-")]],
         [#text(size: table-font-size)[#display-value(material.net_total_price, "-")]],
         [#text(size: table-font-size)[#display-value(material.gross_total_price, "-")]],
       )

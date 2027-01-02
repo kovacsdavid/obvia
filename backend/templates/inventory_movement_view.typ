@@ -69,7 +69,7 @@
     ..row("Raktárkészlet", field(inventory, "id")),
     ..row("Típus", field(inventory_movement, "movement_type")),
     ..row("Mennyiség", field(inventory_movement, "quantity")),
-    ..row("Egységár", field(inventory_movement, "unit_price")),
+    ..row("Egységár", field(inventory_movement, "net_unit_price")),
     ..row("Összeg (nettó)", field(inventory_movement, "net_total_price")),
     ..row("Összeg (bruttó)", field(inventory_movement, "gross_total_price")),
     ..row("Adó", field(tax, "description")),
